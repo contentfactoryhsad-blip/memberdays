@@ -1,0 +1,373 @@
+{
+ "id": "teaser-b",
+ "label": "Teaser B",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Starts on April 5"
+  },
+  {
+   "n": 2,
+   "label": "Free Shipping"
+  },
+  {
+   "n": 3,
+   "label": "Member-only Discounts"
+  },
+  {
+   "n": 4,
+   "label": "Ending"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 9.376,
+   "fps": 29.97,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 654.1,
+     "tIn": 0,
+     "tOut": 1.702
+    },
+    {
+     "id": "free",
+     "scene": 2,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 85.9,
+     "cx": 540.0,
+     "baseline": 421.0,
+     "tIn": 1.702,
+     "tOut": 3.203
+    },
+    {
+     "id": "just",
+     "scene": 2,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 540.0,
+     "baseline": 531.3,
+     "tIn": 1.869,
+     "tOut": 3.203
+    },
+    {
+     "id": "unlock",
+     "scene": 3,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 541.0,
+     "baseline": 421.2,
+     "tIn": 4.571,
+     "tOut": 6.073
+    },
+    {
+     "id": "discounts",
+     "scene": 3,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.9,
+     "cx": 542.0,
+     "baseline": 531.4,
+     "tIn": 4.738,
+     "tOut": 6.073
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 1119.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1523.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 9.376,
+   "fps": 29.97,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 467.1,
+     "tIn": 0,
+     "tOut": 1.702
+    },
+    {
+     "id": "free",
+     "scene": 2,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 85.9,
+     "cx": 540.0,
+     "baseline": 218.0,
+     "tIn": 1.702,
+     "tOut": 3.203
+    },
+    {
+     "id": "just",
+     "scene": 2,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 540.0,
+     "baseline": 328.3,
+     "tIn": 1.869,
+     "tOut": 3.203
+    },
+    {
+     "id": "unlock",
+     "scene": 3,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 541.0,
+     "baseline": 217.2,
+     "tIn": 4.571,
+     "tOut": 6.073
+    },
+    {
+     "id": "discounts",
+     "scene": 3,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.9,
+     "cx": 542.0,
+     "baseline": 327.4,
+     "tIn": 4.738,
+     "tOut": 6.073
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 835.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1184.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    }
+   ]
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 9.376,
+   "fps": 29.97,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 469.1,
+     "tIn": 0,
+     "tOut": 1.702
+    },
+    {
+     "id": "free",
+     "scene": 2,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 85.9,
+     "cx": 540.0,
+     "baseline": 221.0,
+     "tIn": 1.702,
+     "tOut": 3.203
+    },
+    {
+     "id": "just",
+     "scene": 2,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 540.0,
+     "baseline": 331.3,
+     "tIn": 1.869,
+     "tOut": 3.203
+    },
+    {
+     "id": "unlock",
+     "scene": 3,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 541.0,
+     "baseline": 218.2,
+     "tIn": 4.571,
+     "tOut": 6.073
+    },
+    {
+     "id": "discounts",
+     "scene": 3,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.9,
+     "cx": 542.0,
+     "baseline": 327.4,
+     "tIn": 4.738,
+     "tOut": 6.073
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 699.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 916.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 9.376,
+   "fps": 29.97,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 66.0,
+     "cx": 959.5,
+     "baseline": 489.2,
+     "tIn": 0,
+     "tOut": 1.702
+    },
+    {
+     "id": "free",
+     "scene": 2,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 85.9,
+     "cx": 960.0,
+     "baseline": 217.0,
+     "tIn": 1.702,
+     "tOut": 3.203
+    },
+    {
+     "id": "just",
+     "scene": 2,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 960.0,
+     "baseline": 327.3,
+     "tIn": 1.869,
+     "tOut": 3.203
+    },
+    {
+     "id": "unlock",
+     "scene": 3,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.7,
+     "cx": 961.0,
+     "baseline": 218.2,
+     "tIn": 4.571,
+     "tOut": 6.073
+    },
+    {
+     "id": "discounts",
+     "scene": 3,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.9,
+     "cx": 962.0,
+     "baseline": 328.4,
+     "tIn": 4.738,
+     "tOut": 6.073
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 960.0,
+     "baseline": 699.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 960.0,
+     "baseline": 915.1,
+     "tIn": 7.708,
+     "tOut": 9.376
+    }
+   ]
+  }
+ }
+}

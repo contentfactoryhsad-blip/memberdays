@@ -1,0 +1,59 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-03-countdown-a.json",
+ "key": "countdown-a",
+ "label": "Countdown A",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/03-countdown-a/2603-md-social-shorts-01-countdown-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/03-countdown-a/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/countdown-a/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "April 5 · Up to 30% Off"
+  },
+  {
+   "n": 2,
+   "label": "Ending"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "at": 2.0,
+   "lines": [
+    {
+     "id": "date",
+     "match": "April 5"
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "lines": [
+    {
+     "id": "enjoy",
+     "match": "Enjoy the biggest"
+    },
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ],
+   "band": {
+    "1080x1920": [
+     1060,
+     1700
+    ]
+   }
+  }
+ ],
+ "thr": 200,
+ "gap": 4
+}

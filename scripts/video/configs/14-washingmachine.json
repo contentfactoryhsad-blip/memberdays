@@ -1,0 +1,64 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-14-washingmachine.json",
+ "key": "washingmachine",
+ "label": "Washing Machine",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/14-washingmachine/2603-md-social-shorts-06-wm-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/14-washingmachine/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/washingmachine/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Meet Washing Machine"
+  },
+  {
+   "n": 2,
+   "label": "Only at LG.com"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "lines": [
+    {
+     "id": "meet",
+     "match": "Meet Washing Machine"
+    },
+    {
+     "id": "during",
+     "match": "during LG Member Days"
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "lines": [
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ],
+   "band": {
+    "1080x1350": [
+     900,
+     1350
+    ],
+    "1080x1080": [
+     700,
+     1080
+    ],
+    "1920x1080": [
+     700,
+     1080
+    ]
+   }
+  }
+ ]
+}

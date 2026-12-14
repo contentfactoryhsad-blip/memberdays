@@ -1,0 +1,189 @@
+{
+ "id": "benefits-b",
+ "label": "Benefits B",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "All these benefits"
+  },
+  {
+   "n": 2,
+   "label": "Become an LG Member today"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 13.38,
+   "fps": 29.97,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "all",
+     "scene": 1,
+     "text": "All these benefits",
+     "weight": 400,
+     "px": 57.6,
+     "cx": 549.5,
+     "baseline": 936.7,
+     "tIn": 8.876,
+     "tOut": 11.144
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1018.1,
+     "tIn": 9.042,
+     "tOut": 11.144
+    },
+    {
+     "id": "become",
+     "scene": 2,
+     "text": "Become an LG Member today",
+     "weight": 600,
+     "px": 72.5,
+     "cx": 540.0,
+     "baseline": 1176.7,
+     "tIn": 11.404,
+     "tOut": 13.38
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 13.046,
+   "fps": 29.97,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "all",
+     "scene": 1,
+     "text": "All these benefits",
+     "weight": 400,
+     "px": 57.6,
+     "cx": 549.5,
+     "baseline": 651.7,
+     "tIn": 8.976,
+     "tOut": 11.245
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 733.1,
+     "tIn": 9.142,
+     "tOut": 11.245
+    },
+    {
+     "id": "become",
+     "scene": 2,
+     "text": "Become an LG Member today",
+     "weight": 600,
+     "px": 72.5,
+     "cx": 540.0,
+     "baseline": 902.7,
+     "tIn": 11.505,
+     "tOut": 13.046
+    }
+   ]
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 13.046,
+   "fps": 29.97,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "all",
+     "scene": 1,
+     "text": "All these benefits",
+     "weight": 400,
+     "px": 57.6,
+     "cx": 549.5,
+     "baseline": 516.7,
+     "tIn": 8.976,
+     "tOut": 11.245
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 598.1,
+     "tIn": 9.142,
+     "tOut": 11.245
+    },
+    {
+     "id": "become",
+     "scene": 2,
+     "text": "Become an LG Member today",
+     "weight": 600,
+     "px": 72.5,
+     "cx": 540.0,
+     "baseline": 768.7,
+     "tIn": 11.505,
+     "tOut": 13.046
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 13.046,
+   "fps": 29.97,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "all",
+     "scene": 1,
+     "text": "All these benefits",
+     "weight": 400,
+     "px": 57.6,
+     "cx": 969.5,
+     "baseline": 516.7,
+     "tIn": 8.976,
+     "tOut": 11.245
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 960.0,
+     "baseline": 598.1,
+     "tIn": 9.142,
+     "tOut": 11.245
+    },
+    {
+     "id": "become",
+     "scene": 2,
+     "text": "Become an LG Member today",
+     "weight": 600,
+     "px": 72.5,
+     "cx": 960.0,
+     "baseline": 768.7,
+     "tIn": 11.505,
+     "tOut": 13.046
+    }
+   ]
+  }
+ }
+}

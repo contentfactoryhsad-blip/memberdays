@@ -1,0 +1,54 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-08-benefits-b.json",
+ "key": "benefits-b",
+ "label": "Benefits B",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/08-benefits-b/2603-md-social-shorts-02-benefits-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/08-benefits-b/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/benefits-b/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "All these benefits"
+  },
+  {
+   "n": 2,
+   "label": "Become an LG Member today"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "until": "Become an LG Member",
+   "frac": 0.3,
+   "lines": [
+    {
+     "id": "all",
+     "match": "All these benefits"
+    },
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "lines": [
+    {
+     "id": "become",
+     "match": "Become an LG Member today",
+     "tInAdd": 0.26
+    }
+   ],
+   "frac": 0.9
+  }
+ ]
+}

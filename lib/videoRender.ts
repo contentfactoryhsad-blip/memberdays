@@ -1,0 +1,104 @@
+/**
+ * 영상 내보내기 — 문구 없는 바탕 영상 위에, 브라우저가 만든 문구 PNG 를 원래 시간·페이드로 얹어 mp4 로 굽는다.
+ * (public/lib/videoMode.js 의 downloadVideo 가 부른다)
+ *
+ * 바탕: public/assets/memberdays/video/<type>/data.json 의 plate (사이즈별)
+ * 문구: { png: dataURL, x, y, tIn, tOut } — x·y 는 영상 픽셀 (PNG 왼쪽 위)
+ * 필요: 서버에 ffmpeg (Railway 는 nixpacks.toml 의 nixPkgs 로 넣는다)
+ */
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const MAX_OVERLAYS = 20;
+const MAX_PNG_BYTES = 1_500_000;
+
+type Overlay = { png: string; x: number; y: number; tIn: number; tOut: number };
+export type RenderRequest = { type: string; size: string; fade?: number; overlays: Overlay[]; cuts?: { in: number; out: number }[] };
+
+class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+function run(cmd: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    p.stderr.on('data', d => { err = (err + d).slice(-4000); });
+    p.on('error', e => reject((e as NodeJS.ErrnoException).code === 'ENOENT' ? new HttpError(501, 'ffmpeg is not installed on the server') : e));
+    p.on('close', code => (code === 0 ? resolve() : reject(new Error(`ffmpeg failed (${code}): ${err.split('\n').slice(-4).join(' ')}`))));
+  });
+}
+
+const num = (v: unknown, lo: number, hi: number) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < lo || n > hi) throw new HttpError(400, 'Bad number');
+  return n;
+};
+
+/** mp4 버퍼를 돌려준다 */
+export async function renderVideo(publicDir: string, body: RenderRequest): Promise<Buffer> {
+  if (!/^[a-z0-9-]+$/.test(body?.type ?? '') || !/^\d{3,4}x\d{3,4}$/.test(body?.size ?? '')) throw new HttpError(400, 'Bad type or size');
+  const dir = path.join(publicDir, 'assets', 'memberdays', 'video', body.type);
+  let data: any;
+  try { data = JSON.parse(await readFile(path.join(dir, 'data.json'), 'utf8')); }
+  catch { throw new HttpError(404, 'Unknown video type'); }
+  const s = data.sizes?.[body.size];
+  if (!s) throw new HttpError(404, 'Unknown size');
+  const overlays = Array.isArray(body.overlays) ? body.overlays : [];
+  if (overlays.length > MAX_OVERLAYS) throw new HttpError(400, 'Too many overlays');
+  const fade = Math.min(1, Math.max(0, Number(body.fade ?? data.fade) || 0));
+  // 잘라낼 구간 — 문구는 원본 시간 그대로 얹고, 다 얹은 뒤에 이 구간을 빼고 앞뒤를 이어 붙인다
+  const rawCuts = Array.isArray(body.cuts) ? body.cuts : [];
+  if (rawCuts.length > 50) throw new HttpError(400, 'Too many cuts');
+  const cuts = rawCuts.map(c => ({ in: num(c.in, 0, s.dur), out: num(c.out, 0, s.dur) }))
+    .filter(c => c.out - c.in >= 0.03).sort((a, b) => a.in - b.in);
+  // 남길 조각들 [시작, 끝] — 잘라낼 구간들의 나머지 (겹쳐도 안전하게)
+  const keep: number[][] = [];
+  let at = 0;
+  for (const c of cuts) { if (c.in > at) keep.push([at, c.in]); at = Math.max(at, c.out); }
+  if (s.dur > at) keep.push([at, s.dur]);
+  keep.splice(0, keep.length, ...keep.filter(([a, b]) => b - a > 0.03));
+  if (!keep.length) throw new HttpError(400, 'Nothing left after the cut');
+  const outLen = keep.reduce((n, [a, b]) => n + b - a, 0);
+
+  const tmp = await mkdtemp(path.join(tmpdir(), 'md-video-'));
+  try {
+    const args = ['-v', 'error', '-y', '-i', path.join(dir, s.plate)];
+    const chains: string[] = [];
+    let last = '0:v';
+    for (let i = 0; i < overlays.length; i++) {
+      const o = overlays[i];
+      const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(o.png));
+      if (!m) throw new HttpError(400, 'Overlay must be a PNG data URL');
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length > MAX_PNG_BYTES) throw new HttpError(400, 'Overlay too large');
+      const x = Math.round(num(o.x, -s.w, s.w * 2)), y = Math.round(num(o.y, -s.h, s.h * 2));
+      const oIn = num(o.tIn, 0, s.dur), oOut = num(o.tOut, oIn, s.dur);
+      const file = path.join(tmp, `o${i}.png`);
+      await writeFile(file, buf);
+      args.push('-loop', '1', '-framerate', String(s.fps), '-t', String(s.dur), '-i', file);
+      const f = Math.min(fade, (oOut - oIn) / 2);
+      const toEnd = oOut >= s.dur - 0.05; // 영상 끝까지 나오는 문구는 끝에서 흐려지지 않는다 (videoMode.js 와 같다)
+      chains.push(`[${i + 1}:v]format=rgba,fade=t=in:st=${oIn}:d=${f}:alpha=1${toEnd ? '' : `,fade=t=out:st=${oOut - f}:d=${f}:alpha=1`}[t${i}]`);
+      chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut})':eof_action=pass[v${i}]`);
+      last = `v${i}`;
+    }
+    const out = path.join(tmp, 'out.mp4');
+    // 남길 조각마다 영상만 trim → 이어 붙이기(concat). 소리는 자르지 않는다 —
+    // 음악 한 줄을 처음부터 결과 길이만큼 쓰고 끝 AUDIO_FADE 초만 페이드 아웃 (videoMode.js 미리보기와 같다)
+    const AUDIO_FADE = 1.0, n = keep.length;
+    if (n > 1) chains.push(`[${last}]split=${n}${keep.map((_, i) => `[vs${i}]`).join('')}`);
+    keep.forEach(([a, b], i) => {
+      chains.push(`${n > 1 ? `[vs${i}]` : `[${last}]`}trim=start=${a}:end=${b},setpts=PTS-STARTPTS[vk${i}]`);
+    });
+    chains.push(n > 1 ? `${keep.map((_, i) => `[vk${i}]`).join('')}concat=n=${n}:v=1:a=0[vout]` : `[vk0]null[vout]`);
+    chains.push(`[0:a]atrim=start=0:end=${outLen},asetpts=PTS-STARTPTS,afade=t=out:st=${Math.max(0, outLen - AUDIO_FADE)}:d=${Math.min(AUDIO_FADE, outLen)}[aout]`);
+    args.push('-filter_complex', chains.join(';'), '-map', '[vout]', '-map', '[aout]',
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out);
+    await run('ffmpeg', args);
+    return await readFile(out);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+}

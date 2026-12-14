@@ -1,0 +1,40 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-04-countdown-b.json",
+ "key": "countdown-b",
+ "label": "Countdown B",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/04-countdown-b/2603-md-social-shorts-02-countdown-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/04-countdown-b/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/countdown-b/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "April 5 · Up to 30% Off"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "at": 2.0,
+   "lines": [
+    {
+     "id": "date",
+     "match": "April 5"
+    },
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ]
+  }
+ ],
+ "gap": 3,
+ "thr": 200
+}

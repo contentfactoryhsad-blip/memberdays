@@ -1,0 +1,293 @@
+{
+ "id": "teaser-a",
+ "label": "Teaser A",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Starts on April 5"
+  },
+  {
+   "n": 2,
+   "label": "You're invited"
+  },
+  {
+   "n": 3,
+   "label": "Be the next member"
+  },
+  {
+   "n": 4,
+   "label": "Ending"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 10.177,
+   "fps": 29.97,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 600,
+     "px": 66.1,
+     "cx": 539.5,
+     "baseline": 567.3,
+     "tIn": 0,
+     "tOut": 2.202
+    },
+    {
+     "id": "invited",
+     "scene": 2,
+     "text": "You’re invited to\nLG Member Days!",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 540.0,
+     "baseline": 1452.5,
+     "tIn": 2.202,
+     "tOut": 4.972,
+     "lh": 1.234
+    },
+    {
+     "id": "next",
+     "scene": 3,
+     "text": "Be the next member\nto enjoy exclusive benefits",
+     "weight": 600,
+     "px": 72.9,
+     "cx": 540.0,
+     "baseline": 1454.0,
+     "tIn": 4.972,
+     "tOut": 7.774,
+     "lh": 1.193
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 1119.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1523.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 10.177,
+   "fps": 29.97,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 600,
+     "px": 66.1,
+     "cx": 539.5,
+     "baseline": 467.3,
+     "tIn": 0,
+     "tOut": 2.202
+    },
+    {
+     "id": "invited",
+     "scene": 2,
+     "text": "You’re invited to\nLG Member Days!",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 540.0,
+     "baseline": 1098.5,
+     "tIn": 2.202,
+     "tOut": 4.972,
+     "lh": 1.234
+    },
+    {
+     "id": "next",
+     "scene": 3,
+     "text": "Be the next member\nto enjoy exclusive benefits",
+     "weight": 600,
+     "px": 72.9,
+     "cx": 540.0,
+     "baseline": 1099.0,
+     "tIn": 4.972,
+     "tOut": 7.774,
+     "lh": 1.207
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 835.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1187.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    }
+   ]
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 10.177,
+   "fps": 29.97,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 600,
+     "px": 66.1,
+     "cx": 539.5,
+     "baseline": 353.3,
+     "tIn": 0,
+     "tOut": 2.202
+    },
+    {
+     "id": "invited",
+     "scene": 2,
+     "text": "You’re invited to\nLG Member Days!",
+     "weight": 600,
+     "px": 49.8,
+     "cx": 539.5,
+     "baseline": 856.5,
+     "tIn": 2.202,
+     "tOut": 4.972,
+     "lh": 1.238
+    },
+    {
+     "id": "next",
+     "scene": 3,
+     "text": "Be the next member\nto enjoy exclusive benefits",
+     "weight": 600,
+     "px": 50.4,
+     "cx": 540.0,
+     "baseline": 857.8,
+     "tIn": 4.972,
+     "tOut": 7.774,
+     "lh": 1.192
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 540.0,
+     "baseline": 699.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 917.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 10.177,
+   "fps": 29.97,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "start1",
+     "scene": 1,
+     "text": "Starts on April 5",
+     "weight": 600,
+     "px": 66.1,
+     "cx": 959.5,
+     "baseline": 367.3,
+     "tIn": 0,
+     "tOut": 2.202
+    },
+    {
+     "id": "invited",
+     "scene": 2,
+     "text": "You’re invited to\nLG Member Days!",
+     "weight": 600,
+     "px": 49.8,
+     "cx": 959.5,
+     "baseline": 856.5,
+     "tIn": 2.202,
+     "tOut": 4.972,
+     "lh": 1.238
+    },
+    {
+     "id": "next",
+     "scene": 3,
+     "text": "Be the next member\nto enjoy exclusive benefits",
+     "weight": 600,
+     "px": 50.4,
+     "cx": 960.0,
+     "baseline": 856.8,
+     "tIn": 4.972,
+     "tOut": 7.774,
+     "lh": 1.211
+    },
+    {
+     "id": "start2",
+     "scene": 4,
+     "text": "Starts on April 5",
+     "weight": 400,
+     "px": 65.9,
+     "cx": 960.0,
+     "baseline": 699.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    },
+    {
+     "id": "lgcom",
+     "scene": 4,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 960.0,
+     "baseline": 917.1,
+     "tIn": 9.376,
+     "tOut": 10.177
+    }
+   ]
+  }
+ }
+}

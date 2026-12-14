@@ -1,0 +1,189 @@
+{
+ "id": "cinebeam",
+ "label": "CineBeam",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Meet CineBeam"
+  },
+  {
+   "n": 2,
+   "label": "Only at LG.com"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 15.633,
+   "fps": 30,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "meet",
+     "scene": 1,
+     "text": "Meet",
+     "weight": 600,
+     "px": 70.2,
+     "cx": 361.5,
+     "baseline": 927.1,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "during",
+     "scene": 1,
+     "text": "during LG Member Days",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 538.5,
+     "baseline": 1030.5,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "lgcom",
+     "scene": 2,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.6,
+     "cx": 540.0,
+     "baseline": 1522.9,
+     "tIn": 13.6,
+     "tOut": 15.633
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 15.633,
+   "fps": 30,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "meet",
+     "scene": 1,
+     "text": "Meet",
+     "weight": 600,
+     "px": 70.6,
+     "cx": 363.0,
+     "baseline": 642.4,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "during",
+     "scene": 1,
+     "text": "during LG Member Days",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 539.5,
+     "baseline": 745.5,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "lgcom",
+     "scene": 2,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.6,
+     "cx": 540.0,
+     "baseline": 1185.9,
+     "tIn": 13.6,
+     "tOut": 15.633
+    }
+   ]
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 15.633,
+   "fps": 30,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "meet",
+     "scene": 1,
+     "text": "Meet",
+     "weight": 600,
+     "px": 70.2,
+     "cx": 361.5,
+     "baseline": 507.1,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "during",
+     "scene": 1,
+     "text": "during LG Member Days",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 538.5,
+     "baseline": 610.5,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "lgcom",
+     "scene": 2,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.6,
+     "cx": 540.0,
+     "baseline": 916.9,
+     "tIn": 13.6,
+     "tOut": 15.633
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 15.633,
+   "fps": 30,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "meet",
+     "scene": 1,
+     "text": "Meet",
+     "weight": 600,
+     "px": 70.2,
+     "cx": 781.5,
+     "baseline": 507.1,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "during",
+     "scene": 1,
+     "text": "during LG Member Days",
+     "weight": 600,
+     "px": 72.2,
+     "cx": 958.5,
+     "baseline": 610.5,
+     "tIn": 11.6,
+     "tOut": 13.6
+    },
+    {
+     "id": "lgcom",
+     "scene": 2,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.6,
+     "cx": 960.0,
+     "baseline": 913.9,
+     "tIn": 13.6,
+     "tOut": 15.633
+    }
+   ]
+  }
+ }
+}

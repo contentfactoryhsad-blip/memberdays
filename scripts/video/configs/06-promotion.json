@@ -1,0 +1,84 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-06-promotion.json",
+ "key": "promotion",
+ "label": "Promotion",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/06-promotion/2603-md-social-shorts-promotion-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/06-promotion/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/promotion/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "April 5 · Up to 30% Off"
+  },
+  {
+   "n": 2,
+   "label": "Ending"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "at": 4.0,
+   "lines": [
+    {
+     "id": "date",
+     "match": "April 5",
+     "text": "April 5"
+    },
+    {
+     "id": "off",
+     "match": "April 5",
+     "text": "Up to 30% Off"
+    },
+    {
+     "id": "join",
+     "match": "Join our Membership"
+    },
+    {
+     "id": "lgcom1",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ],
+   "band": {
+    "1080x1920": [
+     930,
+     1300
+    ]
+   }
+  },
+  {
+   "scene": 2,
+   "lines": [
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**",
+     "after": 8
+    }
+   ],
+   "band": {
+    "1080x1350": [
+     900,
+     1350
+    ],
+    "1080x1080": [
+     780,
+     1080
+    ],
+    "1920x1080": [
+     780,
+     1080
+    ]
+   }
+  }
+ ],
+ "gap": 3
+}

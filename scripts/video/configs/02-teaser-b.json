@@ -1,0 +1,86 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-02-teaser-b.json",
+ "key": "teaser-b",
+ "label": "Teaser B",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/02-teaser-b/2603-md-social-shorts-02-teaser-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/02-teaser-b/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/teaser-b/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Starts on April 5"
+  },
+  {
+   "n": 2,
+   "label": "Free Shipping"
+  },
+  {
+   "n": 3,
+   "label": "Member-only Discounts"
+  },
+  {
+   "n": 4,
+   "label": "Ending"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "lines": [
+    {
+     "id": "start1",
+     "match": "Starts on April 5",
+     "nth": 0
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "lines": [
+    {
+     "id": "free",
+     "match": "Free Shipping"
+    },
+    {
+     "id": "just",
+     "match": "Just for Members"
+    }
+   ]
+  },
+  {
+   "scene": 3,
+   "lines": [
+    {
+     "id": "unlock",
+     "match": "Unlock Exclusive"
+    },
+    {
+     "id": "discounts",
+     "match": "Member-only Discounts"
+    }
+   ]
+  },
+  {
+   "scene": 4,
+   "lines": [
+    {
+     "id": "start2",
+     "match": "Starts on April 5",
+     "after": 5
+    },
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**"
+    }
+   ]
+  }
+ ]
+}

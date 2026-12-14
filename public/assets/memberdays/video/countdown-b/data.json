@@ -1,0 +1,153 @@
+{
+ "id": "countdown-b",
+ "label": "Countdown B",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "April 5 · Up to 30% Off"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 8.25,
+   "fps": 24,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "date",
+     "scene": 1,
+     "text": "April 5\nUp to 30% Off",
+     "weight": 400,
+     "px": 32.0,
+     "cx": 541.0,
+     "baseline": 1515.5,
+     "tIn": 0,
+     "tOut": 4.013,
+     "lh": 1.2,
+     "color": "#A9222A"
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 44.6,
+     "cx": 539.5,
+     "baseline": 1639.6,
+     "tIn": 0,
+     "tOut": 4.013,
+     "color": "#CB1826"
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 8.25,
+   "fps": 24,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "date",
+     "scene": 1,
+     "text": "April 5\nUp to 30% Off",
+     "weight": 400,
+     "px": 26.3,
+     "cx": 541.0,
+     "baseline": 1125.7,
+     "tIn": 0,
+     "tOut": 4.013,
+     "lh": 1.23,
+     "color": "#B7222D"
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 36.6,
+     "cx": 539.5,
+     "baseline": 1227.1,
+     "tIn": 0,
+     "tOut": 4.013,
+     "color": "#CB1927"
+    }
+   ]
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 8.25,
+   "fps": 24,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "date",
+     "scene": 1,
+     "text": "April 5\nUp to 30% Off",
+     "weight": 400,
+     "px": 22.4,
+     "cx": 540.5,
+     "baseline": 929.1,
+     "tIn": 0,
+     "tOut": 4.013,
+     "lh": 1.217,
+     "color": "#B6252F"
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 31.2,
+     "cx": 540.0,
+     "baseline": 1015.4,
+     "tIn": 0,
+     "tOut": 4.013,
+     "color": "#C11C28"
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 8.25,
+   "fps": 24,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "date",
+     "scene": 1,
+     "text": "April 5\nUp to 30% Off",
+     "weight": 400,
+     "px": 22.4,
+     "cx": 960.5,
+     "baseline": 929.1,
+     "tIn": 0,
+     "tOut": 4.013,
+     "lh": 1.217,
+     "color": "#BA2631"
+    },
+    {
+     "id": "lgcom",
+     "scene": 1,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 31.2,
+     "cx": 960.0,
+     "baseline": 1015.4,
+     "tIn": 0,
+     "tOut": 4.013,
+     "color": "#C31D2A"
+    }
+   ]
+  }
+ }
+}

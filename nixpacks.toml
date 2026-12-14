@@ -1,0 +1,9 @@
+# Railway 배포 — 빌드 단계 없이 server.ts 로 public/ 과 API 를 서빙한다 (PORT 는 Railway 가 넣어 준다)
+providers = ["node"]
+
+# 영상 내보내기(/api/video/render)가 ffmpeg 를 쓴다
+[phases.setup]
+nixPkgs = ["...", "ffmpeg"]
+
+[start]
+cmd = "npm start"

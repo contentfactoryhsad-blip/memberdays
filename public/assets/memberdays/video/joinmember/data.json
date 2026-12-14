@@ -1,0 +1,369 @@
+{
+ "id": "joinmember",
+ "label": "Join Member",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "Free Shipping"
+  },
+  {
+   "n": 2,
+   "label": "Member-only Discounts"
+  },
+  {
+   "n": 3,
+   "label": "Join · Only at LG.com"
+  }
+ ],
+ "sizes": {
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 12.813,
+   "fps": 29.97,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "free",
+     "scene": 1,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 218.0,
+     "tIn": 3.27,
+     "tOut": 4.938
+    },
+    {
+     "id": "just",
+     "scene": 1,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 328.3,
+     "tIn": 3.437,
+     "tOut": 4.938
+    },
+    {
+     "id": "unlock",
+     "scene": 2,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 541.0,
+     "baseline": 217.2,
+     "tIn": 8.275,
+     "tOut": 9.943
+    },
+    {
+     "id": "discounts",
+     "scene": 2,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 542.0,
+     "baseline": 326.4,
+     "tIn": 8.609,
+     "tOut": 9.943
+    },
+    {
+     "id": "join",
+     "scene": 3,
+     "text": "Join",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 539.0,
+     "baseline": 514.6,
+     "tIn": 9.943,
+     "tOut": 10.88
+    },
+    {
+     "id": "our",
+     "scene": 3,
+     "text": "Our Membership",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.5,
+     "baseline": 608.8,
+     "tIn": 10.043,
+     "tOut": 10.88
+    },
+    {
+     "id": "lgcom",
+     "scene": 3,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 916.1,
+     "tIn": 9.943,
+     "tOut": 12.813
+    }
+   ]
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 12.813,
+   "fps": 29.97,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "free",
+     "scene": 1,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 219.0,
+     "tIn": 3.27,
+     "tOut": 4.938
+    },
+    {
+     "id": "just",
+     "scene": 1,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 329.3,
+     "tIn": 3.437,
+     "tOut": 4.938
+    },
+    {
+     "id": "unlock",
+     "scene": 2,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 541.0,
+     "baseline": 217.2,
+     "tIn": 8.275,
+     "tOut": 9.943
+    },
+    {
+     "id": "discounts",
+     "scene": 2,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 542.0,
+     "baseline": 326.4,
+     "tIn": 8.609,
+     "tOut": 9.943
+    },
+    {
+     "id": "join",
+     "scene": 3,
+     "text": "Join",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 539.0,
+     "baseline": 650.6,
+     "tIn": 9.943,
+     "tOut": 10.88
+    },
+    {
+     "id": "our",
+     "scene": 3,
+     "text": "Our Membership",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.5,
+     "baseline": 743.8,
+     "tIn": 10.043,
+     "tOut": 10.88
+    },
+    {
+     "id": "lgcom",
+     "scene": 3,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1186.1,
+     "tIn": 9.943,
+     "tOut": 12.813
+    }
+   ]
+  },
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 12.813,
+   "fps": 29.97,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "free",
+     "scene": 1,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 421.0,
+     "tIn": 3.27,
+     "tOut": 4.938
+    },
+    {
+     "id": "just",
+     "scene": 1,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 540.0,
+     "baseline": 531.3,
+     "tIn": 3.437,
+     "tOut": 4.938
+    },
+    {
+     "id": "unlock",
+     "scene": 2,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 541.0,
+     "baseline": 421.2,
+     "tIn": 8.275,
+     "tOut": 9.943
+    },
+    {
+     "id": "discounts",
+     "scene": 2,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 542.0,
+     "baseline": 531.4,
+     "tIn": 8.609,
+     "tOut": 9.943
+    },
+    {
+     "id": "join",
+     "scene": 3,
+     "text": "Join",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 539.0,
+     "baseline": 934.6,
+     "tIn": 9.943,
+     "tOut": 10.88
+    },
+    {
+     "id": "our",
+     "scene": 3,
+     "text": "Our Membership",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 540.5,
+     "baseline": 1028.8,
+     "tIn": 10.043,
+     "tOut": 10.88
+    },
+    {
+     "id": "lgcom",
+     "scene": 3,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 540.0,
+     "baseline": 1523.1,
+     "tIn": 9.943,
+     "tOut": 12.813
+    }
+   ]
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 12.813,
+   "fps": 29.97,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "free",
+     "scene": 1,
+     "text": "Free Shipping",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 960.5,
+     "baseline": 218.1,
+     "tIn": 3.27,
+     "tOut": 4.938
+    },
+    {
+     "id": "just",
+     "scene": 1,
+     "text": "Just for Members",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 960.0,
+     "baseline": 328.3,
+     "tIn": 3.437,
+     "tOut": 4.938
+    },
+    {
+     "id": "unlock",
+     "scene": 2,
+     "text": "Unlock Exclusive",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 961.0,
+     "baseline": 218.2,
+     "tIn": 8.275,
+     "tOut": 9.943
+    },
+    {
+     "id": "discounts",
+     "scene": 2,
+     "text": "Member-only Discounts",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 962.0,
+     "baseline": 327.4,
+     "tIn": 8.609,
+     "tOut": 9.943
+    },
+    {
+     "id": "join",
+     "scene": 3,
+     "text": "Join",
+     "weight": 300,
+     "px": 86.8,
+     "cx": 959.0,
+     "baseline": 514.6,
+     "tIn": 9.943,
+     "tOut": 10.88
+    },
+    {
+     "id": "our",
+     "scene": 3,
+     "text": "Our Membership",
+     "weight": 600,
+     "px": 86.8,
+     "cx": 960.5,
+     "baseline": 608.8,
+     "tIn": 10.043,
+     "tOut": 10.88
+    },
+    {
+     "id": "lgcom",
+     "scene": 3,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 75.9,
+     "cx": 960.0,
+     "baseline": 915.1,
+     "tIn": 9.943,
+     "tOut": 12.813
+    }
+   ]
+  }
+ }
+}
