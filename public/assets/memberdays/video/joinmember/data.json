@@ -39,15 +39,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0004
     },
     {
      "id": "just",
@@ -63,15 +64,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0039
     },
     {
      "id": "unlock",
@@ -87,15 +89,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0009
     },
     {
      "id": "discounts",
@@ -111,15 +114,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0003
     },
     {
      "id": "join",
@@ -136,7 +140,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.74,
-       "sx": 1.64
+       "sx": 1.64,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -159,7 +164,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.94,
-       "sx": 1.31
+       "sx": 1.31,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -182,7 +188,8 @@
        "type": "fade",
        "dur": 0.5
       }
-     }
+     },
+     "thin": -0.0094
     }
    ]
   },
@@ -208,15 +215,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0004
     },
     {
      "id": "just",
@@ -232,15 +240,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0039
     },
     {
      "id": "unlock",
@@ -256,15 +265,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0009
     },
     {
      "id": "discounts",
@@ -280,15 +290,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0003
     },
     {
      "id": "join",
@@ -305,7 +316,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.74,
-       "sx": 1.64
+       "sx": 1.64,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -328,7 +340,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.94,
-       "sx": 1.31
+       "sx": 1.31,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -351,7 +364,8 @@
        "type": "fade",
        "dur": 0.5
       }
-     }
+     },
+     "thin": -0.0094
     }
    ]
   },
@@ -377,15 +391,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0004
     },
     {
      "id": "just",
@@ -401,15 +416,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0039
     },
     {
      "id": "unlock",
@@ -425,15 +441,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0009
     },
     {
      "id": "discounts",
@@ -449,15 +466,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0003
     },
     {
      "id": "join",
@@ -474,7 +492,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.74,
-       "sx": 1.64
+       "sx": 1.64,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -497,7 +516,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.94,
-       "sx": 1.31
+       "sx": 1.31,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -520,7 +540,8 @@
        "type": "fade",
        "dur": 0.5
       }
-     }
+     },
+     "thin": -0.0094
     }
    ]
   },
@@ -546,15 +567,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0004
     },
     {
      "id": "just",
@@ -570,15 +592,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0039
     },
     {
      "id": "unlock",
@@ -594,15 +617,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0009
     },
     {
      "id": "discounts",
@@ -618,15 +642,16 @@
       "in": {
        "type": "rise",
        "unit": "char",
-       "dur": 0.2,
-       "spread": 0.3,
+       "dur": 0.15,
+       "spread": 0.15,
        "dist": 0.9,
-       "delay": 0.07
+       "delay": 0.1
       },
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": -0.0003
     },
     {
      "id": "join",
@@ -643,7 +668,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.74,
-       "sx": 1.64
+       "sx": 1.64,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -666,7 +692,8 @@
        "type": "slide",
        "dur": 0.5,
        "dx": 0.94,
-       "sx": 1.31
+       "sx": 1.31,
+       "delay": 0.1
       },
       "out": {
        "type": "fade",
@@ -689,7 +716,8 @@
        "type": "fade",
        "dur": 0.5
       }
-     }
+     },
+     "thin": -0.0094
     }
    ]
   }

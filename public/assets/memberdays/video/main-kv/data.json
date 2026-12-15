@@ -57,7 +57,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0028
     },
     {
      "id": "experience",
@@ -81,7 +82,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0058
     },
     {
      "id": "benefits",
@@ -111,7 +113,8 @@
       }
      },
      "align": "right",
-     "ax": 802
+     "ax": 802,
+     "thin": 0.0004
     },
     {
      "id": "saving",
@@ -137,7 +140,8 @@
       }
      },
      "align": "right",
-     "ax": 802
+     "ax": 802,
+     "thin": 0.0008
     },
     {
      "id": "off",
@@ -156,7 +160,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0012
     },
     {
      "id": "join",
@@ -176,7 +181,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0048
     },
     {
      "id": "lgcom",
@@ -196,7 +202,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0006
     },
     {
      "id": "counter",
@@ -365,7 +372,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0028
     },
     {
      "id": "experience",
@@ -389,7 +397,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0058
     },
     {
      "id": "benefits",
@@ -419,7 +428,8 @@
       }
      },
      "align": "right",
-     "ax": 802
+     "ax": 802,
+     "thin": 0.0004
     },
     {
      "id": "saving",
@@ -445,7 +455,8 @@
       }
      },
      "align": "right",
-     "ax": 802
+     "ax": 802,
+     "thin": 0.0008
     },
     {
      "id": "off",
@@ -464,7 +475,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0012
     },
     {
      "id": "join",
@@ -484,7 +496,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0048
     },
     {
      "id": "lgcom",
@@ -504,7 +517,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0006
     },
     {
      "id": "counter",
@@ -673,7 +687,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0028
     },
     {
      "id": "experience",
@@ -697,7 +712,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0058
     },
     {
      "id": "benefits",
@@ -727,7 +743,8 @@
       }
      },
      "align": "right",
-     "ax": 800
+     "ax": 800,
+     "thin": 0.0004
     },
     {
      "id": "saving",
@@ -753,7 +770,8 @@
       }
      },
      "align": "right",
-     "ax": 800
+     "ax": 800,
+     "thin": 0.0008
     },
     {
      "id": "off",
@@ -772,7 +790,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0012
     },
     {
      "id": "join",
@@ -792,7 +811,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0048
     },
     {
      "id": "lgcom",
@@ -812,7 +832,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0006
     },
     {
      "id": "counter",
@@ -981,7 +1002,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0028
     },
     {
      "id": "experience",
@@ -1005,7 +1027,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0058
     },
     {
      "id": "benefits",
@@ -1035,7 +1058,8 @@
       }
      },
      "align": "left",
-     "ax": 128
+     "ax": 128,
+     "thin": 0.0004
     },
     {
      "id": "saving",
@@ -1061,7 +1085,8 @@
       }
      },
      "align": "left",
-     "ax": 125
+     "ax": 125,
+     "thin": 0.0008
     },
     {
      "id": "off",
@@ -1080,7 +1105,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0012
     },
     {
      "id": "join",
@@ -1100,7 +1126,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0048
     },
     {
      "id": "lgcom",
@@ -1120,7 +1147,8 @@
       "out": {
        "type": "cut"
       }
-     }
+     },
+     "thin": 0.0006
     },
     {
      "id": "counter",

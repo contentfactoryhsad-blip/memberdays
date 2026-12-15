@@ -49,6 +49,7 @@ def bands_at(orig, plate, t, w, h, y0=0, y1=None, xw=None):
     return diff, [bd for bd in bands if bd[1] - bd[0] > 10]
 
 out = {'id': cfg['key'], 'label': cfg['label'], 'fade': 0.25, 'scenes': cfg['scenes'], 'sizes': {}}
+if cfg.get('thin') is not None: out['thin'] = cfg['thin']  # 글자 가장자리 깎기 (videoMode.js fillTextThin)
 warn = []
 for size in cfg['sizes']:
     if cfg.get('compFolder'):

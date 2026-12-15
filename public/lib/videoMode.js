@@ -155,7 +155,7 @@ function paintCounter(ctx, b, L, t, ox, oy) {
     const x = c.x - ox, y = C.y - oy;
     ctx.save();
     ctx.beginPath(); ctx.rect(x - px * 0.1, y - C.asc - px * 0.12, c.w + px * 0.2, C.asc + C.desc + px * 0.24); ctx.clip();
-    const glyph = (ch, yy) => { if (ch && ch.trim()) ctx.fillText(ch, x + (c.w - ctx.measureText(ch).width) / 2, yy); };
+    const glyph = (ch, yy) => { if (ch && ch.trim()) fillTextThin(ctx, ch, x + (c.w - ctx.measureText(ch).width) / 2, yy, px); };
     glyph(S[i0], y - fr * rowH);
     if (fr > 0 && S[i0 + 1] !== undefined) glyph(S[i0 + 1], y + (1 - fr) * rowH);
     ctx.restore();
@@ -166,10 +166,11 @@ const scratch3 = (() => { let c; return (w, h) => { c = c || document.createElem
 
 function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
   if (!visibleAt(b, t)) return false;
+  thinNow = thinOf(b);
   // 와이프: 왼쪽에서 오른쪽으로 끝이 흐릿하게 스르륵 드러남 (soft = 흐릿한 폭, 글자 크기 배수). 드러나는 동안 살짝 페이드도
   const W = b.anim?.in;
   if (W?.type === 'wipe') {
-    const p0 = clamp01((t - b.tIn - (W.delay || 0)) / W.dur), p = W.ease === 'out' ? easeOut(p0) : easeInOut(p0);
+    const p0 = clamp01((t - b.tIn - (W.delay || 0)) / W.dur), p = W.ease === 'out' ? easeOut(p0) : W.ease === 'linear' ? p0 : easeInOut(p0);
     if (p0 <= 0) return true;
     if (p0 < 1) {
       const [x, y, w, h] = reachBox(b, L, t);
@@ -197,31 +198,33 @@ function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
   ctx.fillStyle = b.color || '#fff';
   ctx.textBaseline = 'alphabetic';
   const base = ctx.globalAlpha;
-  const fadeA = (I.type === 'fade' ? clamp01((t - b.tIn) / I.dur) : 1) * (O.type === 'fade' ? clamp01((b.tOut - t) / O.dur) : 1);
+  const fadeA = (I.type === 'fade' ? clamp01((t - b.tIn) / I.dur) : 1) * (O.type === 'fade' ? clamp01((b.tOut - t) / O.dur) : 1)
+    * (I.fadeAll ? clamp01((t - b.tIn) / I.fadeAll) : 1); // fadeAll: 효과와 함께 블록 전체가 흐리다가 진해짐 (초)
   const unitAnim = ['pop', 'rise', 'fadeu'].includes(I.type) ? I : null;
   const units = unitsOf(ctx, L, unitAnim?.unit || 'line');
   const n = units.length;
   const stagger = unitAnim ? (unitAnim.spread != null ? unitAnim.spread / Math.max(1, n - 1) : unitAnim.stagger || 0) : 0;
   const outStart = b.tOut - (O.dur || 0);
   units.forEach((u, k) => {
-    let alpha = fadeA, sc = 1, dy = 0, blur = 0, clip = false, dxU = 0;
+    let alpha = fadeA, sc = 1, dy = 0, blur = 0, clip = false, dxU = 0, rot = 0;
     // 들어오기
     if (unitAnim) {
       const p = clamp01((t - b.tIn - (unitAnim.delay || 0) - k * stagger) / unitAnim.dur); // delay: 원본보다 일찍 시작하지 않게 (초)
       if (p <= 0) return;
       if (unitAnim.type === 'pop') { sc = elastic(p); alpha *= clamp01(p * 10); blur = Math.pow(1 - p, 4) * px * 0.06; }
-      if (unitAnim.type === 'rise') { dy += px * (unitAnim.dist ?? 1.1) * (1 - easeOut(p)); clip = unitAnim.clip !== false; if (unitAnim.fade) alpha *= p; }
+      if (unitAnim.type === 'rise') { dy += px * (unitAnim.dist ?? 1.1) * (1 - easeOut(p)); clip = unitAnim.clip !== false; if (unitAnim.fade) alpha *= p; if (unitAnim.rot) rot = unitAnim.rot * (1 - easeOut(p)) * Math.PI / 180; }
       if (unitAnim.type === 'fadeu') alpha *= p; // 단위(글자·단어)마다 차례로 페이드
     }
     // ⓘ 옆에서 늘어난 채 밀려 들어와 제자리 (sx: 시작 가로 배율, dx: 시작 위치 — 영상 폭 비율)
     let sx = 1;
     if (I.type === 'slide') {
-      const p = easeOutExpo(clamp01((t - b.tIn) / I.dur));
+      const p = easeOutExpo(clamp01((t - b.tIn - (I.delay || 0)) / I.dur));
+      if (t < b.tIn + (I.delay || 0)) return;
       dxU = (I.dx ?? 0.5) * sizeData().w * (1 - p); sx = 1 + ((I.sx ?? 1.5) - 1) * (1 - p);
     }
     // ⓙ 흐리게 떠오르며 나타남
     if (I.type === 'blur') {
-      const p = clamp01((t - b.tIn) / I.dur);
+      const p = clamp01((t - b.tIn - (I.delay || 0)) / I.dur);
       alpha *= clamp01(p / (I.fadeFrac ?? 0.2)); blur = Math.max(blur, Math.pow(1 - p, 3) * px * (I.blur ?? 0.15)); dy += px * (I.dist ?? 0.6) * (1 - easeOut(p));
     }
     const lineH = px * (b.lh || LINE_HEIGHT);
@@ -244,12 +247,13 @@ function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
       ctx.rect(ux - px, uy - u.asc - px * 0.12, u.w + px * 2, u.asc + u.desc + px * 0.24);
       ctx.clip();
     }
+    if (rot) { const rx = ux + dxU, ry = uy + dy; ctx.translate(rx, ry); ctx.rotate(rot); ctx.translate(-rx, -ry); } // rot: 글자가 기울어진 채 들어와 바로 섬 (도)
     if (sc !== 1 || sx !== 1) {
       const cx = ux + u.w / 2, cy = uy - u.asc / 2;
       ctx.translate(cx, cy); ctx.scale(sc * sx, sc); ctx.translate(-cx, -cy);
     }
     if (blur > 0.3) ctx.filter = `blur(${blur.toFixed(1)}px)`;
-    for (const p of u.parts) { ctx.font = `${p.w} ${px}px ${FONT}`; ctx.fillText(p.s, p.x - ox + dxU, uy + dy); }
+    for (const p of u.parts) { ctx.font = `${p.w} ${px}px ${FONT}`; fillTextThin(ctx, p.s, p.x - ox + dxU, uy + dy, px); }
     ctx.restore();
   });
   ctx.restore();
@@ -274,6 +278,26 @@ function animWindows(b) {
 function runs(text, weight, bold = 600) { // bold: **굵게** 부분 굵기 (data.json 블록의 bold, 없으면 600)
   return text.split(/(\*\*[^*]+\*\*)/).filter(Boolean)
     .map(p => (p.startsWith('**') && p.endsWith('**') ? { s: p.slice(2, -2), w: bold } : { s: p, w: weight }));
+}
+
+/**
+ * 글자 두께 맞춤 — 브라우저 글자와 AE 글자의 두께가 문구마다 조금씩 달라서, 블록마다 원본과 잰 값(thin)으로 맞춘다.
+ * thin > 0: 가장자리를 깎음 (destination-out 외곽선), < 0: 같은 색 외곽선으로 덧칠. 값 = 외곽선 두께 / 글자 크기.
+ * scripts/video/measure-weight 로 잰다 (원본·문구없는 영상에서 글자가 덮은 양 = 빌더 문구 캔버스 알파 합이 되게)
+ */
+const THIN = 0;
+let thinNow = 0; // 지금 그리는 블록의 값 — paintBlock·drawBlock 이 정한다
+const thinOf = b => b.thin ?? cur?.data.thin ?? THIN;
+function fillTextThin(ctx, s, x, y, px) {
+  ctx.fillText(s, x, y);
+  const k = thinNow;
+  if (!k) return;
+  ctx.save();
+  ctx.lineWidth = px * Math.abs(k); ctx.lineJoin = 'round';
+  if (k > 0) { ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; } // 깎기 (얇게)
+  else ctx.strokeStyle = ctx.fillStyle; // 덧칠 (두껍게)
+  ctx.strokeText(s, x, y);
+  ctx.restore();
 }
 
 /** 한 줄을 그릴 자리와 조각들 — 그리기·누르기·PNG 가 같이 쓴다 */
@@ -343,13 +367,14 @@ function layout(ctx, b) {
 }
 
 function drawBlock(ctx, b, L, ox = 0, oy = 0) {
+  thinNow = thinOf(b);
   ctx.fillStyle = b.color || '#fff'; // color: AE 글자색 (흰색이 아닐 때만 data.json 에 있다)
   ctx.textBaseline = 'alphabetic';
   for (const line of L.lines) {
     let x = line.x - ox;
     for (const p of line.parts) {
       ctx.font = `${p.w} ${L.px}px ${FONT}`;
-      ctx.fillText(p.s, x, line.y - oy);
+      fillTextThin(ctx, p.s, x, line.y - oy, L.px);
       x += p.width;
     }
   }

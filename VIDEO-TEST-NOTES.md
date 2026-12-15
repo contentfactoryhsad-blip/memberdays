@@ -103,3 +103,14 @@ Shorts 14개의 원본 경로는 이제 `source/03-Shorts/<NN-이름>/` (scripts
   - /api/video/render 만 JSON 한도 80MB (server.ts)
 - Main KV 숫자 1000$ → 700$ 편집 가능: AE 에서 room7 의 rolling-numbers-comp 를 끄고 plate 다시 렌더 (숫자 있는 옛 plate 는 plate-withnum/)
   - 블록 kind:'counter', 문구 첫 줄 = 시작 값, 둘째 줄 = 끝 값. scripts/video/measure-counter.py 로 크기·자리·경로 측정
+
+## 2026-12-15 — 3단계·효과 다듬기·글자 두께
+
+- 새 효과: 글자 하나씩(char) · slide(늘어난 채 밀려 들어옴) · blur(흐리게 떠오름) · wipe(왼→오 스르륵, Pre KV 1920 만) · fadeu(글자별 페이드) · rot(기울어진 채) · fadeAll · delay
+  - 효과 값: scripts/video/anims.json → apply-anim.py (사이즈별은 _bySize, 경로는 track — measure-track.py)
+  - 속도 확인: 매 프레임 드러난 양(%)을 원본과 비교해 맞춤 (차이 0.03초 안팎)
+- 앞 레이어(3단계): Pre KV · Benefits A/B — AE 복사본 builder-front-ae27.aep (문구보다 아래 레이어 끔) → 알파 렌더 front/*.mov
+  → webmatte.sh → matte-<사이즈>.mp4. 블록 behind:true 만 그 모양만큼 문구를 지움 (미리보기·내보내기 같음)
+- 글자 두께: 브라우저와 AE 두께가 문구마다 달라서 블록마다 thin (+ 깎기 / − 덧칠) — scripts/video/weight/measure-weight.py
+  (원본·문구없는 영상에서 글자가 덮은 양 = 빌더 문구 캔버스 알파 합). Shorts 의 Only at LG.com 은 원본이 10% 두꺼워 덧칠,
+  Pre KV Bold · Benefits "All these benefits" 는 15~26% 두꺼워 깎음. Countdown 두 곳은 로고 겹침으로 측정값이 튀어 0.004

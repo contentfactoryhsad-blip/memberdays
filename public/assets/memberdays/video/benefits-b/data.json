@@ -34,13 +34,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0175
     },
     {
      "id": "lgcom",
@@ -55,13 +57,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0027
     },
     {
      "id": "become",
@@ -254,7 +258,8 @@
        0,
        0
       ]
-     ]
+     ],
+     "thin": 0.0046
     }
    ],
    "matte": "matte-1080x1920.mp4"
@@ -280,13 +285,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0175
     },
     {
      "id": "lgcom",
@@ -301,13 +308,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0027
     },
     {
      "id": "become",
@@ -500,7 +509,8 @@
        0,
        0
       ]
-     ]
+     ],
+     "thin": 0.0046
     }
    ],
    "matte": "matte-1080x1350.mp4"
@@ -526,13 +536,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0175
     },
     {
      "id": "lgcom",
@@ -547,13 +559,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0027
     },
     {
      "id": "become",
@@ -746,7 +760,8 @@
        0,
        0
       ]
-     ]
+     ],
+     "thin": 0.0046
     }
    ],
    "matte": "matte-1080x1080.mp4"
@@ -772,13 +787,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0175
     },
     {
      "id": "lgcom",
@@ -793,13 +810,15 @@
      "anim": {
       "in": {
        "type": "blur",
-       "dur": 1.0
+       "dur": 1.0,
+       "delay": 0.3
       },
       "out": {
        "type": "cut"
       }
      },
-     "behind": true
+     "behind": true,
+     "thin": 0.0027
     },
     {
      "id": "become",
@@ -957,7 +976,8 @@
        0,
        0
       ]
-     ]
+     ],
+     "thin": 0.0046
     }
    ],
    "matte": "matte-1920x1080.mp4"
