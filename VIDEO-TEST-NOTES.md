@@ -67,3 +67,39 @@
   - 제품 영상(09~13): 제품 이름은 로고 이미지라 고칠 수 없고 Meet / during LG Member Days / Only at LG.com 만 편집 (14 세탁기는 "Meet Washing Machine" 이 글자)
   - 측정이 다른 움직임에 섞인 줄은 같은 높이의 다른 사이즈 값으로 보정: gamingmonitor 1920×1080 Meet, instaview 1080×1350 Meet
 - zip 은 모두 삭제(압축 해제본과 대조 후). 웹용 에셋 합계 약 300MB
+
+---
+
+## 2026-12-15 — 01-Pre KV · 02-Main KV 추가, 목록 3구역
+
+source/ 폴더가 01-Pre KV / 02-Main KV / 03-Shorts 로 다시 정리됨 → 왼쪽 Dynamic Assets 도 같은 3구역 (구역마다 접기·펼치기).
+Shorts 14개의 원본 경로는 이제 `source/03-Shorts/<NN-이름>/` (scripts/video/configs 의 옛 경로는 다시 돌릴 때 고쳐 쓴다).
+
+### 작업 방식 (Shorts 와 다른 점)
+- 렌더 대상은 `(modify)` 컴프가 아니라 `final` 폴더 컴프 (Main KV 1080×1080 의 modify 컴프가 1920×1080 크기라서)
+- Pre KV `final` 1920×1080 컴프는 4K(3840×2160) → 렌더 후 1920×1080 으로 줄여 plate 로 씀. 원본 납품 1920×1080 도 실제로는 4K 파일
+- aerender 가 Camera Raw 에서 자꾸 죽음 (매번 다른 프레임) → `-mfr OFF` (한 프레임씩) 로 안정. render-batch.sh 에 반영
+- 측정: `scripts/video/build-video3.py` + configs/01-pre-kv.json · 02-main-kv.json
+  - Pre KV 는 레이어 시간 ≠ 보이는 시간 (빨간 판이 덮고 열림) → 0.1초 간격 diff 로 잰 보이는 구간(`win`)을 씀
+  - 여러 줄 정렬: AE 단락 정렬(7413 왼쪽 · 7414 오른쪽 · 7415 가운데)을 data.json `align`·`ax` 로 → 빌더가 그대로 따름
+
+### 원본과 다른 점
+- 문구 효과는 모두 페이드 (Main KV: 단어가 하나씩 나오는 "Experience LG…", "here" 가 커지는 효과, Benefits→Saving 굴러 바뀌기 / Pre KV: 아래에서 올라오기 등)
+  → 다음 단계에서 AE 키프레임을 읽어 원래 효과 재현 예정
+- Pre KV "Enjoy big savings" 앞을 봉투 든 손이 지나가고, 장면 전환 때 빨간 판이 문구를 덮는데 빌더에서는 문구가 위에 보임
+  → 다음 단계에서 "앞 레이어" 영상을 따로 렌더해 겹치는 방식 예정 (07 Benefits 도 같이)
+- Main KV 1000$→15$ 굴러가는 숫자는 영상에 남김 (편집 불가)
+- Pre KV 엔딩 "Only at LG.com": AE 레이어 정보는 LGEI Text-Light 로 나오지만 화면은 LG Headline Regular + Bold(LG.com) → 화면 기준으로 맞춤
+- Pre KV 세로 3사이즈는 시작 0.5초에도 "Only at LG.com" 이 있음 → 5번 장면에 블록 2개 (시작·끝)
+- Pre KV 1920×1080 은 "An invitation to" | "LG Member Days" 가 좌우로 떨어진 두 덩어리 → 블록 2개
+- Main KV 1080×1080 원본 납품본은 15.0초 (다른 사이즈 15.35초) — 빌더는 AE 컴프 길이(15.35초)
+
+## 2026-12-15 — 2단계: 원래 문구 효과 재현 (Main KV 먼저)
+
+- data.json 블록 `anim { in, out }` — fade · cut · pop(탄성, 단어/줄) · rise(아래에서, 매트로 가림) · roll(줄 굴림) · counter(숫자 굴리기)
+  - spread/stagger 로 단어·줄 차례, `track [[t,dx,dy]…]` 로 화면에서 따라 움직임 (방이 들어올 때 벽 숫자)
+  - 값은 AE(Animation Composer 프리셋·키프레임) + 원본 프레임 비교로 맞춤 (configs/02-main-kv.json 의 anim)
+- 내보내기: 효과 구간만 브라우저가 프레임 PNG(seq) 로 만들어 보내고 서버가 영상 fps 로 얹음. 나머지는 정지 PNG + fi/fo 페이드
+  - /api/video/render 만 JSON 한도 80MB (server.ts)
+- Main KV 숫자 1000$ → 700$ 편집 가능: AE 에서 room7 의 rolling-numbers-comp 를 끄고 plate 다시 렌더 (숫자 있는 옛 plate 는 plate-withnum/)
+  - 블록 kind:'counter', 문구 첫 줄 = 시작 값, 둘째 줄 = 끝 값. scripts/video/measure-counter.py 로 크기·자리·경로 측정

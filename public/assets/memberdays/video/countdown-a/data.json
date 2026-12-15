@@ -31,7 +31,15 @@
      "baseline": 1180.3,
      "tIn": 0,
      "tOut": 6.4,
-     "lh": 1.368
+     "lh": 1.368,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "enjoy",
@@ -44,7 +52,15 @@
      "tIn": 4.6,
      "tOut": 6.4,
      "lh": 1.314,
-     "color": "#BC1E29"
+     "color": "#BC1E29",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -56,7 +72,15 @@
      "baseline": 1522.9,
      "tIn": 5.133,
      "tOut": 6.4,
-     "color": "#D01723"
+     "color": "#D01723",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -78,7 +102,15 @@
      "baseline": 899.8,
      "tIn": 0,
      "tOut": 6.025,
-     "lh": 1.4
+     "lh": 1.4,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "enjoy",
@@ -91,7 +123,15 @@
      "tIn": 4.6,
      "tOut": 6.206,
      "lh": 1.331,
-     "color": "#B50A28"
+     "color": "#B50A28",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -103,7 +143,15 @@
      "baseline": 1187.9,
      "tIn": 5.138,
      "tOut": 6.206,
-     "color": "#C10426"
+     "color": "#C10426",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -125,7 +173,15 @@
      "baseline": 749.9,
      "tIn": 0,
      "tOut": 6.025,
-     "lh": 1.365
+     "lh": 1.365,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "enjoy",
@@ -138,7 +194,15 @@
      "tIn": 4.6,
      "tOut": 6.206,
      "lh": 1.331,
-     "color": "#B50A28"
+     "color": "#B50A28",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -150,7 +214,15 @@
      "baseline": 917.9,
      "tIn": 5.138,
      "tOut": 6.206,
-     "color": "#C10426"
+     "color": "#C10426",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -172,7 +244,15 @@
      "baseline": 763.0,
      "tIn": 0,
      "tOut": 6.025,
-     "lh": 1.39
+     "lh": 1.39,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "enjoy",
@@ -185,7 +265,15 @@
      "tIn": 4.6,
      "tOut": 6.206,
      "lh": 1.324,
-     "color": "#B30C2B"
+     "color": "#B30C2B",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -197,7 +285,15 @@
      "baseline": 914.9,
      "tIn": 5.138,
      "tOut": 6.206,
-     "color": "#C20427"
+     "color": "#C20427",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   }

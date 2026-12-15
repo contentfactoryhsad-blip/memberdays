@@ -34,7 +34,20 @@
      "cx": 540.0,
      "baseline": 218.0,
      "tIn": 3.27,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "just",
@@ -45,7 +58,20 @@
      "cx": 540.0,
      "baseline": 328.3,
      "tIn": 3.437,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "unlock",
@@ -56,7 +82,20 @@
      "cx": 541.0,
      "baseline": 217.2,
      "tIn": 8.275,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "discounts",
@@ -67,7 +106,20 @@
      "cx": 542.0,
      "baseline": 326.4,
      "tIn": 8.609,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "join",
@@ -78,7 +130,19 @@
      "cx": 539.0,
      "baseline": 514.6,
      "tIn": 9.943,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.74,
+       "sx": 1.64
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "our",
@@ -89,7 +153,19 @@
      "cx": 540.5,
      "baseline": 608.8,
      "tIn": 10.043,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.94,
+       "sx": 1.31
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -100,7 +176,13 @@
      "cx": 540.0,
      "baseline": 916.1,
      "tIn": 9.943,
-     "tOut": 12.813
+     "tOut": 12.813,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     }
    ]
   },
@@ -121,7 +203,20 @@
      "cx": 540.0,
      "baseline": 219.0,
      "tIn": 3.27,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "just",
@@ -132,7 +227,20 @@
      "cx": 540.0,
      "baseline": 329.3,
      "tIn": 3.437,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "unlock",
@@ -143,7 +251,20 @@
      "cx": 541.0,
      "baseline": 217.2,
      "tIn": 8.275,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "discounts",
@@ -154,7 +275,20 @@
      "cx": 542.0,
      "baseline": 326.4,
      "tIn": 8.609,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "join",
@@ -165,7 +299,19 @@
      "cx": 539.0,
      "baseline": 650.6,
      "tIn": 9.943,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.74,
+       "sx": 1.64
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "our",
@@ -176,7 +322,19 @@
      "cx": 540.5,
      "baseline": 743.8,
      "tIn": 10.043,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.94,
+       "sx": 1.31
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -187,7 +345,13 @@
      "cx": 540.0,
      "baseline": 1186.1,
      "tIn": 9.943,
-     "tOut": 12.813
+     "tOut": 12.813,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     }
    ]
   },
@@ -208,7 +372,20 @@
      "cx": 540.0,
      "baseline": 421.0,
      "tIn": 3.27,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "just",
@@ -219,7 +396,20 @@
      "cx": 540.0,
      "baseline": 531.3,
      "tIn": 3.437,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "unlock",
@@ -230,7 +420,20 @@
      "cx": 541.0,
      "baseline": 421.2,
      "tIn": 8.275,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "discounts",
@@ -241,7 +444,20 @@
      "cx": 542.0,
      "baseline": 531.4,
      "tIn": 8.609,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "join",
@@ -252,7 +468,19 @@
      "cx": 539.0,
      "baseline": 934.6,
      "tIn": 9.943,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.74,
+       "sx": 1.64
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "our",
@@ -263,7 +491,19 @@
      "cx": 540.5,
      "baseline": 1028.8,
      "tIn": 10.043,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.94,
+       "sx": 1.31
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -274,7 +514,13 @@
      "cx": 540.0,
      "baseline": 1523.1,
      "tIn": 9.943,
-     "tOut": 12.813
+     "tOut": 12.813,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     }
    ]
   },
@@ -295,7 +541,20 @@
      "cx": 960.5,
      "baseline": 218.1,
      "tIn": 3.27,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "just",
@@ -306,7 +565,20 @@
      "cx": 960.0,
      "baseline": 328.3,
      "tIn": 3.437,
-     "tOut": 4.938
+     "tOut": 4.938,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "unlock",
@@ -317,7 +589,20 @@
      "cx": 961.0,
      "baseline": 218.2,
      "tIn": 8.275,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "discounts",
@@ -328,7 +613,20 @@
      "cx": 962.0,
      "baseline": 327.4,
      "tIn": 8.609,
-     "tOut": 9.943
+     "tOut": 9.943,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "char",
+       "dur": 0.2,
+       "spread": 0.3,
+       "dist": 0.9,
+       "delay": 0.07
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "join",
@@ -339,7 +637,19 @@
      "cx": 959.0,
      "baseline": 514.6,
      "tIn": 9.943,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.74,
+       "sx": 1.64
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "our",
@@ -350,7 +660,19 @@
      "cx": 960.5,
      "baseline": 608.8,
      "tIn": 10.043,
-     "tOut": 10.88
+     "tOut": 11.38,
+     "anim": {
+      "in": {
+       "type": "slide",
+       "dur": 0.5,
+       "dx": 0.94,
+       "sx": 1.31
+      },
+      "out": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -361,7 +683,13 @@
      "cx": 960.0,
      "baseline": 915.1,
      "tIn": 9.943,
-     "tOut": 12.813
+     "tOut": 12.813,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.5
+      }
+     }
     }
    ]
   }

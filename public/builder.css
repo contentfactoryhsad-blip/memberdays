@@ -868,6 +868,21 @@ textarea.vd-text { resize: none; line-height: 1.35; min-height: 34px; overflow: 
 }
 .tb-group-head:hover .tb-group-label, .tb-group-head:hover .tb-group-chev { color: var(--gray-700); }
 .tb-group-chev { flex-shrink: 0; color: var(--gray-400); transition: transform .15s; }
-.tb-group.collapsed .tb-group-chev { transform: rotate(-90deg); }
-.tb-group.collapsed .tb-grid, .tb-group.collapsed .vd-list { display: none; }
+.tb-group.collapsed > .tb-group-head .tb-group-chev { transform: rotate(-90deg); }
+.tb-group.collapsed .tb-grid, .tb-group.collapsed .vd-cats { display: none; }
+/* Dynamic Assets 안 구역 (01-Pre KV · 02-Main KV · 03-Shorts) — 구역마다 접기·펼치기 */
+.vd-cats { display: flex; flex-direction: column; gap: 10px; }
+.vd-cat-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 4px 2px;
+  border: 0; background: none; cursor: pointer; font: inherit; text-align: left;
+}
+.vd-cat-label { font-size: 12px; font-weight: 600; color: var(--gray-700); letter-spacing: .02em; }
+.vd-cat-count { flex: 1; font-size: 11px; color: var(--gray-400); }
+.vd-cat-head:hover .vd-cat-label, .vd-cat-head:hover .tb-group-chev { color: var(--gray-900); }
+.vd-cat.collapsed .tb-group-chev { transform: rotate(-90deg); }
+.vd-cat.collapsed .vd-list { display: none; }
+.vd-cat .vd-list { margin-top: 4px; }
 .vd-item { padding: 10px 14px; }
+
+/* 숫자 굴리기 블록 안내 (videoMode.js blockHtml) */
+.vd-hint { margin: 0 0 6px; font-size: 11px; color: var(--gray-500); }

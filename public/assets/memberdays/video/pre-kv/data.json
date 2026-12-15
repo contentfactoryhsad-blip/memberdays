@@ -1,0 +1,1138 @@
+{
+ "id": "pre-kv",
+ "label": "Pre KV",
+ "fade": 0.25,
+ "scenes": [
+  {
+   "n": 1,
+   "label": "An invitation to LG Member Days"
+  },
+  {
+   "n": 2,
+   "label": "Explore exclusive benefits"
+  },
+  {
+   "n": 3,
+   "label": "Enjoy big savings"
+  },
+  {
+   "n": 4,
+   "label": "Only for LG Members"
+  },
+  {
+   "n": 5,
+   "label": "Only at LG.com"
+  }
+ ],
+ "sizes": {
+  "1080x1920": {
+   "w": 1080,
+   "h": 1920,
+   "dur": 15.649,
+   "fps": 29.97,
+   "plate": "plate-1080x1920.mp4",
+   "poster": "poster-1080x1920.jpg",
+   "blocks": [
+    {
+     "id": "invite",
+     "scene": 1,
+     "text": "An invitation\nto LG Member Days",
+     "weight": 700,
+     "px": 82.6,
+     "cx": 538.0,
+     "baseline": 956.5,
+     "tIn": 0.6,
+     "tOut": 2.37,
+     "lh": 0.984,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "word",
+       "dur": 0.3,
+       "spread": 0.35,
+       "dist": 0.35,
+       "clip": false,
+       "fade": false
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "behind": true
+    },
+    {
+     "id": "explore",
+     "scene": 2,
+     "text": "Explore\nexclusive benefits",
+     "weight": 700,
+     "px": 93.9,
+     "cx": 529.0,
+     "baseline": 206.1,
+     "tIn": 4.05,
+     "tOut": 6.67,
+     "lh": 0.99,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.2
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       4.05,
+       320,
+       -6
+      ],
+      [
+       4.084,
+       226,
+       -8
+      ],
+      [
+       4.117,
+       175,
+       -4
+      ],
+      [
+       4.15,
+       168,
+       -3
+      ],
+      [
+       4.184,
+       130,
+       -2
+      ],
+      [
+       4.217,
+       100,
+       -1
+      ],
+      [
+       4.25,
+       76,
+       0
+      ],
+      [
+       4.284,
+       58,
+       0
+      ],
+      [
+       4.317,
+       42,
+       0
+      ],
+      [
+       4.351,
+       30,
+       0
+      ],
+      [
+       4.384,
+       22,
+       0
+      ],
+      [
+       4.417,
+       14,
+       0
+      ],
+      [
+       4.451,
+       8,
+       0
+      ],
+      [
+       4.484,
+       4,
+       0
+      ],
+      [
+       4.517,
+       2,
+       0
+      ],
+      [
+       4.551,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "savings",
+     "scene": 3,
+     "text": "Enjoy big savings",
+     "weight": 700,
+     "px": 94.1,
+     "cx": 542.5,
+     "baseline": 993.2,
+     "tIn": 8.25,
+     "tOut": 10.17,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       8.25,
+       0,
+       844
+      ],
+      [
+       8.283,
+       0,
+       518
+      ],
+      [
+       8.317,
+       0,
+       330
+      ],
+      [
+       8.35,
+       0,
+       216
+      ],
+      [
+       8.384,
+       0,
+       140
+      ],
+      [
+       8.417,
+       0,
+       88
+      ],
+      [
+       8.45,
+       0,
+       52
+      ],
+      [
+       8.484,
+       0,
+       27
+      ],
+      [
+       8.517,
+       0,
+       10
+      ],
+      [
+       8.55,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "onlyfor",
+     "scene": 4,
+     "text": "Only for",
+     "weight": 700,
+     "px": 94.3,
+     "cx": 548.5,
+     "baseline": 469.8,
+     "tIn": 12.42,
+     "tOut": 14.3,
+     "anim": {
+      "in": {
+       "type": "fadeu",
+       "unit": "char",
+       "dur": 0.15,
+       "spread": 0.3
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "members",
+     "scene": 4,
+     "text": "LG Members",
+     "weight": 700,
+     "px": 93.7,
+     "cx": 548.0,
+     "baseline": 1580.4,
+     "tIn": 13.02,
+     "tOut": 14.3,
+     "anim": {
+      "in": {
+       "type": "pop",
+       "unit": "word",
+       "dur": 0.45,
+       "spread": 0.12
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "lgcom-open",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 60.2,
+     "cx": 515.5,
+     "baseline": 1132.4,
+     "tIn": 0,
+     "tOut": 0.47,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
+    },
+    {
+     "id": "lgcom",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 59.1,
+     "cx": 540.0,
+     "baseline": 1126.6,
+     "tIn": 14.915,
+     "tOut": 15.649,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.23
+      }
+     }
+    }
+   ],
+   "matte": "matte-1080x1920.mp4"
+  },
+  "1080x1350": {
+   "w": 1080,
+   "h": 1350,
+   "dur": 15.649,
+   "fps": 29.97,
+   "plate": "plate-1080x1350.mp4",
+   "poster": "poster-1080x1350.jpg",
+   "blocks": [
+    {
+     "id": "invite",
+     "scene": 1,
+     "text": "An invitation\nto LG Member Days",
+     "weight": 700,
+     "px": 69.4,
+     "cx": 536.0,
+     "baseline": 662.7,
+     "tIn": 0.78,
+     "tOut": 2.17,
+     "lh": 1.052,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "word",
+       "dur": 0.3,
+       "spread": 0.35,
+       "dist": 0.35,
+       "clip": false,
+       "fade": false
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "behind": true
+    },
+    {
+     "id": "explore",
+     "scene": 2,
+     "text": "Explore\nexclusive benefits",
+     "weight": 700,
+     "px": 79.9,
+     "cx": 518.0,
+     "baseline": 180.7,
+     "tIn": 4.4,
+     "tOut": 7.07,
+     "lh": 1.051,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.2
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       4.4,
+       -16,
+       -10
+      ],
+      [
+       4.434,
+       -50,
+       -7
+      ],
+      [
+       4.467,
+       -39,
+       -5
+      ],
+      [
+       4.5,
+       -26,
+       -3
+      ],
+      [
+       4.534,
+       -19,
+       -2
+      ],
+      [
+       4.567,
+       -3,
+       -1
+      ],
+      [
+       4.6,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "savings",
+     "scene": 3,
+     "text": "Enjoy big savings",
+     "weight": 700,
+     "px": 80.2,
+     "cx": 535.0,
+     "baseline": 686.9,
+     "tIn": 8.417,
+     "tOut": 10.17,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       8.417,
+       0,
+       507
+      ],
+      [
+       8.45,
+       0,
+       237
+      ],
+      [
+       8.484,
+       0,
+       111
+      ],
+      [
+       8.517,
+       0,
+       48
+      ],
+      [
+       8.55,
+       0,
+       14
+      ],
+      [
+       8.584,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "onlyfor",
+     "scene": 4,
+     "text": "Only for",
+     "weight": 700,
+     "px": 80.0,
+     "cx": 539.5,
+     "baseline": 341.0,
+     "tIn": 12.42,
+     "tOut": 14.52,
+     "anim": {
+      "in": {
+       "type": "fadeu",
+       "unit": "char",
+       "dur": 0.15,
+       "spread": 0.3
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "members",
+     "scene": 4,
+     "text": "LG Members",
+     "weight": 700,
+     "px": 79.1,
+     "cx": 541.0,
+     "baseline": 1125.3,
+     "tIn": 13.02,
+     "tOut": 14.52,
+     "anim": {
+      "in": {
+       "type": "pop",
+       "unit": "word",
+       "dur": 0.45,
+       "spread": 0.12
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "lgcom-open",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 60.1,
+     "cx": 531.0,
+     "baseline": 857.3,
+     "tIn": 0,
+     "tOut": 0.68,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
+    },
+    {
+     "id": "lgcom",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 59.5,
+     "cx": 540.0,
+     "baseline": 856.8,
+     "tIn": 14.981,
+     "tOut": 15.649,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.23
+      }
+     }
+    }
+   ],
+   "matte": "matte-1080x1350.mp4"
+  },
+  "1080x1080": {
+   "w": 1080,
+   "h": 1080,
+   "dur": 15.649,
+   "fps": 29.97,
+   "plate": "plate-1080x1080.mp4",
+   "poster": "poster-1080x1080.jpg",
+   "blocks": [
+    {
+     "id": "invite",
+     "scene": 1,
+     "text": "An invitation\nto LG Member Days",
+     "weight": 700,
+     "px": 69.0,
+     "cx": 536.0,
+     "baseline": 515.3,
+     "tIn": 0.6,
+     "tOut": 2.37,
+     "lh": 1.045,
+     "anim": {
+      "in": {
+       "type": "rise",
+       "unit": "word",
+       "dur": 0.3,
+       "spread": 0.35,
+       "dist": 0.35,
+       "clip": false,
+       "fade": false
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "behind": true
+    },
+    {
+     "id": "explore",
+     "scene": 2,
+     "text": "Explore\nexclusive benefits",
+     "weight": 700,
+     "px": 79.5,
+     "cx": 524.5,
+     "baseline": 148.4,
+     "tIn": 4.2,
+     "tOut": 6.87,
+     "lh": 1.031,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.2
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       4.2,
+       242,
+       -6
+      ],
+      [
+       4.233,
+       157,
+       -5
+      ],
+      [
+       4.267,
+       146,
+       -3
+      ],
+      [
+       4.3,
+       124,
+       -2
+      ],
+      [
+       4.334,
+       110,
+       -2
+      ],
+      [
+       4.367,
+       84,
+       -1
+      ],
+      [
+       4.4,
+       64,
+       0
+      ],
+      [
+       4.434,
+       46,
+       0
+      ],
+      [
+       4.467,
+       34,
+       0
+      ],
+      [
+       4.5,
+       24,
+       0
+      ],
+      [
+       4.534,
+       16,
+       0
+      ],
+      [
+       4.567,
+       9,
+       0
+      ],
+      [
+       4.6,
+       5,
+       0
+      ],
+      [
+       4.634,
+       2,
+       0
+      ],
+      [
+       4.667,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "savings",
+     "scene": 3,
+     "text": "Enjoy big savings",
+     "weight": 700,
+     "px": 79.7,
+     "cx": 542.0,
+     "baseline": 558.5,
+     "tIn": 8.283,
+     "tOut": 10.17,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       8.283,
+       0,
+       478
+      ],
+      [
+       8.317,
+       0,
+       304
+      ],
+      [
+       8.35,
+       0,
+       195
+      ],
+      [
+       8.384,
+       0,
+       128
+      ],
+      [
+       8.417,
+       0,
+       84
+      ],
+      [
+       8.45,
+       0,
+       52
+      ],
+      [
+       8.484,
+       0,
+       31
+      ],
+      [
+       8.517,
+       0,
+       16
+      ],
+      [
+       8.55,
+       0,
+       8
+      ],
+      [
+       8.584,
+       0,
+       2
+      ],
+      [
+       8.617,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "onlyfor",
+     "scene": 4,
+     "text": "Only for",
+     "weight": 700,
+     "px": 79.4,
+     "cx": 529.5,
+     "baseline": 272.6,
+     "tIn": 12.42,
+     "tOut": 14.57,
+     "anim": {
+      "in": {
+       "type": "fadeu",
+       "unit": "char",
+       "dur": 0.15,
+       "spread": 0.3
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "members",
+     "scene": 4,
+     "text": "LG Members",
+     "weight": 700,
+     "px": 78.7,
+     "cx": 534.0,
+     "baseline": 925.1,
+     "tIn": 13.02,
+     "tOut": 14.57,
+     "anim": {
+      "in": {
+       "type": "pop",
+       "unit": "word",
+       "dur": 0.45,
+       "spread": 0.12
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "lgcom-open",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 59.9,
+     "cx": 514.5,
+     "baseline": 734.2,
+     "tIn": 0,
+     "tOut": 0.52,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
+    },
+    {
+     "id": "lgcom",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 59.1,
+     "cx": 540.0,
+     "baseline": 730.6,
+     "tIn": 14.981,
+     "tOut": 15.649,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.23
+      }
+     }
+    }
+   ],
+   "matte": "matte-1080x1080.mp4"
+  },
+  "1920x1080": {
+   "w": 1920,
+   "h": 1080,
+   "dur": 15.649,
+   "fps": 29.97,
+   "plate": "plate-1920x1080.mp4",
+   "poster": "poster-1920x1080.jpg",
+   "blocks": [
+    {
+     "id": "invite",
+     "scene": 1,
+     "text": "An invitation to",
+     "weight": 700,
+     "px": 66.5,
+     "cx": 309.5,
+     "baseline": 561.7,
+     "tIn": 1.88,
+     "tOut": 4.28,
+     "anim": {
+      "in": {
+       "type": "wipe",
+       "dur": 0.5,
+       "ease": "out"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "behind": true
+    },
+    {
+     "id": "invite2",
+     "scene": 1,
+     "text": "LG Member Days",
+     "weight": 700,
+     "px": 67.1,
+     "cx": 1593.5,
+     "baseline": 556.1,
+     "tIn": 2.43,
+     "tOut": 4.28,
+     "anim": {
+      "in": {
+       "type": "wipe",
+       "dur": 0.5,
+       "ease": "out"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "behind": true
+    },
+    {
+     "id": "explore",
+     "scene": 2,
+     "text": "Explore\nexclusive benefits",
+     "weight": 700,
+     "px": 70.0,
+     "cx": 383.5,
+     "baseline": 515.1,
+     "tIn": 5.117,
+     "tOut": 7.07,
+     "lh": 1.056,
+     "align": "left",
+     "ax": 103,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.2
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       5.117,
+       -164,
+       -22
+      ],
+      [
+       5.15,
+       -164,
+       -16
+      ],
+      [
+       5.184,
+       -134,
+       -11
+      ],
+      [
+       5.217,
+       -107,
+       -8
+      ],
+      [
+       5.25,
+       -69,
+       -5
+      ],
+      [
+       5.284,
+       -36,
+       -3
+      ],
+      [
+       5.317,
+       -16,
+       -2
+      ],
+      [
+       5.35,
+       0,
+       -1
+      ],
+      [
+       5.384,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "savings",
+     "scene": 3,
+     "text": "Enjoy big savings",
+     "weight": 700,
+     "px": 66.5,
+     "cx": 954.0,
+     "baseline": 555.7,
+     "tIn": 8.25,
+     "tOut": 10.17,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "track": [
+      [
+       8.25,
+       0,
+       516
+      ],
+      [
+       8.283,
+       0,
+       364
+      ],
+      [
+       8.317,
+       0,
+       240
+      ],
+      [
+       8.35,
+       0,
+       160
+      ],
+      [
+       8.384,
+       0,
+       106
+      ],
+      [
+       8.417,
+       0,
+       70
+      ],
+      [
+       8.45,
+       0,
+       43
+      ],
+      [
+       8.484,
+       0,
+       25
+      ],
+      [
+       8.517,
+       0,
+       13
+      ],
+      [
+       8.55,
+       0,
+       6
+      ],
+      [
+       8.584,
+       0,
+       2
+      ],
+      [
+       8.617,
+       0,
+       0
+      ]
+     ],
+     "behind": true
+    },
+    {
+     "id": "onlyfor",
+     "scene": 4,
+     "text": "Only for",
+     "weight": 700,
+     "px": 81.4,
+     "cx": 410.0,
+     "baseline": 560.9,
+     "tIn": 12.07,
+     "tOut": 14.0,
+     "anim": {
+      "in": {
+       "type": "fadeu",
+       "unit": "char",
+       "dur": 0.15,
+       "spread": 0.3
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "members",
+     "scene": 4,
+     "text": "LG Members",
+     "weight": 700,
+     "px": 80.7,
+     "cx": 1515.5,
+     "baseline": 560.5,
+     "tIn": 13.02,
+     "tOut": 14.0,
+     "anim": {
+      "in": {
+       "type": "pop",
+       "unit": "word",
+       "dur": 0.45,
+       "spread": 0.12
+      },
+      "out": {
+       "type": "cut"
+      }
+     },
+     "_shifted": true,
+     "behind": true
+    },
+    {
+     "id": "lgcom",
+     "scene": 5,
+     "text": "Only at **LG.com**",
+     "weight": 400,
+     "px": 59.8,
+     "cx": 961.0,
+     "baseline": 744.1,
+     "tIn": 14.981,
+     "tOut": 15.649,
+     "bold": 700,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.23
+      }
+     }
+    }
+   ],
+   "matte": "matte-1920x1080.mp4"
+  }
+ }
+}

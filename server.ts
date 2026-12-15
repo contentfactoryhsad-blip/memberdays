@@ -22,7 +22,9 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3015;
 
 app.use(compression());
-app.use(express.json({ limit: '2mb' }));
+// 영상 내보내기는 효과 프레임 PNG 들이 함께 와서 크다 — 그 경로만 따로 큰 한도 (아래 /api/video/render)
+const jsonSmall = express.json({ limit: '2mb' });
+app.use((req, res, next) => (req.path === '/api/video/render' ? next() : jsonSmall(req, res, next)));
 
 // ─── /api/proxy-image ────────────────────────────────────────────────────────
 
@@ -138,7 +140,7 @@ app.get('/api/output/file', async (req, res) => {
 
 // ─── /api/video/render — 영상 문구를 얹어 mp4 로 (lib/videoRender.ts) ──────────
 
-app.post('/api/video/render', async (req, res) => {
+app.post('/api/video/render', express.json({ limit: '80mb' }), async (req, res) => {
   try {
     const mp4 = await renderVideo(path.join(__dirname, 'public'), req.body);
     res.setHeader('Content-Type', 'video/mp4');

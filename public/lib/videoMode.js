@@ -23,7 +23,15 @@ const SIZE_ORDER = ['1080x1920', '1080x1350', '1080x1080', '1920x1080'];
  * 영상 목록 — source/<번호>-<이름> 폴더 순서 그대로 (왼쪽 Dynamic Assets 에 01 부터 가로 버튼으로).
  * key 가 있는 것만 열린다 (public/assets/memberdays/video/<key>/ 를 만든 것). 없으면 "Coming soon"
  */
+/** 왼쪽 Dynamic Assets 안의 구역 — source/ 폴더 구성(01-Pre KV · 02-Main KV · 03-Shorts)과 같다 */
+export const VIDEO_CATS = [
+  { key: 'pre-kv', label: '01-Pre KV' },
+  { key: 'main-kv', label: '02-Main KV' },
+  { key: 'shorts', label: '03-Shorts' },
+];
 export const VIDEO_TYPES = [
+  { cat: 'pre-kv', no: '01', name: 'pre-kv', key: 'pre-kv', label: 'Pre KV' },
+  { cat: 'main-kv', no: '01', name: 'main-kv', key: 'main-kv', label: 'Main KV' },
   { no: '01', name: 'teaser-a', key: 'teaser-a', label: 'Teaser A' },
   { no: '02', name: 'teaser-b', key: 'teaser-b', label: 'Teaser B' },
   { no: '03', name: 'countdown-a', key: 'countdown-a', label: 'Countdown A' },
@@ -38,7 +46,9 @@ export const VIDEO_TYPES = [
   { no: '12', name: 'gamingmonitor', key: 'gamingmonitor', label: 'Gaming Monitor' },
   { no: '13', name: 'instaview', key: 'instaview', label: 'InstaView' },
   { no: '14', name: 'washingmachine', key: 'washingmachine', label: 'Washing Machine' },
-].map(v => ({ ...v, id: `video-${v.no}-${v.name}`, label: v.label || v.name, ready: !!v.key }));
+].map(v => ({ cat: 'shorts', ...v, label: v.label || v.name, ready: !!v.key }))
+  // Shorts 는 예전 id 그대로 (video-01-teaser-a), 다른 구역은 앞에 구역 이름
+  .map(v => ({ ...v, id: v.cat === 'shorts' ? `video-${v.no}-${v.name}` : `video-${v.cat}-${v.no}` }));
 export const isVideoId = id => typeof id === 'string' && id.startsWith('video-');
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,16 +71,209 @@ const sizeData = () => cur.data.sizes[cur.size];
 const textOf = b => cur.edits.text[b.id] ?? b.text;
 const scaleOf = b => cur.edits.scale[b.id] ?? 100;
 const offOf = b => cur.edits.off[cur.size]?.[b.id] ?? [0, 0];
-const alphaAt = (b, t) => {
-  const f = cur.data.fade;
+/**
+ * 문구 효과 — data.json 블록의 anim { in, out } (없으면 페이드 in/out, data.fade 초).
+ *   type: fade · cut(바로) · pop(탄성으로 커지며 나옴) · rise(아래에서 올라옴, 줄 자리 밖은 가림) · roll(줄이 위로 굴러 들어오고/나감)
+ *   unit: word · line (pop·rise 를 단어/줄마다 차례로) — spread: 첫 단위~마지막 단위 시작 차이(초) 또는 stagger: 단위 사이(초)
+ *   roll: lines 굴릴 줄 번호들, hideStatic(나갈 때 나머지 줄은 다음 블록이 그리므로 감춘다)
+ * AE 원본(Animation Composer 프리셋·키프레임)을 프레임으로 보고 맞춘 값 — VIDEO-TEST-NOTES.md
+ */
+const animOf = b => {
+  const f = { type: 'fade', dur: cur.data.fade };
   const toEnd = b.tOut >= sizeData().dur - 0.05; // 영상 끝까지 나오는 문구는 끝에서 흐려지지 않는다 (원본처럼 그대로)
-  return clamp01((t - b.tIn) / f) * (toEnd ? (t <= b.tOut ? 1 : 0) : clamp01((b.tOut - t) / f));
+  return { in: b.anim?.in || f, out: toEnd ? { type: 'cut' } : (b.anim?.out || f) };
+};
+const visibleAt = (b, t) => t >= b.tIn && t <= b.tOut && !!textOf(b).trim();
+// 페이드만 따진 투명도 (효과가 fade 가 아닌 쪽은 1) — 지금 보이는 장면 표시 등
+const alphaAt = (b, t) => {
+  if (!visibleAt(b, t)) return 0;
+  const { in: i, out: o } = animOf(b);
+  return (i.type === 'fade' ? clamp01((t - b.tIn) / i.dur) : 1) * (o.type === 'fade' ? clamp01((b.tOut - t) / o.dur) : 1);
+};
+const easeInOut = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeOutExpo = p => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p)); // 처음에 빠르게, 끝에서 천천히 (Benefits→Saving 굴림)
+// 탄성: 0.2 배에서 시작 → 1.25 배쯤 넘쳤다가 → 1 (Animation Composer pop 을 프레임으로 보고 맞춤)
+const elastic = p => (p >= 1 ? 1 : 1 - 0.8 * Math.exp(-3 * p) * Math.cos(2 * Math.PI * 1.2 * p));
+
+/** 효과 단위 (단어 또는 줄) — 줄의 조각들을 단어로 나눈 자리 [{ li, x, y, w, asc, desc, parts:[{s,w,x}] }] */
+function unitsOf(ctx, L, unit) {
+  const out = [];
+  L.lines.forEach((line, li) => {
+    if (unit !== 'word' && unit !== 'char') { let x = line.x; out.push({ li, x: line.x, y: line.y, w: line.width, asc: line.asc, desc: line.desc, parts: line.parts.map(p => { const q = { s: p.s, w: p.w, x }; x += p.width; return q; }) }); return; }
+    let x = line.x, curU = null;
+    for (const p of line.parts) {
+      ctx.font = `${p.w} ${L.px}px ${FONT}`;
+      if (unit === 'char') { // 글자마다 (공백은 건너뜀) — 자리는 앞 글자들까지 잰 폭으로 (커닝 유지)
+        let acc = '';
+        for (const ch of [...p.s]) {
+          const x0 = x + ctx.measureText(acc).width; acc += ch;
+          const x1 = x + ctx.measureText(acc).width;
+          if (ch.trim()) out.push({ li, x: x0, y: line.y, w: x1 - x0, asc: line.asc, desc: line.desc, parts: [{ s: ch, w: p.w, x: x0 }] });
+        }
+        x += ctx.measureText(p.s).width;
+        continue;
+      }
+      for (const tok of p.s.split(/(\s+)/).filter(Boolean)) {
+        const w = ctx.measureText(tok).width;
+        if (/^\s+$/.test(tok)) { curU = null; x += w; continue; }
+        if (!curU) { curU = { li, x, y: line.y, w: 0, asc: line.asc, desc: line.desc, parts: [] }; out.push(curU); }
+        curU.parts.push({ s: tok, w: p.w, x }); curU.w = x + w - curU.x; x += w;
+      }
+    }
+  });
+  return out;
+}
+
+/** t 시점의 블록을 그린다 (효과 포함). ox·oy: PNG 로 자를 때 왼쪽 위 */
+/** track: 화면에서 따라 움직이는 경로 [[t, dx, dy], …] (방이 미끄러져 들어올 때 벽의 숫자처럼) — 마지막 뒤는 0 */
+function trackAt(b, t) {
+  const tr = b.track;
+  if (!tr?.length || t >= tr[tr.length - 1][0]) return [0, 0];
+  if (t <= tr[0][0]) return [tr[0][1], tr[0][2]];
+  const i = tr.findIndex(k => k[0] > t), a = tr[i - 1], z = tr[i], f = (t - a[0]) / (z[0] - a[0]);
+  return [a[1] + (z[1] - a[1]) * f, a[2] + (z[2] - a[2]) * f];
+}
+
+/** 숫자 칸 하나가 지나갈 글자들 — 시작 글자 → 숫자 몇 개 → 끝 글자 (칸마다 개수를 달리해 따로 도는 느낌) */
+const strip = (a, z, k) => {
+  if (a === z && !/\d/.test(a)) return [a]; // 숫자 칸은 같은 숫자여도 한 바퀴 돈다 (원본처럼)
+  const mid = [];
+  const s0 = /\d/.test(a) ? Number(a) : k;
+  for (let j = 1; j <= 4 + k * 2; j++) mid.push(String((s0 + j * 7) % 10));
+  return [a, ...mid, z];
 };
 
+function paintCounter(ctx, b, L, t, ox, oy) {
+  const C = L.counter, A = b.anim?.in || {};
+  const px = L.px, rowH = px * 1.15;
+  ctx.font = `${b.weight} ${px}px ${FONT}`;
+  C.cols.forEach((c, k) => {
+    const S = strip(c.from, c.to, k);
+    const p = clamp01((t - (A.at ?? b.tIn)) / (A.durs?.[k] ?? A.dur ?? 0.8));
+    const pos = easeInOut(p) * (S.length - 1), i0 = Math.floor(pos), fr = pos - i0;
+    const x = c.x - ox, y = C.y - oy;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x - px * 0.1, y - C.asc - px * 0.12, c.w + px * 0.2, C.asc + C.desc + px * 0.24); ctx.clip();
+    const glyph = (ch, yy) => { if (ch && ch.trim()) ctx.fillText(ch, x + (c.w - ctx.measureText(ch).width) / 2, yy); };
+    glyph(S[i0], y - fr * rowH);
+    if (fr > 0 && S[i0 + 1] !== undefined) glyph(S[i0 + 1], y + (1 - fr) * rowH);
+    ctx.restore();
+  });
+}
+
+const scratch3 = (() => { let c; return (w, h) => { c = c || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.clearRect(0, 0, w, h); return [c, x]; }; })();
+
+function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
+  if (!visibleAt(b, t)) return false;
+  // 와이프: 왼쪽에서 오른쪽으로 끝이 흐릿하게 스르륵 드러남 (soft = 흐릿한 폭, 글자 크기 배수). 드러나는 동안 살짝 페이드도
+  const W = b.anim?.in;
+  if (W?.type === 'wipe') {
+    const p0 = clamp01((t - b.tIn - (W.delay || 0)) / W.dur), p = W.ease === 'out' ? easeOut(p0) : easeInOut(p0);
+    if (p0 <= 0) return true;
+    if (p0 < 1) {
+      const [x, y, w, h] = reachBox(b, L, t);
+      const [c, cx] = scratch3(w, h);
+      paintBlock(cx, { ...b, anim: { in: { type: 'cut' }, out: b.anim?.out } }, L, t, x, y);
+      const soft = L.px * (W.soft ?? 2), e = L.box[0] - x + p * (L.box[2] + soft);
+      const g = cx.createLinearGradient(e - soft, 0, e, 0);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = g; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.globalAlpha *= Math.min(1, 0.35 + p); ctx.drawImage(c, x - ox, y - oy); ctx.restore();
+      return true;
+    }
+  }
+  const [tx, ty] = trackAt(b, t);
+  ox -= tx; oy -= ty;
+  if (b.kind === 'counter') {
+    ctx.save(); ctx.fillStyle = b.color || '#fff'; ctx.textBaseline = 'alphabetic';
+    paintCounter(ctx, b, L, t, ox, oy);
+    ctx.restore();
+    return true;
+  }
+  const { in: I, out: O } = animOf(b);
+  const px = L.px;
+  ctx.save();
+  ctx.fillStyle = b.color || '#fff';
+  ctx.textBaseline = 'alphabetic';
+  const base = ctx.globalAlpha;
+  const fadeA = (I.type === 'fade' ? clamp01((t - b.tIn) / I.dur) : 1) * (O.type === 'fade' ? clamp01((b.tOut - t) / O.dur) : 1);
+  const unitAnim = ['pop', 'rise', 'fadeu'].includes(I.type) ? I : null;
+  const units = unitsOf(ctx, L, unitAnim?.unit || 'line');
+  const n = units.length;
+  const stagger = unitAnim ? (unitAnim.spread != null ? unitAnim.spread / Math.max(1, n - 1) : unitAnim.stagger || 0) : 0;
+  const outStart = b.tOut - (O.dur || 0);
+  units.forEach((u, k) => {
+    let alpha = fadeA, sc = 1, dy = 0, blur = 0, clip = false, dxU = 0;
+    // 들어오기
+    if (unitAnim) {
+      const p = clamp01((t - b.tIn - (unitAnim.delay || 0) - k * stagger) / unitAnim.dur); // delay: 원본보다 일찍 시작하지 않게 (초)
+      if (p <= 0) return;
+      if (unitAnim.type === 'pop') { sc = elastic(p); alpha *= clamp01(p * 10); blur = Math.pow(1 - p, 4) * px * 0.06; }
+      if (unitAnim.type === 'rise') { dy += px * (unitAnim.dist ?? 1.1) * (1 - easeOut(p)); clip = unitAnim.clip !== false; if (unitAnim.fade) alpha *= p; }
+      if (unitAnim.type === 'fadeu') alpha *= p; // 단위(글자·단어)마다 차례로 페이드
+    }
+    // ⓘ 옆에서 늘어난 채 밀려 들어와 제자리 (sx: 시작 가로 배율, dx: 시작 위치 — 영상 폭 비율)
+    let sx = 1;
+    if (I.type === 'slide') {
+      const p = easeOutExpo(clamp01((t - b.tIn) / I.dur));
+      dxU = (I.dx ?? 0.5) * sizeData().w * (1 - p); sx = 1 + ((I.sx ?? 1.5) - 1) * (1 - p);
+    }
+    // ⓙ 흐리게 떠오르며 나타남
+    if (I.type === 'blur') {
+      const p = clamp01((t - b.tIn) / I.dur);
+      alpha *= clamp01(p / (I.fadeFrac ?? 0.2)); blur = Math.max(blur, Math.pow(1 - p, 3) * px * (I.blur ?? 0.15)); dy += px * (I.dist ?? 0.6) * (1 - easeOut(p));
+    }
+    const lineH = px * (b.lh || LINE_HEIGHT);
+    if (I.type === 'roll' && (I.lines || []).includes(u.li)) {
+      const p = clamp01((t - b.tIn) / I.dur);
+      dy += lineH * (1 - easeOutExpo(p)); clip = true;
+    }
+    // 나가기
+    if (O.type === 'roll' && t > outStart) {
+      const p = clamp01((t - outStart) / O.dur);
+      if ((O.lines || []).includes(u.li)) { dy -= lineH * easeOutExpo(p); clip = true; }
+      else if (O.hideStatic) return;
+    }
+    if (alpha <= 0) return;
+    const ux = u.x - ox, uy = u.y - oy;
+    ctx.save();
+    ctx.globalAlpha = base * alpha;
+    if (clip) { // 줄 자리 밖은 가린다 (AE 매트)
+      ctx.beginPath();
+      ctx.rect(ux - px, uy - u.asc - px * 0.12, u.w + px * 2, u.asc + u.desc + px * 0.24);
+      ctx.clip();
+    }
+    if (sc !== 1 || sx !== 1) {
+      const cx = ux + u.w / 2, cy = uy - u.asc / 2;
+      ctx.translate(cx, cy); ctx.scale(sc * sx, sc); ctx.translate(-cx, -cy);
+    }
+    if (blur > 0.3) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+    for (const p of u.parts) { ctx.font = `${p.w} ${px}px ${FONT}`; ctx.fillText(p.s, p.x - ox + dxU, uy + dy); }
+    ctx.restore();
+  });
+  ctx.restore();
+  return true;
+}
+/** 효과가 움직이는 구간 [[a, z], …] — 이 구간만 프레임마다 PNG 로 굽고, 나머지는 정지 PNG + 페이드 (서버 videoRender.ts) */
+function animWindows(b) {
+  const { in: I, out: O } = animOf(b);
+  const w = [];
+  if (b.kind === 'counter' || (b.behind && sizeData().matte)) return [[b.tIn, b.tOut]]; // 숫자 굴리기·앞 레이어 뒤 블록은 보이는 동안 모두 프레임으로
+  if (b.track?.length) w.push([b.tIn, Math.min(b.tOut, b.track[b.track.length - 1][0])]);
+  if (['pop', 'rise', 'roll', 'fadeu', 'slide', 'blur', 'wipe'].includes(I.type)) {
+    const n = Math.max(1, (textOf(b).replace(/\*\*/g, '').match(I.unit === 'char' ? /\S/g : I.unit === 'word' ? /\S+/g : /[^\n]+/g) || []).length);
+    const spread = I.spread != null ? I.spread : (I.stagger || 0) * (n - 1);
+    w.push([b.tIn, Math.min(b.tOut, b.tIn + (I.delay || 0) + I.dur + (['pop', 'rise', 'fadeu'].includes(I.type) ? spread : 0))]);
+  }
+  if (O.type === 'roll') w.push([Math.max(b.tIn, b.tOut - O.dur), b.tOut]);
+  return w;
+}
+
 /** **굵게** 를 나눈 조각 [{ s, w }] */
-function runs(text, weight) {
+function runs(text, weight, bold = 600) { // bold: **굵게** 부분 굵기 (data.json 블록의 bold, 없으면 600)
   return text.split(/(\*\*[^*]+\*\*)/).filter(Boolean)
-    .map(p => (p.startsWith('**') && p.endsWith('**') ? { s: p.slice(2, -2), w: 600 } : { s: p, w: weight }));
+    .map(p => (p.startsWith('**') && p.endsWith('**') ? { s: p.slice(2, -2), w: bold } : { s: p, w: weight }));
 }
 
 /** 한 줄을 그릴 자리와 조각들 — 그리기·누르기·PNG 가 같이 쓴다 */
@@ -87,19 +290,50 @@ function pushDown(b) {
     .reduce((n, o) => n + (textOf(o).split('\n').length - o.text.split('\n').length) * o.px * scaleOf(o) / 100 * (o.lh || LINE_HEIGHT), 0);
 }
 
+/**
+ * 숫자 굴리기 블록 (kind: 'counter') — 문구 첫 줄 = 시작 값, 둘째 줄 = 끝 값 (예 "1000$\n700$").
+ * 오른쪽 끝(ax)에 맞춰 칸마다 한 글자. 숫자 칸은 같은 폭(가장 넓은 숫자). 굴리기는 anim.in { type:'counter', at, durs[], dur }
+ */
+function counterLayout(ctx, b) {
+  const px = b.px * scaleOf(b) / 100;
+  const [dx, dy] = offOf(b);
+  const [from = '', to = from] = textOf(b).split('\n');
+  ctx.font = `${b.weight} ${px}px ${FONT}`;
+  const dw = b.pitch ? b.pitch * px : Math.max(...'0123456789'.split('').map(d => ctx.measureText(d).width)); // pitch: 숫자 칸 폭 (글자 크기 비율, 원본에서 잰 값)
+  const n = Math.max(from.length, to.length);
+  const F = from.padStart(n, ' '), T = to.padStart(n, ' ');
+  const cols = [];
+  let x = b.ax + dx;
+  for (let k = n - 1; k >= 0; k--) {
+    const isNum = /\d/.test(F[k]) || /\d/.test(T[k]);
+    const w = isNum ? dw : Math.max(ctx.measureText(F[k]).width, ctx.measureText(T[k]).width);
+    x -= w;
+    cols.unshift({ x, w, from: F[k], to: T[k] });
+  }
+  const m = ctx.measureText('0$');
+  const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+  const y = b.baseline + dy;
+  const ink = cols.filter(c => c.from.trim() || c.to.trim());
+  const x0 = ink.length ? ink[0].x : b.ax + dx;
+  return { px, lines: [], counter: { cols, y, asc, desc }, box: [x0, y - asc, b.ax + dx - x0, asc + desc] };
+}
+
 function layout(ctx, b) {
+  if (b.kind === 'counter') return counterLayout(ctx, b);
   const px = b.px * scaleOf(b) / 100;
   const [dx, dy0] = offOf(b);
   const dy = dy0 + pushDown(b);
   const lines = textOf(b).split('\n').map((text, i) => {
-    const parts = runs(text, b.weight).map(r => {
+    const parts = runs(text, b.weight, b.bold).map(r => {
       ctx.font = `${r.w} ${px}px ${FONT}`;
       const m = ctx.measureText(r.s);
       return { ...r, width: m.width, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent };
     });
     const width = parts.reduce((a, p) => a + p.width, 0);
     const y = b.baseline + dy + i * px * (b.lh || LINE_HEIGHT); // lh: 원본 여러 줄 문구의 줄 간격 (data.json)
-    return { parts, width, x: b.cx + dx - width / 2, y, asc: Math.max(0, ...parts.map(p => p.asc)), desc: Math.max(0, ...parts.map(p => p.desc)) };
+    // align: 여러 줄 문구의 AE 단락 정렬 (left·right 이면 ax 가 기준 x). 없으면 가운데 (cx)
+    const x = b.align === 'left' ? b.ax + dx : b.align === 'right' ? b.ax + dx - width : b.cx + dx - width / 2;
+    return { parts, width, x, y, asc: Math.max(0, ...parts.map(p => p.asc)), desc: Math.max(0, ...parts.map(p => p.desc)) };
   });
   const ink = lines.filter(l => l.width > 0);
   if (!ink.length) return { px, lines, box: [b.cx + dx, b.baseline + dy, 0, 0] };
@@ -123,6 +357,35 @@ function drawBlock(ctx, b, L, ox = 0, oy = 0) {
 
 // ── 그리기 ────────────────────────────────────────────────
 
+/**
+ * 앞 레이어 — 문구보다 위에 있던 것(손·판·사람)의 모양 영상 (matte-<size>.mp4, 흰색 = 앞에 있음).
+ * behind: true 블록만, 그 영역에서 흰 만큼 문구를 지운다 → 그 자리엔 바탕 영상의 손·판이 보여 문구가 뒤로 들어간 것처럼.
+ * (브라우저마다 같게 하려고 캔버스 필터 대신 문구 상자 안 픽셀만 직접 계산)
+ */
+const scratch = (() => { let c; return (w, h) => { c = c || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, w, h); return [c, x]; }; })();
+const scratch2 = (() => { let c; return (w, h) => { c = c || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, w, h); return [c, x]; }; })();
+/** 블록이 움직이는 범위까지 넉넉한 상자 [x, y, w, h] (영상 픽셀, 화면 안으로 자름) */
+function reachBox(b, L, t) {
+  const s = sizeData(), m = L.px * 1.6, [tx, ty] = trackAt(b, t);
+  const x0 = Math.max(0, Math.floor(L.box[0] - m + tx)), y0 = Math.max(0, Math.floor(L.box[1] - m + ty));
+  const x1 = Math.min(s.w, Math.ceil(L.box[0] + L.box[2] + m + tx)), y1 = Math.min(s.h, Math.ceil(L.box[1] + L.box[3] + m + ty));
+  return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+}
+/** behind 블록을 앞 레이어에 맞춰 그린다 — ctx 의 (ox, oy) 가 영상 왼쪽 위 기준 자리 */
+function paintBehind(ctx, b, L, t, matte, ox = 0, oy = 0) {
+  const [x, y, w, h] = reachBox(b, L, t);
+  const [c, cx] = scratch(w, h);
+  if (!paintBlock(cx, b, L, t, x, y)) return;
+  if (matte && matte.readyState >= 2) {
+    const [mc, mx] = scratch2(w, h);
+    mx.drawImage(matte, x, y, w, h, 0, 0, w, h);
+    const T = cx.getImageData(0, 0, w, h), M = mx.getImageData(0, 0, w, h).data, d = T.data;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) { const m = M[i - 3]; if (m > 8) d[i] = d[i] * (255 - m) / 255; }
+    cx.putImageData(T, 0, 0);
+  }
+  ctx.drawImage(c, x - ox, y - oy);
+}
+
 function frame() {
   if (!cur) return;
   const video = $('#vdVideo'), cv = $('#vdOverlay');
@@ -130,14 +393,15 @@ function frame() {
   const ctx = cv.getContext('2d');
   const t = video.currentTime;
   ctx.clearRect(0, 0, cv.width, cv.height);
+  const matte = $('#vdMatte');
+  if (matte) { // 앞 레이어 영상은 바탕 영상 시간에 맞춰 따라간다
+    if (video.paused) { if (!matte.paused) matte.pause(); if (Math.abs(matte.currentTime - t) > 0.01 && !matte.seeking) matte.currentTime = t; }
+    else { if (matte.paused) void matte.play().catch(() => {}); if (Math.abs(matte.currentTime - t) > 0.08 && !matte.seeking) matte.currentTime = t; }
+  }
   for (const b of sizeData().blocks) {
     const a = alphaAt(b, t);
     const L = layout(ctx, b);
-    if (a > 0) {
-      ctx.globalAlpha = a;
-      drawBlock(ctx, b, L);
-      ctx.globalAlpha = 1;
-    }
+    if (b.behind && matte) paintBehind(ctx, b, L, t, matte); else paintBlock(ctx, b, L, t);
     // 고른 줄은 멈춰 있을 때 점선 상자로
     if (b.id === cur.sel && video.paused && a > 0) {
       const [x, y, w, h] = L.box, pad = 10;
@@ -172,15 +436,22 @@ const ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 
 
 // ── 가운데: 미리보기 ──────────────────────────────────────
 
+/** 장면 블록들의 보이는 구간 — 1초 넘게 떨어지면 따로 [[a, z], …] */
+function sceneRanges(bl) {
+  return [...bl].sort((p, q) => p.tIn - q.tIn).reduce((out, b) => {
+    const last = out[out.length - 1];
+    if (last && b.tIn <= last[1] + 1) last[1] = Math.max(last[1], b.tOut); else out.push([b.tIn, b.tOut]);
+    return out;
+  }, []);
+}
+
 function renderCanvasArea() {
   const s = sizeData();
   const dur = s.dur;
   // 장면 구간 — 필름스트립 위에 띠. 누르면 오른쪽 Edit panel 에서 그 장면이 펼쳐진다
-  const scenes = cur.data.scenes.map(sc => {
-    const bl = s.blocks.filter(b => b.scene === sc.n);
-    const a = Math.min(...bl.map(b => b.tIn)), z = Math.max(...bl.map(b => b.tOut));
-    return `<button type="button" class="vd-band" data-vd-band="${sc.n}" style="left:${a / dur * 100}%;width:${(z - a) / dur * 100}%" title="Scene ${sc.n} · ${fmt(a)} – ${fmt(z)}">${sc.n}</button>`;
-  }).join('');
+  // 한 장면 블록이 멀리 떨어져 있으면 (Pre KV 5번: 시작·끝 "Only at LG.com") 띠를 구간마다 따로 — 하나로 이으면 다른 장면을 덮는다
+  const scenes = cur.data.scenes.flatMap(sc => sceneRanges(s.blocks.filter(b => b.scene === sc.n)).map(([a, z]) =>
+    `<button type="button" class="vd-band" data-vd-band="${sc.n}" style="left:${a / dur * 100}%;width:${(z - a) / dur * 100}%" title="Scene ${sc.n} · ${fmt(a)} – ${fmt(z)}">${sc.n}</button>`)).join('');
   $('#canvas').innerHTML = `
     <div class="vd-wrap">
       <div class="vd-toolbar">
@@ -202,6 +473,7 @@ function renderCanvasArea() {
         <div class="vd-stage">
           <video id="vdVideo" src="${DIR}/${cur.type.key}/${s.plate}" poster="${DIR}/${cur.type.key}/${s.poster}" playsinline preload="auto" muted></video>
           <audio id="vdAudio" src="${DIR}/${cur.type.key}/${s.plate}" preload="auto"></audio>
+          ${s.matte ? `<video id="vdMatte" src="${DIR}/${cur.type.key}/${s.matte}" playsinline preload="auto" muted hidden></video>` : ''}
           <canvas id="vdOverlay" width="${s.w}" height="${s.h}"></canvas>
         </div>
       </div>
@@ -540,13 +812,15 @@ function renderEditArea() {
   const s = sizeData();
   const scenes = cur.data.scenes.map(sc => {
     const bl = s.blocks.filter(b => b.scene === sc.n);
-    const a = Math.min(...bl.map(b => b.tIn)), z = Math.max(...bl.map(b => b.tOut));
+    const rs = sceneRanges(bl);
+    const when = rs.map(([a, z]) => `${fmt(a)} – ${fmt(z)}`).join(' · ');
+    const a = rs.length ? rs.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p))[0] : 0; // Play this scene: 가장 긴 구간 처음부터
     return `
       <section class="vd-scene${cur.open.has(sc.n) ? ' open' : ''}" data-scene="${sc.n}">
         <header class="vd-scene-head" data-vd-toggle="${sc.n}" role="button" tabindex="0" aria-expanded="${cur.open.has(sc.n)}">
           <span class="vd-scene-num">${sc.n}</span>
           <span class="vd-scene-title">${esc(bl.map(b => textOf(b).replace(/\*\*/g, '').replace(/\n/g, ' ')).filter(Boolean).join(' / ') || '(empty)')}</span>
-          <span class="vd-scene-time">${fmt(a)} – ${fmt(z)}</span>
+          <span class="vd-scene-time">${when}</span>
           <svg class="vd-chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </header>
         <div class="vd-scene-body">
@@ -581,6 +855,7 @@ function blockHtml(b) {
         <span class="vd-block-weight">${b.weight === 300 ? 'Light' : b.weight === 600 ? 'Semibold' : 'Regular'}</span>
         ${changed ? `<button type="button" class="vd-reset" data-vd-reset="${b.id}" title="Back to the original">Reset</button>` : ''}
       </div>
+      ${b.kind === 'counter' ? '<p class="vd-hint">Rolling number — line 1: start, line 2: end</p>' : ''}
       <textarea class="vd-text" data-vd-text="${b.id}" rows="${textOf(b).split('\n').length}" placeholder="(empty — hidden)" spellcheck="false">${esc(textOf(b))}</textarea>
       <div class="vd-row">
         <label>Size</label>
@@ -807,7 +1082,7 @@ export async function openVideo(id) {
     muted: false, // 소리 기본 켜짐 (Sound on)
     hist: [], hi: -1, // 되돌리기 기록 (snapshot JSON)
   };
-  await Promise.all([300, 400, 600].map(w => document.fonts.load(`${w} 40px ${FONT}`))).catch(() => {});
+  await Promise.all([300, 400, 600, 700].map(w => document.fonts.load(`${w} 40px ${FONT}`))).catch(() => {});
   document.body.classList.add('vd-on');
   renderCanvasArea();
   renderEditArea();
@@ -831,26 +1106,76 @@ export function closeVideo() {
 }
 
 /** 지금 사이즈의 mp4 — 문구마다 잘라낸 투명 PNG + 자리·시간을 서버로 */
+/** 내보내기용 앞 레이어 영상 (미리보기와 따로 — 프레임마다 정확히 찾아간다) */
+let exportMatte = null;
+async function matteVideo() {
+  const src = `${DIR}/${cur.type.key}/${sizeData().matte}`;
+  if (exportMatte?.dataset.src === src) return exportMatte;
+  const v = document.createElement('video');
+  v.muted = true; v.preload = 'auto'; v.playsInline = true; v.dataset.src = src; v.src = src;
+  await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; });
+  return (exportMatte = v);
+}
+const seekTo = (v, t) => new Promise(ok => {
+  if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2) return ok();
+  const done = () => { v.removeEventListener('seeked', done); ok(); };
+  v.addEventListener('seeked', done); v.currentTime = t + 0.001;
+});
+
 export async function downloadVideo() {
   if (!cur || cur.exporting) return;
-  const s = sizeData();
-  const cv = document.createElement('canvas');
-  const mctx = cv.getContext('2d');
-  const overlays = [];
-  for (const b of s.blocks) {
-    if (!textOf(b).trim()) continue;
-    const L = layout(mctx, b);
-    const pad = 8;
-    const x0 = Math.floor(L.box[0] - pad), y0 = Math.floor(L.box[1] - pad);
-    const w = Math.ceil(L.box[2] + pad * 2), h = Math.ceil(L.box[3] + pad * 2);
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    drawBlock(c.getContext('2d'), b, L, x0, y0);
-    overlays.push({ id: b.id, png: c.toDataURL('image/png'), x: x0, y: y0, tIn: b.tIn, tOut: b.tOut });
-  }
-  cur.exporting = 'Rendering…';
+  cur.exporting = 'Rendering…'; // 효과·앞 레이어 프레임을 만드는 동안에도 버튼에 표시
   syncDownload();
   try {
+    const s = sizeData();
+    const cv = document.createElement('canvas');
+    const mctx = cv.getContext('2d');
+    // 정지 구간: PNG 한 장 + 페이드(fi·fo 초, 0 = 바로). 효과 구간(animWindows): 프레임마다 PNG (seq) — 서버가 그 시간에 차례로 얹는다
+    const overlays = [];
+    const fps = s.fps;
+    const merge = ws => ws.sort((p, q) => p[0] - q[0]).reduce((o, w) => { const l = o[o.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else o.push([...w]); return o; }, []);
+    for (const b of s.blocks) {
+      if (!textOf(b).trim()) continue;
+      const L = layout(mctx, b);
+      const { in: I, out: O } = animOf(b);
+      const wins = merge(animWindows(b));
+      // 정지 구간 = 보이는 구간 − 효과 구간
+      let at = b.tIn;
+      const holds = [];
+      for (const [a, z] of wins) { if (a - at > 0.01) holds.push([at, a]); at = Math.max(at, z); }
+      if (b.tOut - at > 0.01) holds.push([at, b.tOut]);
+      const pad = 8;
+      for (const [a, z] of holds) {
+        const x0 = Math.floor(L.box[0] - pad), y0 = Math.floor(L.box[1] - pad);
+        const c = document.createElement('canvas');
+        c.width = Math.ceil(L.box[2] + pad * 2); c.height = Math.ceil(L.box[3] + pad * 2);
+        drawBlock(c.getContext('2d'), b, L, x0, y0);
+        overlays.push({ id: b.id, png: c.toDataURL('image/png'), x: x0, y: y0, tIn: a, tOut: z,
+          fi: a === b.tIn && I.type === 'fade' ? I.dur : 0, fo: z === b.tOut && O.type === 'fade' ? O.dur : 0 });
+      }
+      // 효과 구간 — 움직임이 상자 밖으로 나갈 수 있어 여유 있게 자른다
+      for (const [a, z] of wins) {
+        const mx = Math.ceil(L.px * 1.2), my = Math.ceil(L.px * 1.6);
+        // track 으로 움직이는 블록은 움직이는 거리만큼 넓힌다 (화면 밖은 잘라낸다)
+        const tr = (b.track || []).filter(k => k[0] <= z + 0.05);
+        const tx0 = Math.min(0, ...tr.map(k => k[1])), tx1 = Math.max(0, ...tr.map(k => k[1]));
+        const ty0 = Math.min(0, ...tr.map(k => k[2])), ty1 = Math.max(0, ...tr.map(k => k[2]));
+        const x0 = Math.max(0, Math.floor(L.box[0] - mx + tx0)), y0 = Math.max(0, Math.floor(L.box[1] - my + ty0));
+        const w = Math.min(s.w, Math.ceil(L.box[0] + L.box[2] + mx + tx1)) - x0, h = Math.min(s.h, Math.ceil(L.box[1] + L.box[3] + my + ty1)) - y0;
+        const f0 = Math.ceil(a * fps - 0.05), f1 = Math.max(f0, Math.ceil(z * fps - 0.05) - 1); // 0.05 프레임 여유 — AE 시간 반올림 차이로 한 프레임 비지 않게
+        const seq = [];
+        const mv = b.behind && s.matte ? await matteVideo() : null;
+        for (let f = f0; f <= f1; f++) {
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const tt = Math.min(b.tOut, f / fps);
+          if (mv) { await seekTo(mv, tt); paintBehind(c.getContext('2d'), b, L, tt, mv, x0, y0); }
+          else paintBlock(c.getContext('2d'), b, L, tt, x0, y0);
+          seq.push(c.toDataURL('image/png'));
+        }
+        overlays.push({ id: b.id, seq, x: x0, y: y0, tIn: f0 / fps, tOut: (f1 + 1) / fps });
+      }
+    }
     const res = await fetch('/api/video/render', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

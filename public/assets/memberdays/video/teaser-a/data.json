@@ -38,7 +38,15 @@
      "cx": 539.5,
      "baseline": 567.3,
      "tIn": 0,
-     "tOut": 2.202
+     "tOut": 2.202,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "invited",
@@ -50,7 +58,15 @@
      "baseline": 1452.5,
      "tIn": 2.202,
      "tOut": 4.972,
-     "lh": 1.234
+     "lh": 1.234,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "next",
@@ -62,7 +78,15 @@
      "baseline": 1454.0,
      "tIn": 4.972,
      "tOut": 7.774,
-     "lh": 1.193
+     "lh": 1.193,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "start2",
@@ -73,7 +97,13 @@
      "cx": 540.0,
      "baseline": 1119.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -84,7 +114,13 @@
      "cx": 540.0,
      "baseline": 1523.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     }
    ]
   },
@@ -105,7 +141,15 @@
      "cx": 539.5,
      "baseline": 467.3,
      "tIn": 0,
-     "tOut": 2.202
+     "tOut": 2.202,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "invited",
@@ -117,7 +161,15 @@
      "baseline": 1098.5,
      "tIn": 2.202,
      "tOut": 4.972,
-     "lh": 1.234
+     "lh": 1.234,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "next",
@@ -129,7 +181,15 @@
      "baseline": 1099.0,
      "tIn": 4.972,
      "tOut": 7.774,
-     "lh": 1.207
+     "lh": 1.207,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "start2",
@@ -140,7 +200,13 @@
      "cx": 540.0,
      "baseline": 835.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -151,7 +217,13 @@
      "cx": 540.0,
      "baseline": 1187.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     }
    ]
   },
@@ -172,7 +244,15 @@
      "cx": 539.5,
      "baseline": 353.3,
      "tIn": 0,
-     "tOut": 2.202
+     "tOut": 2.202,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "invited",
@@ -184,7 +264,15 @@
      "baseline": 856.5,
      "tIn": 2.202,
      "tOut": 4.972,
-     "lh": 1.238
+     "lh": 1.238,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "next",
@@ -196,7 +284,15 @@
      "baseline": 857.8,
      "tIn": 4.972,
      "tOut": 7.774,
-     "lh": 1.192
+     "lh": 1.192,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "start2",
@@ -207,7 +303,13 @@
      "cx": 540.0,
      "baseline": 699.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -218,7 +320,13 @@
      "cx": 540.0,
      "baseline": 917.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     }
    ]
   },
@@ -239,7 +347,15 @@
      "cx": 959.5,
      "baseline": 367.3,
      "tIn": 0,
-     "tOut": 2.202
+     "tOut": 2.202,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "invited",
@@ -251,7 +367,15 @@
      "baseline": 856.5,
      "tIn": 2.202,
      "tOut": 4.972,
-     "lh": 1.238
+     "lh": 1.238,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "next",
@@ -263,7 +387,15 @@
      "baseline": 856.8,
      "tIn": 4.972,
      "tOut": 7.774,
-     "lh": 1.211
+     "lh": 1.211,
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "start2",
@@ -274,7 +406,13 @@
      "cx": 960.0,
      "baseline": 699.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -285,7 +423,13 @@
      "cx": 960.0,
      "baseline": 917.1,
      "tIn": 9.376,
-     "tOut": 10.177
+     "tOut": 10.177,
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 0.16
+      }
+     }
     }
    ]
   }

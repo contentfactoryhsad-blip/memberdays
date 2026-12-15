@@ -1,0 +1,316 @@
+{
+ "root": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays",
+ "inspect": "/private/tmp/claude-501/s/953090049543/scratchpad/ae/insp-prekv.json",
+ "key": "pre-kv",
+ "label": "Pre KV",
+ "compFolder": "final",
+ "orig": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/01-Pre KV/01-Video/2603-md-social-shorts-{size}.mp4",
+ "plate": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/source/01-Pre KV/01-Video/plate/plate-{size}.mp4",
+ "out": "/Users/jungjun.park/Desktop/Project/2026/04.AX/Claude Code/15 2027 Memberdays/public/assets/memberdays/video/pre-kv/data.json",
+ "sizes": [
+  "1080x1920",
+  "1080x1350",
+  "1080x1080",
+  "1920x1080"
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "label": "An invitation to LG Member Days"
+  },
+  {
+   "n": 2,
+   "label": "Explore exclusive benefits"
+  },
+  {
+   "n": 3,
+   "label": "Enjoy big savings"
+  },
+  {
+   "n": 4,
+   "label": "Only for LG Members"
+  },
+  {
+   "n": 5,
+   "label": "Only at LG.com"
+  }
+ ],
+ "groups": [
+  {
+   "scene": 1,
+   "at": {
+    "1080x1920": 1.6,
+    "1080x1350": 1.6,
+    "1080x1080": 1.6,
+    "1920x1080": 3.2
+   },
+   "win": {
+    "1080x1920": [
+     0.6,
+     2.37
+    ],
+    "1080x1350": [
+     0.78,
+     2.17
+    ],
+    "1080x1080": [
+     0.6,
+     2.37
+    ],
+    "1920x1080": [
+     1.9,
+     4.28
+    ]
+   },
+   "lines": [
+    {
+     "id": "invite",
+     "match": "An invitation",
+     "textBySize": {
+      "1920x1080": "An invitation to"
+     }
+    }
+   ],
+   "xband": {
+    "1920x1080": [
+     0,
+     960
+    ]
+   }
+  },
+  {
+   "scene": 1,
+   "at": 3.2,
+   "skip": [
+    "1080x1920",
+    "1080x1350",
+    "1080x1080"
+   ],
+   "win": {
+    "1920x1080": [
+     2.5,
+     4.28
+    ]
+   },
+   "xband": {
+    "1920x1080": [
+     960,
+     1920
+    ]
+   },
+   "lines": [
+    {
+     "id": "invite2",
+     "match": "LG Member Days"
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "at": {
+    "1080x1920": 5.5,
+    "1080x1350": 6.0,
+    "1080x1080": 5.5,
+    "1920x1080": 6.2
+   },
+   "win": {
+    "1080x1920": [
+     3.95,
+     6.67
+    ],
+    "1080x1350": [
+     4.4,
+     7.07
+    ],
+    "1080x1080": [
+     4.2,
+     6.87
+    ],
+    "1920x1080": [
+     5.1,
+     7.07
+    ]
+   },
+   "lines": [
+    {
+     "id": "explore",
+     "match": "Explore"
+    }
+   ]
+  },
+  {
+   "scene": 3,
+   "at": 9.7,
+   "win": {
+    "1080x1920": [
+     8.45,
+     10.17
+    ],
+    "1080x1350": [
+     8.45,
+     10.17
+    ],
+    "1080x1080": [
+     8.45,
+     10.17
+    ],
+    "1920x1080": [
+     8.45,
+     10.17
+    ]
+   },
+   "lines": [
+    {
+     "id": "savings",
+     "match": "Enjoy big savings"
+    }
+   ]
+  },
+  {
+   "scene": 4,
+   "at": 13.8,
+   "win": {
+    "1080x1920": [
+     12.5,
+     14.3
+    ],
+    "1080x1350": [
+     12.5,
+     14.52
+    ],
+    "1080x1080": [
+     12.5,
+     14.57
+    ],
+    "1920x1080": [
+     12.15,
+     14.0
+    ]
+   },
+   "xband": {
+    "1920x1080": [
+     0,
+     960
+    ]
+   },
+   "lines": [
+    {
+     "id": "onlyfor",
+     "match": "Only for"
+    }
+   ],
+   "band": {
+    "1080x1920": [
+     0,
+     800
+    ],
+    "1080x1350": [
+     0,
+     600
+    ],
+    "1080x1080": [
+     0,
+     500
+    ]
+   }
+  },
+  {
+   "scene": 4,
+   "at": 13.8,
+   "win": {
+    "1080x1920": [
+     13.1,
+     14.3
+    ],
+    "1080x1350": [
+     13.1,
+     14.52
+    ],
+    "1080x1080": [
+     13.1,
+     14.57
+    ],
+    "1920x1080": [
+     13.1,
+     14.0
+    ]
+   },
+   "xband": {
+    "1920x1080": [
+     960,
+     1920
+    ]
+   },
+   "lines": [
+    {
+     "id": "members",
+     "match": "LG Members"
+    }
+   ],
+   "band": {
+    "1080x1920": [
+     800,
+     1920
+    ],
+    "1080x1350": [
+     600,
+     1350
+    ],
+    "1080x1080": [
+     500,
+     1080
+    ]
+   }
+  },
+  {
+   "scene": 5,
+   "at": 0.15,
+   "skip": [
+    "1920x1080"
+   ],
+   "win": {
+    "1080x1920": [
+     0,
+     0.47
+    ],
+    "1080x1350": [
+     0,
+     0.68
+    ],
+    "1080x1080": [
+     0,
+     0.52
+    ]
+   },
+   "lines": [
+    {
+     "id": "lgcom-open",
+     "match": "Only at LG.com",
+     "text": "Only at **LG.com**",
+     "bold": 700,
+     "weight": 400
+    }
+   ]
+  },
+  {
+   "scene": 5,
+   "at": 15.4,
+   "lines": [
+    {
+     "id": "lgcom",
+     "match": "Only at LG.com",
+     "after": 10,
+     "text": "Only at **LG.com**",
+     "bold": 700,
+     "weight": 400
+    }
+   ],
+   "band": {
+    "1080x1920": [
+     1000,
+     1920
+    ]
+   }
+  }
+ ]
+}

@@ -3,7 +3,8 @@
  * (public/lib/videoMode.js 의 downloadVideo 가 부른다)
  *
  * 바탕: public/assets/memberdays/video/<type>/data.json 의 plate (사이즈별)
- * 문구: { png: dataURL, x, y, tIn, tOut } — x·y 는 영상 픽셀 (PNG 왼쪽 위)
+ * 문구: { png: dataURL, x, y, tIn, tOut, fi?, fo? } — 정지 PNG. x·y 는 영상 픽셀 (PNG 왼쪽 위), fi·fo 페이드 초 (없으면 fade)
+ *       { seq: [dataURL…], x, y, tIn, tOut } — 효과 구간: 영상 fps 로 tIn 부터 한 장씩 (videoMode.js animWindows)
  * 필요: 서버에 ffmpeg (Railway 는 nixpacks.toml 의 nixPkgs 로 넣는다)
  */
 import { spawn } from 'node:child_process';
@@ -11,10 +12,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const MAX_OVERLAYS = 20;
+const MAX_OVERLAYS = 60;
 const MAX_PNG_BYTES = 1_500_000;
+const MAX_SEQ_FRAMES = 1200; // 모든 효과 구간 프레임 합
 
-type Overlay = { png: string; x: number; y: number; tIn: number; tOut: number };
+type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number };
 export type RenderRequest = { type: string; size: string; fade?: number; overlays: Overlay[]; cuts?: { in: number; out: number }[] };
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -66,21 +68,37 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
     const args = ['-v', 'error', '-y', '-i', path.join(dir, s.plate)];
     const chains: string[] = [];
     let last = '0:v';
-    for (let i = 0; i < overlays.length; i++) {
-      const o = overlays[i];
-      const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(o.png));
+    const png = (d: unknown) => {
+      const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(d));
       if (!m) throw new HttpError(400, 'Overlay must be a PNG data URL');
       const buf = Buffer.from(m[1], 'base64');
       if (buf.length > MAX_PNG_BYTES) throw new HttpError(400, 'Overlay too large');
+      return buf;
+    };
+    if (overlays.reduce((n, o) => n + (Array.isArray(o.seq) ? o.seq.length : 0), 0) > MAX_SEQ_FRAMES) throw new HttpError(400, 'Too many animation frames');
+    for (let i = 0; i < overlays.length; i++) {
+      const o = overlays[i];
       const x = Math.round(num(o.x, -s.w, s.w * 2)), y = Math.round(num(o.y, -s.h, s.h * 2));
-      const oIn = num(o.tIn, 0, s.dur), oOut = num(o.tOut, oIn, s.dur);
-      const file = path.join(tmp, `o${i}.png`);
-      await writeFile(file, buf);
-      args.push('-loop', '1', '-framerate', String(s.fps), '-t', String(s.dur), '-i', file);
-      const f = Math.min(fade, (oOut - oIn) / 2);
-      const toEnd = oOut >= s.dur - 0.05; // 영상 끝까지 나오는 문구는 끝에서 흐려지지 않는다 (videoMode.js 와 같다)
-      chains.push(`[${i + 1}:v]format=rgba,fade=t=in:st=${oIn}:d=${f}:alpha=1${toEnd ? '' : `,fade=t=out:st=${oOut - f}:d=${f}:alpha=1`}[t${i}]`);
-      chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut})':eof_action=pass[v${i}]`);
+      const oIn = num(o.tIn, 0, s.dur + 1), oOut = num(o.tOut, oIn, s.dur + 1);
+      if (Array.isArray(o.seq)) {
+        // 효과 구간: 프레임 PNG 들을 영상 fps 로, oIn 부터
+        if (!o.seq.length) continue;
+        for (let k = 0; k < o.seq.length; k++) await writeFile(path.join(tmp, `s${i}_${String(k).padStart(4, '0')}.png`), png(o.seq[k]));
+        args.push('-framerate', String(s.fps), '-start_number', '0', '-i', path.join(tmp, `s${i}_%04d.png`));
+        chains.push(`[${i + 1}:v]format=rgba,setpts=PTS-STARTPTS+${oIn}/TB[t${i}]`);
+        chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut - 0.001})':eof_action=pass:repeatlast=0[v${i}]`);
+      } else {
+        const file = path.join(tmp, `o${i}.png`);
+        await writeFile(file, png(o.png));
+        args.push('-loop', '1', '-framerate', String(s.fps), '-t', String(s.dur), '-i', file);
+        const half = (oOut - oIn) / 2;
+        const fi = Math.min(half, o.fi != null ? Math.max(0, Number(o.fi) || 0) : fade);
+        const toEnd = oOut >= s.dur - 0.05; // 영상 끝까지 나오는 문구는 끝에서 흐려지지 않는다 (videoMode.js 와 같다)
+        const fo = toEnd ? 0 : Math.min(half, o.fo != null ? Math.max(0, Number(o.fo) || 0) : fade);
+        const fx = [fi > 0 ? `fade=t=in:st=${oIn}:d=${fi}:alpha=1` : '', fo > 0 ? `fade=t=out:st=${oOut - fo}:d=${fo}:alpha=1` : ''].filter(Boolean);
+        chains.push(`[${i + 1}:v]format=rgba${fx.length ? ',' + fx.join(',') : ''}[t${i}]`);
+        chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut})':eof_action=pass[v${i}]`);
+      }
       last = `v${i}`;
     }
     const out = path.join(tmp, 'out.mp4');

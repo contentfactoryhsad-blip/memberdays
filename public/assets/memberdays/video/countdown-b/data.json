@@ -28,7 +28,15 @@
      "tIn": 0,
      "tOut": 4.013,
      "lh": 1.2,
-     "color": "#A9222A"
+     "color": "#A9222A",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -40,7 +48,15 @@
      "baseline": 1639.6,
      "tIn": 0,
      "tOut": 4.013,
-     "color": "#CB1826"
+     "color": "#CB1826",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -63,7 +79,15 @@
      "tIn": 0,
      "tOut": 4.013,
      "lh": 1.23,
-     "color": "#B7222D"
+     "color": "#B7222D",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -75,7 +99,15 @@
      "baseline": 1227.1,
      "tIn": 0,
      "tOut": 4.013,
-     "color": "#CB1927"
+     "color": "#CB1927",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -98,7 +130,15 @@
      "tIn": 0,
      "tOut": 4.013,
      "lh": 1.217,
-     "color": "#B6252F"
+     "color": "#B6252F",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -110,7 +150,15 @@
      "baseline": 1015.4,
      "tIn": 0,
      "tOut": 4.013,
-     "color": "#C11C28"
+     "color": "#C11C28",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   },
@@ -133,7 +181,15 @@
      "tIn": 0,
      "tOut": 4.013,
      "lh": 1.217,
-     "color": "#BA2631"
+     "color": "#BA2631",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     },
     {
      "id": "lgcom",
@@ -145,7 +201,15 @@
      "baseline": 1015.4,
      "tIn": 0,
      "tOut": 4.013,
-     "color": "#C31D2A"
+     "color": "#C31D2A",
+     "anim": {
+      "in": {
+       "type": "cut"
+      },
+      "out": {
+       "type": "cut"
+      }
+     }
     }
    ]
   }

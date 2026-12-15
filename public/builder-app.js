@@ -26,7 +26,7 @@ import { importFromUrl, importFromFile, editProduct } from './lib/productImportF
 import { DEFAULT_FX, cloneFx, createBackground, drawComposite } from './lib/composite.js';
 import { newCopyState, renderCopyPanel, bindCopyPanel } from './lib/channelCopy.js';
 import { slotsForChannel, drawSlot, logosReady, onIconLoad } from './lib/channelSlots.js';
-import { VIDEO_TYPES, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
+import { VIDEO_TYPES, VIDEO_CATS, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
 import { captureHubCountry, logUsage, makeThumb, thumbName, newOutputId, uploadOutput } from './lib/usageClient.js';
 
 captureHubCountry();
@@ -547,12 +547,24 @@ function renderPalette() {
           </button>`).join('')}
       </div>
       ${g.videos ? `
-      <div class="vd-list">
-        ${g.videos.map(v => `
-          <button type="button" class="tb-cell vd-item${currentVideoId() === v.id ? ' selected' : ''}" data-id="${v.id}"${v.ready ? '' : ' disabled title="Coming soon"'}>
-            <span class="vd-item-name">${esc(`${v.no}-${v.name}`)}</span>
-            ${v.ready ? '' : '<span class="vd-item-soon">Soon</span>'}
-          </button>`).join('')}
+      <div class="vd-cats">
+        ${VIDEO_CATS.map(c => {
+          const vs = g.videos.filter(v => v.cat === c.key), ck = `cat-${c.key}`, shut = collapsedGroups.has(ck);
+          return `
+        <div class="vd-cat${shut ? ' collapsed' : ''}">
+          <button type="button" class="vd-cat-head" data-act="group-toggle" data-group="${ck}" aria-expanded="${!shut}">
+            <span class="vd-cat-label">${esc(c.label)}</span>
+            <span class="vd-cat-count">${vs.length}</span>
+            <svg class="tb-group-chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="vd-list">
+            ${vs.map(v => `
+            <button type="button" class="tb-cell vd-item${currentVideoId() === v.id ? ' selected' : ''}" data-id="${v.id}"${v.ready ? '' : ' disabled title="Coming soon"'}>
+              <span class="vd-item-name">${esc(c.key === 'shorts' ? `${v.no}-${v.name}` : `${v.no}-${v.label}`)}</span>
+              ${v.ready ? '' : '<span class="vd-item-soon">Soon</span>'}
+            </button>`).join('')}
+          </div>
+        </div>`; }).join('')}
       </div>` : ''}
     </section>`).join('') + uploadSection();
 }

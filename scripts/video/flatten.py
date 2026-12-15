@@ -12,7 +12,7 @@ def flat(d, comp_name, size=None):
             if 'text' in l:
                 t = l['text'].strip()
                 if t in KEEP or 'guide layer' in t: continue
-                out.append(dict(text=t, font=l['font'], size=l['fontSize'], scale=l['scale'][0], fill=l.get('fill'), tIn=round(a, 3), tOut=round(z, 3), comp=c['name'], layer=l['name'], path=path))
+                out.append(dict(text=t, font=l['font'], size=l['fontSize'], scale=l['scale'][0], fill=l.get('fill'), tIn=round(a, 3), tOut=round(z, 3), just=l.get('just'), comp=c['name'], layer=l['name'], path=path))
             elif l.get('sourceIsComp') and not l['source'].startswith('ui'):
                 sub = C[l['source']][0]
                 out += walk(sub, l['start'] + off, a, z, path + '>' + l['source'])
