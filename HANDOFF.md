@@ -1,0 +1,58 @@
+# Memberdays 2027 빌더 — 작업 인수인계 (2026-12-16 기준)
+
+다른 계정/새 세션에서 이어 할 때 이 파일부터 읽는다. 자세한 기록은 `VIDEO-TEST-NOTES.md`, 스크립트 사용법은 `scripts/video/README.md`.
+
+## 한눈에
+
+- **무엇:** LG Memberdays 2027 배너 빌더(Express, `npm start`, 포트 3015)에 **영상 편집 모드**를 붙인 것.
+  왼쪽 Dynamic Assets 에서 영상을 고르면 → 가운데 미리보기(재생·타임라인·자르기) → 오른쪽에서 문구 편집 → Download MP4.
+- **방식:** AE 로 **문구 없는 영상(plate)** 을 렌더해 두고, 문구는 브라우저 캔버스로 원본 시간·자리·효과대로 그린다.
+  내보내기는 브라우저가 문구 PNG(효과 구간은 프레임마다)를 만들고 서버 ffmpeg 가 얹는다 (`lib/videoRender.ts`).
+- **배포:** GitHub `contentfactoryhsad-blip/memberdays` (main) → Railway 자동 배포 → `lg-md-builder.lge-d2c.com`
+  (DNS: Namecheap, `lge-d2c.com` 의 CNAME). 커밋·푸시하면 끝. 처음 연결 때 502 가 났었음 — 지금 상태는 확인 필요.
+- **사용자:** 한국어로 설명. 원본과 "정확히 비교"해서 맞추는 걸 중요하게 봄. 작업 끝나면 커밋·푸시까지.
+
+## 영상 목록 (왼쪽 Dynamic Assets, 3구역)
+
+| 구역 | 영상 | data.json key | 원본 폴더 |
+|---|---|---|---|
+| 01-Pre KV | Pre KV | `pre-kv` | `source/01-Pre KV/01-Video/` |
+| 02-Main KV | Main KV | `main-kv` | `source/02-Main KV/01-Video/` |
+| 03-Shorts | 01 teaser-a … 14 washingmachine (14개) | teaser-a, teaser-b, countdown-a/b, joinmember, promotion, benefits, benefits-b, stanbyme2, xboom, cinebeam, gamingmonitor, instaview, washingmachine | `source/03-Shorts/<NN-이름>/` |
+
+- 사이즈 4개: 1080×1920 · 1080×1350 · 1080×1080 · 1920×1080
+- 웹용 파일: `public/assets/memberdays/video/<key>/` (plate·poster·strip·thumb·data.json, 있으면 matte)
+- `source/` 는 git 에 안 올림 (AE 원본·plate·front, 수십 GB)
+
+## 지금까지 끝난 것
+
+1. 16개 영상 모두 빌더에 있음 (문구 위치·크기·색·줄간격·정렬 = 원본에서 잰 값)
+2. **원래 문구 효과 재현** — data.json 블록 `anim` (pop·rise·roll·char·slide·blur·wipe·fadeu·counter·track·rot·fadeAll·delay)
+   - 값: `scripts/video/anims.json` → `python3 scripts/video/apply-anim.py [key]` (Shorts·Pre KV) / Main KV 는 `configs/02-main-kv.json`
+   - 속도는 매 프레임 드러난 양을 원본과 비교해 맞춤 (`scripts/video/speed-compare.py`)
+3. **Main KV 숫자 1000$ → 700$ 편집 가능** (블록 kind:'counter', 문구 1줄=시작 값, 2줄=끝 값)
+4. **문구가 손·판 뒤로** (Pre KV, Benefits A/B) — AE 에서 문구보다 위 레이어만 렌더한 matte-<size>.mp4, 블록 `behind:true`
+5. **글자 두께** 블록마다 `thin` (+ 깎기 / − 덧칠) — `scripts/video/weight/measure-weight.py`, 1080×1920·1920×1080 은 사이즈별로 잼
+6. Pre KV 1920 카메라 휙 이동 구간: 이동 경로 + 모션 블러
+7. 미리보기·다운로드 모두 확인 (다운로드 테스트: `scripts/video/export-test.mjs`)
+
+## 남은 것 / 확인할 것
+
+- 1080×1350 · 1080×1080 글자 두께는 아직 세로 값을 그대로 씀 → 필요하면 `SIZE=1080x1350 python3 scripts/video/weight/measure-weight.py <jobs> <작업폴더>`
+- Railway 배포 상태(502 났던 것) 확인
+- 원본과 다른 점(의도): 글리치·블러 같은 특수효과는 흉내만, Countdown 두 문구는 로고 겹침으로 두께를 보통 값으로
+- 빌더 모음 페이지(builder-hub.lge-d2c.com) 에 Memberdays 카드 넣을지 사용자 결정 안 남
+
+## AE 작업 주의 (이 맥)
+
+- After Effects 2027, osascript `DoScriptFile` 로 ExtendScript 실행. 결과는 파일로 씀 (osascript 는 값 안 돌려줌)
+- 설정 "스크립트가 파일을 쓰고 네트워크에 액세스하도록 허용" 켜져 있어야 함
+- **원본 .aep 는 건드리지 않음.** 작업용 `builder-work.aep` → 문구 끈 `builder-work-ae27.aep`(새 이름으로 저장해야 저장됨, AE25 형식) / 앞 레이어용 `builder-front-ae27.aep`
+- AE 에 저장 안 한 프로젝트가 열려 있으면 절대 닫지 말고 바탕화면에 저장 (`scripts/video/ae/save15.jsx` 처럼)
+- 렌더: `aerender -project X -rqindex N -sound ON -mfr OFF 100` (MFR 켜면 Camera Raw 에서 죽음). `scripts/video/render-batch.sh`
+- AE 스크립트 모음: `scripts/video/ae/` (prep-mk = final 컴프 렌더큐, front-batch = 앞 레이어, num-off = 숫자 끄기, anim-dump/fx-batch = 효과 조사)
+
+## 확인 도구 (크롬 headless, 설치 없음)
+
+- `scripts/video/vcheck.mjs '<jobs JSON>'` → 빌더 화면 캡처, `scripts/video/cmp-frames.py` 로 원본과 나란히
+- 서버가 떠 있어야 함: `npm start` (http://localhost:3015)
