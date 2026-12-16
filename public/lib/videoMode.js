@@ -129,7 +129,8 @@ function unitsOf(ctx, L, unit) {
 /** track: 화면에서 따라 움직이는 경로 [[t, dx, dy], …] (방이 미끄러져 들어올 때 벽의 숫자처럼) — 마지막 뒤는 0 */
 function trackAt(b, t) {
   const tr = b.track;
-  if (!tr?.length || t >= tr[tr.length - 1][0]) return [0, 0];
+  if (!tr?.length) return [0, 0];
+  if (t >= tr[tr.length - 1][0]) return [tr[tr.length - 1][1], tr[tr.length - 1][2]]; // 끝 자리 (자리 잡는 경로는 0, 화면 밖으로 나가는 경로는 마지막 값)
   if (t <= tr[0][0]) return [tr[0][1], tr[0][2]];
   const i = tr.findIndex(k => k[0] > t), a = tr[i - 1], z = tr[i], f = (t - a[0]) / (z[0] - a[0]);
   return [a[1] + (z[1] - a[1]) * f, a[2] + (z[2] - a[2]) * f];
@@ -164,8 +165,27 @@ function paintCounter(ctx, b, L, t, ox, oy) {
 
 const scratch3 = (() => { let c; return (w, h) => { c = c || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.clearRect(0, 0, w, h); return [c, x]; }; })();
 
+const scratch4 = (() => { let c; return (w, h) => { c = c || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.clearRect(0, 0, w, h); return [c, x]; }; })();
+
 function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
   if (!visibleAt(b, t)) return false;
+  // 모션 블러 — track 으로 빠르게 움직이는 동안 (카메라가 휙 지나갈 때 등) 움직인 방향으로 번지게. 셔터 반 프레임
+  if (b.track?.length && !b._still) {
+    const half = 0.5 / sizeData().fps, [ax, ay] = trackAt(b, t - half), [bx, by] = trackAt(b, t);
+    const mx = bx - ax, my = by - ay, len = Math.hypot(mx, my);
+    if (len > 3) {
+      const [x, y, w, h] = reachBox(b, L, t);
+      const pad = Math.ceil(len) + 2;
+      const [c, cx] = scratch4(w + pad * 2, h + pad * 2);
+      paintBlock(cx, { ...b, _still: true }, L, t, x - pad, y - pad);
+      const n = Math.min(12, Math.ceil(len / 3));
+      ctx.save();
+      ctx.globalAlpha *= 1 / n * 1.6; // 겹쳐 그리면 알파가 쌓여서 조금 높여 둠
+      for (let i = 0; i < n; i++) { const f = i / (n - 1 || 1) - 0.5; ctx.drawImage(c, x - pad - ox - mx * f, y - pad - oy - my * f); }
+      ctx.restore();
+      return true;
+    }
+  }
   thinNow = thinOf(b);
   // 와이프: 왼쪽에서 오른쪽으로 끝이 흐릿하게 스르륵 드러남 (soft = 흐릿한 폭, 글자 크기 배수). 드러나는 동안 살짝 페이드도
   const W = b.anim?.in;
@@ -401,7 +421,7 @@ function paintBehind(ctx, b, L, t, matte, ox = 0, oy = 0) {
   const [x, y, w, h] = reachBox(b, L, t);
   const [c, cx] = scratch(w, h);
   if (!paintBlock(cx, b, L, t, x, y)) return;
-  if (matte && matte.readyState >= 2) {
+  if (matte && (matte.ok || matte.readyState >= 2)) {
     const [mc, mx] = scratch2(w, h);
     mx.drawImage(matte, x, y, w, h, 0, 0, w, h);
     const T = cx.getImageData(0, 0, w, h), M = mx.getImageData(0, 0, w, h).data, d = T.data;
@@ -418,15 +438,26 @@ function frame() {
   const ctx = cv.getContext('2d');
   const t = video.currentTime;
   ctx.clearRect(0, 0, cv.width, cv.height);
-  const matte = $('#vdMatte');
-  if (matte) { // 앞 레이어 영상은 바탕 영상 시간에 맞춰 따라간다
-    if (video.paused) { if (!matte.paused) matte.pause(); if (Math.abs(matte.currentTime - t) > 0.01 && !matte.seeking) matte.currentTime = t; }
-    else { if (matte.paused) void matte.play().catch(() => {}); if (Math.abs(matte.currentTime - t) > 0.08 && !matte.seeking) matte.currentTime = t; }
+  const mv = $('#vdMatte');
+  let matte = null;
+  if (mv) { // 앞 레이어 영상은 바탕 영상 시간에 맞춰 따라간다 — 재생 중엔 다시 찾지 않고 속도를 살짝 조절 (찾는 동안 빈 프레임 → 깜빡임)
+    const d = t - mv.currentTime;
+    if (video.paused) { if (!mv.paused) mv.pause(); if (Math.abs(d) > 0.01 && !mv.seeking) mv.currentTime = t; }
+    else {
+      if (mv.paused) void mv.play().catch(() => {});
+      if (Math.abs(d) > 0.4 && !mv.seeking) mv.currentTime = t; // 잘라낸 구간 건너뛰기 등 크게 어긋날 때만
+      else mv.playbackRate = Math.max(0.85, Math.min(1.15, 1 + d * 2));
+    }
+    // 마지막으로 제대로 나온 프레임을 붙잡아 두고 그걸 쓴다 (준비 안 된 프레임에 가림이 빠지지 않게)
+    const s = sizeData();
+    if (!cur.matteCache || cur.matteCache.width !== s.w) { cur.matteCache = document.createElement('canvas'); cur.matteCache.width = s.w; cur.matteCache.height = s.h; }
+    if (mv.readyState >= 2 && !mv.seeking) { cur.matteCache.getContext('2d').drawImage(mv, 0, 0, s.w, s.h); cur.matteCache.ok = true; }
+    if (cur.matteCache.ok) matte = cur.matteCache;
   }
   for (const b of sizeData().blocks) {
     const a = alphaAt(b, t);
     const L = layout(ctx, b);
-    if (b.behind && matte) paintBehind(ctx, b, L, t, matte); else paintBlock(ctx, b, L, t);
+    if (b.behind && mv) paintBehind(ctx, b, L, t, matte); else paintBlock(ctx, b, L, t);
     // 고른 줄은 멈춰 있을 때 점선 상자로
     if (b.id === cur.sel && video.paused && a > 0) {
       const [x, y, w, h] = L.box, pad = 10;
@@ -472,6 +503,7 @@ function sceneRanges(bl) {
 
 function renderCanvasArea() {
   const s = sizeData();
+  cur.matteCache = null; // 사이즈가 바뀌면 앞 레이어도 새로
   const dur = s.dur;
   // 장면 구간 — 필름스트립 위에 띠. 누르면 오른쪽 Edit panel 에서 그 장면이 펼쳐진다
   // 한 장면 블록이 멀리 떨어져 있으면 (Pre KV 5번: 시작·끝 "Only at LG.com") 띠를 구간마다 따로 — 하나로 이으면 다른 장면을 덮는다

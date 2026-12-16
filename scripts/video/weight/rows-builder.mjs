@@ -25,13 +25,13 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, de
 await send('Page.navigate', { url: 'http://localhost:3015/builder.html' });
 await sleep(2500);
 console.log('tile:', await ev(`!!document.querySelector('[data-id="video-joinmember"]')`));
-// 빌더 문구 캔버스(#vdOverlay, 1080x1920) 의 줄마다 알파 합 — measure-weight.py 가 부른다. 사용: node rows-builder.mjs <jobs.json> <out.json>
+// 빌더 문구 캔버스(#vdOverlay) 의 줄마다 알파 합 — measure-weight.py 가 부른다. 사용: node rows-builder.mjs <jobs.json> <out.json> [사이즈]
 import { readFileSync } from 'node:fs';
-const JOBS = JSON.parse(readFileSync(process.argv[2], 'utf8')); const out = {};
+const JOBS = JSON.parse(readFileSync(process.argv[2], 'utf8')); const out = {}; const SIZE = process.argv[4] || '1080x1920';
 await sleep(2500);
 for (const j of JOBS) {
   await ev(`document.querySelector('[data-id="${j.id}"]').click()`); await sleep(2500);
-  await ev(`document.querySelector('[data-vd-size="1080x1920"]')?.click()`); await sleep(500);
+  await ev(`document.querySelector('[data-vd-size="${SIZE}"]')?.click()`); await sleep(800);
   for (let i = 0; i < 40 && (await ev(`document.querySelector('#vdVideo').readyState`)) < 2; i++) await sleep(250);
   for (const it of j.items) {
     await ev(`(() => { const v = document.querySelector('#vdVideo'); v.pause(); v.currentTime = ${it.t}; })()`);

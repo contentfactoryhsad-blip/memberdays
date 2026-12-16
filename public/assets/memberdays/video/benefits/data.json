@@ -795,7 +795,7 @@
       }
      },
      "behind": true,
-     "thin": 0.017
+     "thin": 0.0155
     },
     {
      "id": "lgcom",
@@ -818,7 +818,7 @@
       }
      },
      "behind": true,
-     "thin": 0.0032
+     "thin": 0.0015
     },
     {
      "id": "become",
@@ -977,7 +977,7 @@
        0
       ]
      ],
-     "thin": 0.005
+     "thin": 0.0027
     }
    ],
    "matte": "matte-1920x1080.mp4"

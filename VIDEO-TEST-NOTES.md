@@ -114,3 +114,6 @@ Shorts 14개의 원본 경로는 이제 `source/03-Shorts/<NN-이름>/` (scripts
 - 글자 두께: 브라우저와 AE 두께가 문구마다 달라서 블록마다 thin (+ 깎기 / − 덧칠) — scripts/video/weight/measure-weight.py
   (원본·문구없는 영상에서 글자가 덮은 양 = 빌더 문구 캔버스 알파 합). Shorts 의 Only at LG.com 은 원본이 10% 두꺼워 덧칠,
   Pre KV Bold · Benefits "All these benefits" 는 15~26% 두꺼워 깎음. Countdown 두 곳은 로고 겹침으로 측정값이 튀어 0.004
+- 2026-12-16: Pre KV 1920 3.6~4.3초 카메라 휙 이동 — 문구 두 개에 이동 경로(track, 화면 밖으로 나가는 경로는 끝 값 유지) + 빠르게 움직일 때 모션 블러(셔터 반 프레임)
+  미리보기 앞 레이어 깜빡임: 재생 중엔 matte 영상을 다시 찾지 않고 재생 속도로 맞추고, 마지막 정상 프레임을 붙잡아 씀
+  글자 두께는 사이즈별로 (SIZE=1920x1080 measure-weight.py) — 1920 전용 블록(LG Member Days)이 빠져 두꺼워 보였던 것
