@@ -85,7 +85,210 @@
      },
      "thin": -0.0093
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      625,
+      245,
+      455,
+      366
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        704,
+        324,
+        316,
+        208
+       ],
+       "white": 0.5
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      725,
+      541,
+      355,
+      554
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        848,
+        664,
+        144,
+        308
+       ],
+       "white": 1.0
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      708,
+      1012,
+      372,
+      552
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm",
+       "box": [
+        800,
+        1104,
+        188,
+        368
+       ],
+       "white": 1.5
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      302,
+      1342,
+      480,
+      312
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        392,
+        1432,
+        300,
+        132
+       ],
+       "white": 2.0
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      94,
+      1030,
+      256,
+      432
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        156,
+        1092,
+        132,
+        308
+       ],
+       "white": 2.5
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      13,
+      561,
+      270,
+      514
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "Washing machine",
+       "src": "washing",
+       "box": [
+        72,
+        620,
+        152,
+        396
+       ],
+       "white": 3.033
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      40,
+      228,
+      384,
+      388
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam",
+       "box": [
+        120,
+        308,
+        224,
+        228
+       ],
+       "white": 3.5
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      381,
+      9,
+      318,
+      474
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.6,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        460,
+        88,
+        160,
+        316
+       ],
+       "white": 4.0
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1920.mp4"
   },
   "1080x1350": {
    "w": 1080,
@@ -159,7 +362,210 @@
      },
      "thin": -0.0093
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      600,
+      204,
+      388,
+      312
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        680,
+        284,
+        228,
+        152
+       ],
+       "white": 0.484
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      794,
+      438,
+      286,
+      404
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        884,
+        528,
+        108,
+        224
+       ],
+       "white": 0.984
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      664,
+      764,
+      304,
+      428
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm",
+       "box": [
+        744,
+        844,
+        144,
+        268
+       ],
+       "white": 1.485
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      346,
+      994,
+      388,
+      268
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        432,
+        1080,
+        216,
+        96
+       ],
+       "white": 2.002
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      196,
+      792,
+      184,
+      308
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        240,
+        836,
+        96,
+        220
+       ],
+       "white": 2.486
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      37,
+      453,
+      198,
+      374
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Washing machine",
+       "src": "washing",
+       "box": [
+        80,
+        496,
+        112,
+        288
+       ],
+       "white": 3.02
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      166,
+      222,
+      260,
+      268
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam",
+       "box": [
+        216,
+        272,
+        160,
+        168
+       ],
+       "white": 3.487
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      410,
+      42,
+      260,
+      372
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        480,
+        112,
+        120,
+        232
+       ],
+       "white": 3.987
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1350.mp4"
   },
   "1080x1080": {
    "w": 1080,
@@ -233,7 +639,210 @@
      },
      "thin": -0.0093
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      597,
+      153,
+      326,
+      262
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        664,
+        220,
+        192,
+        128
+       ],
+       "white": 0.484
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      758,
+      350,
+      248,
+      352
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        836,
+        428,
+        92,
+        196
+       ],
+       "white": 0.984
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      636,
+      624,
+      284,
+      388
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm",
+       "box": [
+        716,
+        704,
+        124,
+        228
+       ],
+       "white": 1.485
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      373,
+      829,
+      338,
+      234
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        448,
+        904,
+        188,
+        84
+       ],
+       "white": 2.002
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      242,
+      658,
+      164,
+      268
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        280,
+        696,
+        88,
+        192
+       ],
+       "white": 2.486
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      107,
+      367,
+      170,
+      322
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Washing machine",
+       "src": "washing",
+       "box": [
+        144,
+        404,
+        96,
+        248
+       ],
+       "white": 3.02
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      214,
+      158,
+      236,
+      244
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam",
+       "box": [
+        264,
+        208,
+        136,
+        144
+       ],
+       "white": 3.487
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      418,
+      2,
+      244,
+      340
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        488,
+        72,
+        104,
+        200
+       ],
+       "white": 3.987
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1080.mp4"
   },
   "1920x1080": {
    "w": 1920,
@@ -307,7 +916,210 @@
      },
      "thin": -0.0126
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      1026,
+      138,
+      332,
+      260
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        1088,
+        200,
+        208,
+        136
+       ],
+       "white": 0.484
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      1190,
+      342,
+      268,
+      368
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        1272,
+        424,
+        104,
+        204
+       ],
+       "white": 0.984
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      1075,
+      643,
+      278,
+      390
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm",
+       "box": [
+        1148,
+        716,
+        132,
+        244
+       ],
+       "white": 1.485
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      784,
+      848,
+      360,
+      232
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        864,
+        928,
+        200,
+        92
+       ],
+       "white": 2.002
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      647,
+      663,
+      170,
+      286
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        688,
+        704,
+        88,
+        204
+       ],
+       "white": 2.486
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      497,
+      357,
+      182,
+      338
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Washing machine",
+       "src": "washing",
+       "box": [
+        536,
+        396,
+        104,
+        260
+       ],
+       "white": 3.02
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      611,
+      135,
+      250,
+      258
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam",
+       "box": [
+        664,
+        188,
+        144,
+        152
+       ],
+       "white": 3.487
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      840,
+      0,
+      240,
+      316
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 4.605,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        904,
+        40,
+        112,
+        212
+       ],
+       "white": 3.987
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1920x1080.mp4"
   }
  }
 }

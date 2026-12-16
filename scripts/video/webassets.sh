@@ -6,8 +6,8 @@ mkdir -p "$O"
 for s in 1080x1920 1080x1350 1080x1080 1920x1080; do
   dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$SRC/plate-$s.mp4")
   ffmpeg -v error -y -i "$SRC/plate-$s.mp4" -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 160k "$O/plate-$s.mp4"
-  pt=$(python3 -c "print(max(0, $dur - 0.3))")
-  ffmpeg -v error -y -ss $pt -i "$O/plate-$s.mp4" -frames:v 1 -q:v 3 "$O/poster-$s.jpg"
+  # 마지막 프레임 (끝까지 로고가 그려지는 영상이 있다 — videoMode.js viewT 와 같은 시점)
+  ffmpeg -v error -y -sseof -0.5 -i "$O/plate-$s.mp4" -update 1 -q:v 3 "$O/poster-$s.jpg"
   ffmpeg -v error -y -i "$O/plate-$s.mp4" -vf "fps=30/$dur,scale=-2:96,tile=30x1" -frames:v 1 -q:v 5 "$O/strip-$s.jpg"
 done
 ffmpeg -v error -y -i "$O/poster-1080x1920.jpg" -vf scale=360:-1 -q:v 3 "$O/thumb.jpg"

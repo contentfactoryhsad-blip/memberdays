@@ -452,6 +452,16 @@ function erased(sprite, dx, dy, eraser) {
   return scratch;
 }
 
+/**
+ * 제품 하나를 그림자와 함께 그린다 (배경은 그리지 않는다). 영상 그리드 칸(videoMode.js)도 이걸 쓴다.
+ * ctx 좌표 = bg 좌표 — bg 가 칸 크기면 ctx 를 칸 왼쪽 위로 옮겨 부른다.
+ */
+export function drawProduct(ctx, bg, item) {
+  ctx.save();
+  drawItem(ctx, bg, item);
+  ctx.restore();
+}
+
 function drawItem(ctx, bg, { image, rect, area, fx, eraser, overlay }) {
   const w = Math.max(1, Math.round(rect.w));
   const h = Math.max(1, Math.round(rect.h));

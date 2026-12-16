@@ -735,6 +735,29 @@ body.vd-on .tb-canvas { overflow: hidden; padding: 16px 24px; }
 .vd-scene.open .vd-scene-body { display: flex; }
 .vd-scene-body .vd-jump { margin-left: 0; align-self: flex-start; }
 
+/* 그리드 슬롯 (Promotion) — 빌더 Product 줄과 같은 모양. .product-row·.url-form 이름은 builder-app.js 핸들러가 잡아가서 vd- 이름으로 같은 스타일을 준다 */
+.vd-seg { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.vd-url-form button { height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 600; flex-shrink: 0; cursor: pointer; }
+.vd-url-form button:hover:not(:disabled) { background: var(--brand-hover); }
+.vd-url-form button:disabled { opacity: .6; cursor: default; }
+.vd-section-label { margin: 20px 20px 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); }
+.vd-slots + .vd-section-label { margin-top: 24px; }
+.vd-slot.changed .vd-scene-num { background: var(--brand); }
+.vd-slot .vd-scene-body { gap: 8px; }
+.vd-seg .thumb { background: var(--gray-50); }
+.vd-thumb-btn { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.vd-seg.changed .thumb { background: repeating-conic-gradient(var(--gray-100) 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+.vd-seg:not(.changed) .thumb img { object-fit: cover; }
+.vd-seg-name { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--gray-900); }
+.vd-seg-badge { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 8%, #fff); color: var(--brand); font-size: 10px; font-weight: 600; }
+.vd-url-form input { flex: 1; min-width: 0; }
+.vd-seg.fixed { background: var(--gray-50); border-style: dashed; }
+.vd-seg.fixed .thumb { width: 48px; height: 48px; }
+.vd-size:has(.tb-step-btn) { grid-template-columns: 30px 18px 1fr 18px 36px; }
+.vd-seg > .tb-fx-head, .vd-seg > .tb-fx-drop { flex-basis: 100%; }
+.vd-fx-chev { color: var(--gray-400); transition: transform .15s; }
+.tb-fx-head.open .vd-fx-chev { transform: rotate(180deg); color: var(--brand); }
+
 /* 타임라인 — 아이폰 편집처럼 필름스트립 + 노란 자르기 손잡이 */
 .vd-timeline { display: flex; align-items: flex-end; gap: 10px; }
 .vd-timeline .vd-play { width: 44px; height: 56px; border-radius: 8px; flex-shrink: 0; }

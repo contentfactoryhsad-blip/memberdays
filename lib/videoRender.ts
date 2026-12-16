@@ -12,11 +12,12 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const MAX_OVERLAYS = 60;
+const MAX_OVERLAYS = 80;
 const MAX_PNG_BYTES = 1_500_000;
 const MAX_SEQ_FRAMES = 1200; // 모든 효과 구간 프레임 합
 
-type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number };
+// cell: 그리드 칸 바꾸기 (Promotion) — 먼저 그 칸(x,y,w,h)을 제품 뺀 영상(data.json 의 empty)으로 덮고 png 를 얹는다
+type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number; cell?: boolean; w?: number; h?: number };
 export type RenderRequest = { type: string; size: string; fade?: number; overlays: Overlay[]; cuts?: { in: number; out: number }[] };
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -76,16 +77,37 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
       return buf;
     };
     if (overlays.reduce((n, o) => n + (Array.isArray(o.seq) ? o.seq.length : 0), 0) > MAX_SEQ_FRAMES) throw new HttpError(400, 'Too many animation frames');
+    let nIn = 1; // 다음 입력 번호 (0 = 바탕 영상)
+    // 그리드 칸 바꾸기 — 제품 뺀 영상을 칸 수만큼 나눠 두고, 칸마다 잘라 덮는다
+    const cells = overlays.filter(o => o.cell);
+    const cellSrc: string[] = [];
+    if (cells.length) {
+      if (!s.empty) throw new HttpError(400, 'This video has no replaceable cells');
+      args.push('-i', path.join(dir, s.empty));
+      const e = nIn++;
+      cells.forEach((_, k) => cellSrc.push(`e${k}`));
+      chains.push(`[${e}:v]split=${cells.length}${cellSrc.map(c => `[${c}]`).join('')}`);
+    }
+    let cellK = 0;
     for (let i = 0; i < overlays.length; i++) {
       const o = overlays[i];
       const x = Math.round(num(o.x, -s.w, s.w * 2)), y = Math.round(num(o.y, -s.h, s.h * 2));
       const oIn = num(o.tIn, 0, s.dur + 1), oOut = num(o.tOut, oIn, s.dur + 1);
+      if (o.cell) {
+        const w = Math.round(num(o.w, 2, s.w)), h = Math.round(num(o.h, 2, s.h));
+        if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) throw new HttpError(400, 'Cell outside the video');
+        const k = cellK++;
+        chains.push(`[${cellSrc[k]}]crop=${w}:${h}:${x}:${y}[ec${k}]`);
+        chains.push(`[${last}][ec${k}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut - 0.001})'[vc${k}]`);
+        last = `vc${k}`;
+      }
+      const inp = nIn++;
       if (Array.isArray(o.seq)) {
         // 효과 구간: 프레임 PNG 들을 영상 fps 로, oIn 부터
-        if (!o.seq.length) continue;
+        if (!o.seq.length) { nIn--; continue; }
         for (let k = 0; k < o.seq.length; k++) await writeFile(path.join(tmp, `s${i}_${String(k).padStart(4, '0')}.png`), png(o.seq[k]));
         args.push('-framerate', String(s.fps), '-start_number', '0', '-i', path.join(tmp, `s${i}_%04d.png`));
-        chains.push(`[${i + 1}:v]format=rgba,setpts=PTS-STARTPTS+${oIn}/TB[t${i}]`);
+        chains.push(`[${inp}:v]format=rgba,setpts=PTS-STARTPTS+${oIn}/TB[t${i}]`);
         chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut - 0.001})':eof_action=pass:repeatlast=0[v${i}]`);
       } else {
         const file = path.join(tmp, `o${i}.png`);
@@ -96,7 +118,7 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
         const toEnd = oOut >= s.dur - 0.05; // 영상 끝까지 나오는 문구는 끝에서 흐려지지 않는다 (videoMode.js 와 같다)
         const fo = toEnd ? 0 : Math.min(half, o.fo != null ? Math.max(0, Number(o.fo) || 0) : fade);
         const fx = [fi > 0 ? `fade=t=in:st=${oIn}:d=${fi}:alpha=1` : '', fo > 0 ? `fade=t=out:st=${oOut - fo}:d=${fo}:alpha=1` : ''].filter(Boolean);
-        chains.push(`[${i + 1}:v]format=rgba${fx.length ? ',' + fx.join(',') : ''}[t${i}]`);
+        chains.push(`[${inp}:v]format=rgba${fx.length ? ',' + fx.join(',') : ''}[t${i}]`);
         chains.push(`[${last}][t${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut})':eof_action=pass[v${i}]`);
       }
       last = `v${i}`;

@@ -121,7 +121,270 @@
      },
      "thin": -0.0104
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      0,
+      0,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        51,
+        237,
+        255,
+        116
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        110,
+        154,
+        141,
+        340
+       ]
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      360,
+      0,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-5"
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      720,
+      0,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-2"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        822,
+        178,
+        152,
+        330
+       ]
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      0,
+      640,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-8"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm2",
+       "box": [
+        91,
+        782,
+        180,
+        362
+       ]
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      720,
+      640,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 2.93,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        802,
+        750,
+        200,
+        411
+       ]
+      },
+      {
+       "tIn": 2.93,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-4"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      0,
+      1280,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        110,
+        1434,
+        141,
+        340
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 6.37,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        51,
+        1528,
+        255,
+        116
+       ]
+      },
+      {
+       "tIn": 6.37,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      360,
+      1280,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        411,
+        1516,
+        258,
+        172
+       ]
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam",
+       "box": [
+        438,
+        1494,
+        268,
+        215
+       ]
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      720,
+      1280,
+      360,
+      640
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "fixed",
+       "name": "CineBeam scene",
+       "src": "cinebeam2"
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        771,
+        1516,
+        258,
+        172
+       ]
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1920.mp4"
   },
   "1080x1350": {
    "w": 1080,
@@ -231,7 +494,277 @@
      },
      "thin": -0.0104
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      0,
+      0,
+      360,
+      447
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        57,
+        170,
+        247,
+        113
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        130,
+        103,
+        103,
+        248
+       ]
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      360,
+      0,
+      360,
+      448
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-5"
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      723,
+      0,
+      357,
+      448
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-2"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        843,
+        95,
+        115,
+        248
+       ]
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      0,
+      450,
+      360,
+      450
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-8"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm2",
+       "box": [
+        109,
+        532,
+        147,
+        291
+       ]
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      717,
+      450,
+      363,
+      450
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 2.93,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        834,
+        529,
+        140,
+        290
+       ]
+      },
+      {
+       "tIn": 2.93,
+       "tOut": 4.07,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      },
+      {
+       "tIn": 4.07,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-4"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      0,
+      903,
+      360,
+      447
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        129,
+        988,
+        109,
+        263
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 6.37,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        57,
+        1058,
+        247,
+        113
+       ]
+      },
+      {
+       "tIn": 6.37,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      360,
+      903,
+      360,
+      447
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        425,
+        1054,
+        230,
+        154
+       ]
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam-large",
+       "box": [
+        446,
+        1014,
+        247,
+        200
+       ]
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      720,
+      903,
+      360,
+      447
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "fixed",
+       "name": "CineBeam scene",
+       "src": "cinebeam-back"
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        787,
+        1036,
+        230,
+        154
+       ]
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1350.mp4"
   },
   "1080x1080": {
    "w": 1080,
@@ -341,7 +874,277 @@
      },
      "thin": -0.0104
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      0,
+      0,
+      360,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        57,
+        115,
+        247,
+        114
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        130,
+        60,
+        104,
+        248
+       ]
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      360,
+      0,
+      360,
+      367
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-5"
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      720,
+      0,
+      360,
+      367
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-2"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        842,
+        62,
+        116,
+        248
+       ]
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      0,
+      365,
+      360,
+      350
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-8"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm2",
+       "box": [
+        116,
+        413,
+        132,
+        258
+       ]
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      720,
+      365,
+      360,
+      350
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 2.93,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        836,
+        417,
+        124,
+        255
+       ]
+      },
+      {
+       "tIn": 2.93,
+       "tOut": 4.07,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      },
+      {
+       "tIn": 4.07,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-4"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      0,
+      720,
+      360,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        133,
+        764,
+        104,
+        248
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 6.37,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        57,
+        827,
+        248,
+        114
+       ]
+      },
+      {
+       "tIn": 6.37,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      360,
+      720,
+      360,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        429,
+        827,
+        222,
+        149
+       ]
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam-large",
+       "box": [
+        455,
+        800,
+        221,
+        180
+       ]
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      720,
+      720,
+      360,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "fixed",
+       "name": "CineBeam scene",
+       "src": "cinebeam-back"
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        791,
+        816,
+        222,
+        149
+       ]
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1080x1080.mp4"
   },
   "1920x1080": {
    "w": 1920,
@@ -451,7 +1254,277 @@
      },
      "thin": -0.0129
     }
-   ]
+   ],
+   "slots": [
+    {
+     "n": 1,
+     "rect": [
+      0,
+      0,
+      640,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        160,
+        108,
+        306,
+        140
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        255,
+        50,
+        103,
+        246
+       ]
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "rect": [
+      635,
+      0,
+      650,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-5"
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "rect": [
+      1280,
+      0,
+      640,
+      364
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-2"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "xboom",
+       "src": "xboom",
+       "box": [
+        1542,
+        57,
+        112,
+        239
+       ]
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "rect": [
+      0,
+      357,
+      640,
+      366
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 3.9,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-8"
+      },
+      {
+       "tIn": 3.9,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "StanbyME 2",
+       "src": "sbm2",
+       "box": [
+        238,
+        407,
+        136,
+        270
+       ]
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "rect": [
+      1260,
+      357,
+      660,
+      366
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 2.93,
+       "kind": "product",
+       "name": "Refrigerator",
+       "src": "ref",
+       "box": [
+        1540,
+        405,
+        130,
+        268
+       ]
+      },
+      {
+       "tIn": 2.93,
+       "tOut": 4.07,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      },
+      {
+       "tIn": 4.07,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": "video-4"
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "rect": [
+      0,
+      720,
+      640,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 1.77,
+       "kind": "product",
+       "name": "Air purifier",
+       "src": "puri",
+       "box": [
+        269,
+        776,
+        104,
+        246
+       ]
+      },
+      {
+       "tIn": 1.77,
+       "tOut": 6.37,
+       "kind": "product",
+       "name": "Air conditioner",
+       "src": "air-conditioning",
+       "box": [
+        162,
+        822,
+        306,
+        141
+       ]
+      },
+      {
+       "tIn": 6.37,
+       "tOut": 8.733,
+       "kind": "fixed",
+       "name": "Video",
+       "src": null
+      }
+     ]
+    },
+    {
+     "n": 7,
+     "rect": [
+      635,
+      720,
+      650,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        827,
+        818,
+        274,
+        183
+       ]
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "CineBeam",
+       "src": "cinebeam-large",
+       "box": [
+        871,
+        801,
+        211,
+        195
+       ]
+      }
+     ]
+    },
+    {
+     "n": 8,
+     "rect": [
+      1280,
+      720,
+      640,
+      360
+     ],
+     "segs": [
+      {
+       "tIn": 0,
+       "tOut": 5.13,
+       "kind": "fixed",
+       "name": "CineBeam scene",
+       "src": "cinebeam-back"
+      },
+      {
+       "tIn": 5.13,
+       "tOut": 8.733,
+       "kind": "product",
+       "name": "Gaming monitor",
+       "src": "gaming-monitor",
+       "box": [
+        1463,
+        816,
+        274,
+        182
+       ]
+      }
+     ]
+    }
+   ],
+   "empty": "empty-1920x1080.mp4"
   }
  }
 }
