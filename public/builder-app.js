@@ -314,6 +314,25 @@ const libPicks = id => state.libraryPick?.[id] || [];
 const libFinal = id => state.libraryFinal?.[id] || [];
 const setLibFinal = (id, ids) => { state.libraryFinal = { ...state.libraryFinal, [id]: ids }; };
 const pruneFinal = id => setLibFinal(id, libFinal(id).filter(x => libPicks(id).some(p => p.id === x)));
+/**
+ * 미리보기에 보이는 에셋이 바뀌면 단계도 그 에셋에 맞춘다 (2026-12-17)
+ *  - 아직 고치는 중인 에셋 → Select Channel 단계 앞으로 (매체는 비우고, 버튼 "Select Channel" 부터 다시)
+ *  - Final 에셋 → OK 를 눌렀을 때 고른 매체와 함께 매체 단계로
+ */
+function syncViewedAsset(cellId) {
+  const now = libraryNow(cellId);
+  if (!now) return;
+  if (libFinal(cellId).includes(now.id)) {
+    state.channel = state.libraryChannel?.[cellId]?.[now.id] ?? state.channel;
+    state.step = 2;
+  } else {
+    state.channel = null;
+    state.step = 1;
+  }
+  $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', b.dataset.channel === state.channel));
+}
+/** Final 로 보낼 때 그 에셋의 매체를 기억해 둔다 */
+const rememberChannel = (cellId, pickId) => { state.libraryChannel = { ...state.libraryChannel, [cellId]: { ...state.libraryChannel?.[cellId], [pickId]: state.channel } }; };
 /** 지금 미리보기에 보이는 에셋이 파이널인가 (라이브러리 칸이 아니면 false) */
 function nowIsFinal() {
   const a = findAsset(state.selectedId)?.asset;
@@ -344,8 +363,10 @@ function libraryNav(d) {
   if (art) art.innerHTML = libraryArtHtml(asset);
   const nm = $('#libName');
   if (nm) nm.textContent = `${asset.label} · ${libraryNow(asset.id).name}`;
+  syncViewedAsset(asset.id);
+  renderSteps();
   renderEdit();
-  if (!$('#slots')?.hidden) renderSlots(); // 채널을 골라 둔 상태면 사이즈들도 지금 에셋으로
+  renderSlots(); // 사이즈들도 지금 에셋으로
 }
 
 /** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
@@ -451,8 +472,10 @@ function libraryListHtml(asset) {
 function libraryMove(id, pickId, toFinal) {
   const rest = libFinal(id).filter(x => x !== pickId);
   setLibFinal(id, toFinal ? [...rest, pickId] : rest);
+  if (toFinal) rememberChannel(id, pickId);
   const i = libPicks(id).findIndex(p => p.id === pickId);
   if (i >= 0) state.libraryIdx = { ...state.libraryIdx, [id]: i };
+  syncViewedAsset(id);
   refreshLibrary();
 }
 /** 고른 에셋 하나 빼기 — 보던 것보다 앞을 빼면 보던 에셋을 그대로 유지한다 */
@@ -2739,7 +2762,7 @@ editBody.addEventListener('click', e => {
   if (act === 'change') pickLibrary(asset);
   else if (act === 'remove') libraryRemove(asset.id, i);
   else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; setLibFinal(asset.id, []); state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
-  else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; refreshLibrary(); }
+  else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; syncViewedAsset(asset.id); refreshLibrary(); }
 });
 // Final ↔ Selected assets — 끌어서 옮긴다
 let dragPick = null;
@@ -3031,9 +3054,10 @@ canvasEl.addEventListener('click', e => {
     if (!state.channel || !now || libFinal(a.id).includes(now.id)) return;
     // 지금 보던 에셋을 Final 로 — 다음 고칠 에셋이 남아 있으면 그쪽을 보여 준다
     setLibFinal(a.id, [...libFinal(a.id), now.id]);
+    rememberChannel(a.id, now.id);
     const picks = libPicks(a.id), cur = libIndex(a.id), fin = libFinal(a.id);
     const next = [...picks.keys()].map(k => (cur + 1 + k) % picks.length).find(k => !fin.includes(picks[k].id));
-    if (next !== undefined) state.libraryIdx = { ...state.libraryIdx, [a.id]: next };
+    if (next !== undefined) { state.libraryIdx = { ...state.libraryIdx, [a.id]: next }; syncViewedAsset(a.id); }
     refreshLibrary();
     return;
   }
