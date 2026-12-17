@@ -125,6 +125,19 @@ button.tb-rail-row { border: 0; background: transparent; font: inherit; text-ali
 /* 선택 테두리는 마우스가 올라가 있어도 바로 — :hover 규칙(회색 1px)이 더 구체적이라 커서를 치워야 빨갛게 보였다 */
 .tb-cell.selected .tb-tile, .tb-cell.selected:hover .tb-tile.has-art { border-color: transparent; box-shadow: 0 0 0 2px var(--brand); transition: none; }
 .tb-cell.selected .tb-tile.has-art { border: 0; }
+/* Select Visual Type › Static · Video 전환 (2026-12-17) */
+.tb-kind { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 999px; background: var(--gray-100, #f2f0eb); }
+.tb-kind-btn { padding: 6px 14px; border: 0; border-radius: 999px; background: none; font-size: 13px; color: var(--gray-500, #888); cursor: pointer; }
+.tb-kind-btn:hover { color: var(--gray-700); }
+.tb-kind-btn.active { background: #fff; color: var(--gray-900, #222); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+/* Static 묶음 — 대주제 제목 + 2열 칸이 패널 폭에 맞게, 묶음 사이 구분선 */
+.tb-section > .tb-group-label { font-size: 13px; font-weight: 500; color: var(--gray-700); text-transform: uppercase; }
+.tb-section + .tb-section { padding-top: 20px; border-top: 1px solid var(--gray-200, #e6e2da); }
+.tb-grid-fill { grid-template-columns: 1fr 1fr; gap: 10px; }
+.tb-grid-fill .tb-caption { font-size: 11px; line-height: 14px; }
+/* 썸네일 전 더미 칸 — 빨간 바탕 + 아이콘 + Member Days */
+.tb-tile.tb-dummy { flex-direction: column; gap: 6px; border: 0; background: #a83c40; color: #fff; font-size: 11px; }
+.tb-cell:hover .tb-tile.tb-dummy { box-shadow: 0 0 0 1px var(--gray-400); }
 .tb-caption { min-height: 12px; font-size: 10px; line-height: 12px; text-align: center; color: var(--gray-600); transition: color .15s; }
 .tb-cell.selected .tb-caption { color: var(--brand); font-weight: 500; }
 
