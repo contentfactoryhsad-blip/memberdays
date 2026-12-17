@@ -111,7 +111,7 @@ export function renderCopyPanel(cs, channel, designTop = '') {
 
   return `
   <div class="cc">
-    <p class="cc-sub">Applies to every ${esc(channel.label)} size.</p>
+    <p class="cc-sub">Applies to every ${channel.label ? `${esc(channel.label)} ` : ''}size.</p>
 
     <!-- Copy — 문구 (Reset 은 문구만 되돌린다) -->
     <details class="cc-group" data-cc-group="copy"${GROUP_OPEN.copy ? ' open' : ''}>

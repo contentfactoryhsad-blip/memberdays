@@ -998,7 +998,7 @@ function channelPicker() {
     <div class="tb-channels">
       <p class="tb-channels-label">Channel</p>
       <div class="tb-channel-gate" id="channelGate">
-        <p class="tb-channels-note">When you finish editing the image in the Edit panel on the right, press OK to go on to channel selection. You can come back with Back to image edit.</p>
+        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press OK to go on to channel selection. You can come back with Back to image edit.</p>
         <button type="button" class="btn tb-channel-open" data-act="open-channels">OK</button>
       </div>
       <div class="tb-channels-body" id="channelBody">
@@ -1096,12 +1096,17 @@ function renderEdit() {
     $('#editBody').innerHTML = '';
     return;
   }
+  // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 OK 를 눌러야 매체가 나온다.
+  // 매체를 고른 뒤에는 그 매체 이름으로 "Applies to every ○○ size" 만 바뀌고 목록·카드는 그대로
+  if (hit.asset.library) {
+    const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
+    $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
+    return;
+  }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
   const channel = state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel);
   if (channel) {
-    // 라이브러리 칸이면 고른 에셋 목록을 Copy 패널 위에 계속 둔다 — 채널을 고른 뒤에도 보기·글자·빼기·바꾸기
-    const libAsset = hit.asset.library ? hit.asset : null;
-    $('#editBody').innerHTML = (libAsset ? libraryListHtml(libAsset) : '') + renderCopyPanel(state.copy, channel);
+    $('#editBody').innerHTML = renderCopyPanel(state.copy, channel);
     return;
   }
   const { asset, group } = hit;
