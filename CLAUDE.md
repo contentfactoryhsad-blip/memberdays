@@ -12,8 +12,20 @@
   - 영상 파트 파일: `public/lib/videoMode.js`, `lib/videoRender.ts`, `scripts/video/**`,
     `public/assets/memberdays/video/**`, `VIDEO-TEST-NOTES.md`
   - 함께 자주 바뀌는 파일: `public/builder-app.js`, `public/builder.css`, `public/lib/composite.js`, `server.ts`, `HANDOFF.md`
-- 클라우드 세션의 커밋 작성자는 `Claude` 이고, 브랜치는 `claude/...` 이다.
-- 담당이 바뀌면 이 절을 고친다.
+
+작업하는 곳은 세 군데다.
+
+| 작업 위치 | 종류 | 커밋 작성자 | 브랜치 |
+|---|---|---|---|
+| 정준 로컬 (커서 터미널의 Claude Code) | 로컬 | `박정준` | 주로 `main` 직접 |
+| JungJun's cloud | 클라우드 세션 | `Claude` | `claude/...` |
+| sewon's cloud | 클라우드 세션 | `Claude` | `claude/...` |
+
+- 두 클라우드는 커밋 작성자가 똑같이 `Claude` 라서 커밋만 보고는 구분이 안 된다.
+  그래서 **클라우드 세션은 PR 설명 맨 위에 `작업 위치: <환경 이름>` 을 적는다**
+  (환경 이름은 세션 정보에서 확인한다. 예: `작업 위치: sewon's cloud`).
+- 다른 클라우드의 작업을 파악할 때는 열린 PR 의 `작업 위치` 줄과 바뀐 파일을 본다.
+- 담당이나 작업 위치가 바뀌면 이 절을 고친다.
 
 ## 1. 수정은 memberdays 에만
 
@@ -63,7 +75,7 @@ git diff --name-only $(git merge-base HEAD origin/main) origin/main
 git diff --name-only $(git merge-base HEAD origin/main) HEAD
 # 4) 다른 세션의 작업 브랜치와 열린 PR
 git branch -r --sort=-committerdate | head
-gh api 'repos/contentfactoryhsad-blip/memberdays/pulls?state=open' --jq '.[] | "#\(.number) \(.head.ref) \(.title)"'
+gh api 'repos/contentfactoryhsad-blip/memberdays/pulls?state=open' --jq '.[] | "#\(.number) \(.head.ref) \(.title) | \(.body // "" | split("\n")[0])"'
 ```
 
 판단 기준:
