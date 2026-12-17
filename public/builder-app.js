@@ -2584,8 +2584,10 @@ $('#palette').addEventListener('click', e => {
   const cell = e.target.closest('.tb-cell');
   if (!cell) return;
   // 이미지를 고치던 중에 다른 칸을 누르면 — 지금 고치던 것은 리셋된다고 먼저 묻는다 (같은 칸을 다시 누르면 그냥 지나간다)
-  const editing = findAsset(state.selectedId)?.asset;
-  if (editing?.library && libPicks(editing.id).length && cell.dataset.id !== editing.id && !cell.disabled) {
+  // 같은 묶음(KV Content · Model & Product · Benefit Graphics) 안에서 옮길 때는 묻지 않는다 — 묶음이 바뀔 때만
+  const editingHit = findAsset(state.selectedId), editing = editingHit?.asset;
+  const sameGroup = !!editingHit && editingHit.group.key === findAsset(cell.dataset.id)?.group.key;
+  if (editing?.library && libPicks(editing.id).length && cell.dataset.id !== editing.id && !sameGroup && !cell.disabled) {
     const nextId = cell.dataset.id;
     void confirmSwitch().then(ok => {
       if (!ok) return;
