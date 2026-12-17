@@ -14,7 +14,7 @@ import path from 'node:path';
 
 const MAX_OVERLAYS = 80;
 const MAX_PNG_BYTES = 1_500_000;
-const MAX_SEQ_FRAMES = 1200; // 모든 효과 구간 프레임 합
+const MAX_SEQ_FRAMES = 3000; // 모든 효과 구간 프레임 합
 
 // cell: 그리드 칸 바꾸기 (Promotion) — 먼저 그 칸(x,y,w,h)을 제품 뺀 영상(data.json 의 empty)으로 덮고 png 를 얹는다
 // front: 자리(Countdown) — 바꾼 제품 위로 시계바늘을 다시 얹는다. 제품 뺀 영상의 그 칸에서 어두운 픽셀(바늘)만 남겨 덮는다 (png 없음)

@@ -35,6 +35,10 @@
 5. **글자 두께** 블록마다 `thin` (+ 깎기 / − 덧칠) — `scripts/video/weight/measure-weight.py`, 1080×1920·1920×1080 은 사이즈별로 잼
 6. Pre KV 1920 카메라 휙 이동 구간: 이동 경로 + 모션 블러
 7. 미리보기·다운로드 모두 확인 (다운로드 테스트: `scripts/video/export-test.mjs`)
+8. **Benefits A/B 스티커 편집** — 미리보기에서 스티커 클릭 → 점선 가이드·×(삭제)·모서리(크기)·끌기(위치), 오른쪽 Stickers 목록에서 Restore/Reset
+   - AE 복사본 `builder-sticker-ae27.aep` (`scripts/video/ae/sticker-prep.jsx`) → 스티커별 알파 mov + 스티커 뺀 `empty-<size>.mp4`
+   - `python3 scripts/video/stickers.py [benefits benefits-b]` → `stickers/<size>-<k>.webp` 판 + data.json `stickers`·`empty`
+9. 왼쪽 바 Dynamic Assets 탭 숨김 — 영상은 Select Visual Type › Video 에서만 (`SHOW_VIDEO_RAIL`)
 
 ## 남은 것 / 확인할 것
 

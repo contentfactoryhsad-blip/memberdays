@@ -609,10 +609,12 @@ function renderEdition() {
  * 다시 한 탭으로 합치려면 SPLIT_VIDEO_TAB = false (탭 버튼도 숨는다). 고른 탭은 새로고침해도 그대로
  */
 const SPLIT_VIDEO_TAB = true;
-let leftTab = SPLIT_VIDEO_TAB ? (localStorage.getItem('md-left-tab') === 'video' ? 'video' : 'builder') : null;
+// 2026-12-17 — 영상은 Select Visual Type › Video 에서만 연다. 왼쪽 바 Dynamic Assets 탭은 숨긴다 (다시 보이려면 true)
+const SHOW_VIDEO_RAIL = false;
+let leftTab = SPLIT_VIDEO_TAB ? (SHOW_VIDEO_RAIL && localStorage.getItem('md-left-tab') === 'video' ? 'video' : 'builder') : null;
 function syncRail() {
   document.querySelectorAll('[data-rail]').forEach(b => {
-    b.hidden = !SPLIT_VIDEO_TAB && b.dataset.rail === 'video';
+    b.hidden = (!SPLIT_VIDEO_TAB || !SHOW_VIDEO_RAIL) && b.dataset.rail === 'video';
     b.classList.toggle('active', (leftTab || 'builder') === b.dataset.rail);
   });
   const title = document.querySelector('#leftPanel .tb-side-title');
@@ -620,7 +622,7 @@ function syncRail() {
 }
 document.querySelector('.tb-rail')?.addEventListener('click', e => {
   const b = e.target.closest('[data-rail]');
-  if (!b || !SPLIT_VIDEO_TAB) return;
+  if (!b || !SPLIT_VIDEO_TAB || (!SHOW_VIDEO_RAIL && b.dataset.rail === 'video')) return;
   leftTab = b.dataset.rail;
   localStorage.setItem('md-left-tab', leftTab);
   renderPalette();
@@ -651,7 +653,7 @@ function renderPalette() {
       ${[['static', 'Static'], ['video', 'Video']].map(([k, l]) => `<button type="button" role="tab" class="tb-kind-btn${visualKind === k ? ' active' : ''}" data-kind="${k}" aria-selected="${visualKind === k}">${l}</button>`).join('')}
     </div>` : '';
   if (!groups.length && !SHOW_UPLOAD) {
-    $('#palette').innerHTML = kindBar + '<p class="tb-palette-empty">Visual types will appear here. Videos are in <b>Dynamic Assets</b> on the left bar.</p>';
+    $('#palette').innerHTML = kindBar + '<p class="tb-palette-empty">Visual types will appear here. Videos are under <b>Video</b> above.</p>';
     return;
   }
   $('#palette').innerHTML = kindBar + groups.map(g => `
