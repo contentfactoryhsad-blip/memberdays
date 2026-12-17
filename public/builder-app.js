@@ -310,6 +310,16 @@ const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`
  */
 const LIB_MAX = 10; // 한 칸에 고를 수 있는 에셋 — 최대 10개
 const libPicks = id => state.libraryPick?.[id] || [];
+/** 파이널 — OK 를 누르거나 Final 칸으로 끌어다 놓은 에셋 id (칸별). 파이널인 에셋을 보고 있으면 Copy · Design 이 잠긴다 */
+const libFinal = id => state.libraryFinal?.[id] || [];
+const setLibFinal = (id, ids) => { state.libraryFinal = { ...state.libraryFinal, [id]: ids }; };
+const pruneFinal = id => setLibFinal(id, libFinal(id).filter(x => libPicks(id).some(p => p.id === x)));
+/** 지금 미리보기에 보이는 에셋이 파이널인가 (라이브러리 칸이 아니면 false) */
+function nowIsFinal() {
+  const a = findAsset(state.selectedId)?.asset;
+  const now = a?.library ? libraryNow(a.id) : null;
+  return !!now && libFinal(a.id).includes(now.id);
+}
 const libIndex = id => Math.min(state.libraryIdx?.[id] || 0, Math.max(0, libPicks(id).length - 1));
 const libraryNow = id => libPicks(id)[libIndex(id)] || null;
 const LIB_ARROW = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
@@ -371,6 +381,7 @@ function resetEditing() {
   if (prev?.library) {
     state.libraryPick = { ...state.libraryPick, [prev.id]: [] };
     state.libraryIdx = { ...state.libraryIdx, [prev.id]: 0 };
+    setLibFinal(prev.id, []);
   }
   state.copy = newCopyState();
   state.channel = null;
@@ -385,6 +396,7 @@ function pickLibrary(lib) {
     state.libraryPick = { ...state.libraryPick, [lib.id]: picks };
     // 보던 에셋이 남아 있으면 그 자리를 그대로 — 아니면 첫 번째부터
     state.libraryIdx = { ...state.libraryIdx, [lib.id]: Math.max(0, picks.findIndex(p => p.id === was?.id)) };
+    pruneFinal(lib.id);
     if (state.selectedId !== lib.id) selectAsset(lib.id); else refreshLibrary();
   });
 }
@@ -396,34 +408,52 @@ function refreshLibrary() {
     art.innerHTML = libraryArtHtml(asset);
     const now = libraryNow(asset.id), nm = $('#libName');
     if (nm) nm.textContent = `${asset.label}${now ? ` · ${now.name}` : ''}`;
+    renderSteps(); // 파이널 여부에 따라 매체 아래 OK 가 바뀐다
     renderEdit();
     renderSlots();
     return;
   }
   renderCanvas(); renderEdit(); renderSteps();
 }
-/** Edit panel 의 고른 에셋 목록 — 누르면 그 에셋을 보고, × 로 빼고, Change 로 다시 고른다 (2026-12-17) */
+/** Edit panel 의 고른 에셋 목록 — Selected assets (고치는 중) 아래에 Final (끝낸 것). 끌어서 옮기면 다시 고칠 수 있다 (2026-12-17) */
 function libraryListHtml(asset) {
-  const picks = libPicks(asset.id), cur = libIndex(asset.id);
-  return `
-    <div class="tb-lib-picks">
-      <div class="tb-lib-picks-head">
-        <p class="tb-lib-picks-title">Selected assets · ${picks.length} / ${LIB_MAX}</p>
-        <button type="button" class="tb-lib-change" data-lib-act="change">${picks.length ? 'Change' : 'Pick assets'}</button>
-      </div>
-      ${picks.length ? `<ul class="tb-lib-list">
-        ${picks.map((p, i) => `
-        <li class="tb-lib-row${i === cur ? ' on' : ''}">
+  const picks = libPicks(asset.id), cur = libIndex(asset.id), fin = libFinal(asset.id);
+  const row = (p, i) => `
+        <li class="tb-lib-row${i === cur ? ' on' : ''}${fin.includes(p.id) ? ' final' : ''}" draggable="true" data-id="${esc(p.id)}">
           <button type="button" class="tb-lib-show" data-lib-act="show" data-i="${i}" aria-current="${i === cur}">
-            <span class="tb-lib-no">${i + 1}</span>
+            <span class="tb-lib-no">${fin.includes(p.id) ? '✓' : i + 1}</span>
             <span class="tb-lib-thumb">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" draggable="false" />` : ''}</span>
             <span class="tb-lib-label">${esc(p.name)}</span>
           </button>
           <button type="button" class="tb-lib-remove" data-lib-act="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button>
-        </li>`).join('')}
-      </ul>
-      <button type="button" class="tb-lib-clear" data-lib-act="clear">Remove all</button>` : '<p class="tb-lib-none">No assets selected.</p>'}
+        </li>`;
+  const pending = picks.map((p, i) => ({ p, i })).filter(({ p }) => !fin.includes(p.id));
+  const done = picks.map((p, i) => ({ p, i })).filter(({ p }) => fin.includes(p.id));
+  return `
+    <div class="tb-lib-picks">
+      <div class="tb-lib-picks-head">
+        <p class="tb-lib-picks-title">Selected assets · ${pending.length}</p>
+        <button type="button" class="tb-lib-change" data-lib-act="change">${picks.length ? 'Change' : 'Pick assets'}</button>
+      </div>
+      <div class="tb-lib-zone" data-zone="selected">
+        ${pending.length ? `<ul class="tb-lib-list">${pending.map(({ p, i }) => row(p, i)).join('')}</ul>`
+          : `<p class="tb-lib-none">${picks.length ? 'Drag a Final asset back here to edit it again.' : 'No assets selected.'}</p>`}
+      </div>
+      ${picks.length ? `<p class="tb-lib-picks-title tb-lib-final-title">Final · ${done.length}</p>
+      <div class="tb-lib-zone final" data-zone="final">
+        ${done.length ? `<ul class="tb-lib-list">${done.map(({ p, i }) => row(p, i)).join('')}</ul>`
+          : '<p class="tb-lib-none">Press OK to finalize, or drag an asset here.</p>'}
+      </div>
+      <button type="button" class="tb-lib-clear" data-lib-act="clear">Remove all</button>` : ''}
     </div>`;
+}
+/** 에셋 하나를 Final ↔ Selected 로 옮긴다 — 옮긴 에셋을 바로 보여 준다 (Final 이면 잠긴 채, Selected 로 돌아오면 다시 고칠 수 있다) */
+function libraryMove(id, pickId, toFinal) {
+  const rest = libFinal(id).filter(x => x !== pickId);
+  setLibFinal(id, toFinal ? [...rest, pickId] : rest);
+  const i = libPicks(id).findIndex(p => p.id === pickId);
+  if (i >= 0) state.libraryIdx = { ...state.libraryIdx, [id]: i };
+  refreshLibrary();
 }
 /** 고른 에셋 하나 빼기 — 보던 것보다 앞을 빼면 보던 에셋을 그대로 유지한다 */
 function libraryRemove(id, i) {
@@ -431,6 +461,7 @@ function libraryRemove(id, i) {
   const cur = libIndex(id);
   state.libraryPick = { ...state.libraryPick, [id]: picks };
   state.libraryIdx = { ...state.libraryIdx, [id]: Math.max(0, Math.min(i < cur ? cur - 1 : cur, picks.length - 1)) };
+  pruneFinal(id);
   refreshLibrary();
 }
 
@@ -580,7 +611,6 @@ const state = {
   edition: editionOf(new URLSearchParams(location.search).get('edition')).key, // EDITIONS key — 주소 ?edition=lunar 로 바로 열 수 있다
   selectedId: null,
   channel: null, // 고른 매체 key (CHANNEL_ROWS) — 한 번 더 누르면 해제
-  finalOk: false, // 매체를 고른 뒤 OK 를 눌렀나 — 최종 이미지 확인 (Copy · Design 잠금). Back to image edit·다른 칸을 고르면 풀린다
   step: 0, // 상단 스텝 (0 부터) — 에셋을 고르면 1, 매체를 고르면 2
   copy: newCopyState(), // 매체를 고르면 Edit panel 에 뜨는 Copy 값 (lib/channelCopy.js) — 매체를 바꿔도 이어진다
   open: new Set(),
@@ -663,9 +693,12 @@ function renderSteps() {
   // 매체 목록 아래 OK — 매체를 골라야 눌린다. 누르면 최종 이미지 확인 (Copy · Design 잠금)
   const ok = $('.tb-channel-ok');
   if (ok) {
-    ok.disabled = !state.channel || state.finalOk;
+    const isLib = !!findAsset(state.selectedId)?.asset.library, fin = nowIsFinal();
+    ok.hidden = !isLib;
+    ok.disabled = !state.channel || fin;
     ok.title = !state.channel ? 'Pick a channel first' : '';
-    ok.classList.toggle('done', state.finalOk);
+    ok.classList.toggle('done', fin);
+    ok.textContent = fin ? 'Final ✓' : 'OK';
   }
   $('#stepBack').disabled = active === 0;
   $('#steps').innerHTML = STEPS.map((label, i) => {
@@ -683,7 +716,6 @@ function renderSteps() {
 /** 스텝을 누르면 그 화면으로 — 1 팔레트, 2 Edit panel 의 편집 박스, 3 미리보기 아래 매체 */
 function goStep(i) {
   const panelChanged = (state.step >= 2) !== (i >= 2);
-  if (i < 2) state.finalOk = false;
   state.step = i;
   renderSteps();
   // 2 ↔ 3·4 를 오가면 Edit panel 이 편집 박스 ↔ Copy 패널로 바뀐다
@@ -1145,7 +1177,7 @@ function lockCopyPanel(root) {
   groups.forEach(g => g.querySelector('.cc-group-body')?.setAttribute('inert', ''));
   const note = document.createElement('p');
   note.className = 'cc-locked-note';
-  note.textContent = 'Final check — Copy and Design are locked. Use Back to image edit to change them.';
+  note.textContent = 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.';
   groups[0].before(note);
 }
 
@@ -1161,7 +1193,7 @@ function renderEdit() {
     const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
     // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
-    if (state.finalOk) lockCopyPanel($('#editBody'));
+    if (nowIsFinal()) lockCopyPanel($('#editBody'));
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
@@ -1498,7 +1530,6 @@ function commitSelect(id, bg) {
   const nextGroup = findAsset(id)?.group.key;
   const sameType = prevGroup && prevGroup === nextGroup;
   state.selectedId = id;
-  state.finalOk = false;
   // 에디션은 고른 칸을 따른다 (탭은 없앴다) — 파일 이름·Lunar 오브젝트·글자 기본값이 이걸 본다
   const nextEdition = findAsset(id)?.asset.edition;
   if (nextEdition && nextEdition !== state.edition) { state.edition = nextEdition; renderEdition(); }
@@ -2707,8 +2738,39 @@ editBody.addEventListener('click', e => {
   const i = Number(b.dataset.i), act = b.dataset.libAct;
   if (act === 'change') pickLibrary(asset);
   else if (act === 'remove') libraryRemove(asset.id, i);
-  else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
+  else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; setLibFinal(asset.id, []); state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
   else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; refreshLibrary(); }
+});
+// Final ↔ Selected assets — 끌어서 옮긴다
+let dragPick = null;
+editBody.addEventListener('dragstart', e => {
+  const li = e.target.closest?.('.tb-lib-row[data-id]');
+  if (!li) return;
+  dragPick = li.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragPick);
+  li.classList.add('dragging');
+});
+editBody.addEventListener('dragend', () => {
+  dragPick = null;
+  editBody.querySelectorAll('.dragging, .drop-on').forEach(el => el.classList.remove('dragging', 'drop-on'));
+});
+editBody.addEventListener('dragover', e => {
+  const z = dragPick && e.target.closest?.('.tb-lib-zone');
+  if (!z) return;
+  e.preventDefault();
+  z.classList.add('drop-on');
+});
+editBody.addEventListener('dragleave', e => {
+  const z = e.target.closest?.('.tb-lib-zone');
+  if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop-on');
+});
+editBody.addEventListener('drop', e => {
+  const z = e.target.closest?.('.tb-lib-zone'), asset = findAsset(state.selectedId)?.asset;
+  if (!z || !dragPick || !asset?.library) return;
+  e.preventDefault();
+  const id = dragPick; dragPick = null;
+  libraryMove(asset.id, id, z.dataset.zone === 'final');
 });
 new MutationObserver(() => addSteppers(editBody)).observe(editBody, { childList: true, subtree: true });
 
@@ -2965,13 +3027,23 @@ const canvasEl = $('#canvas');
 canvasEl.addEventListener('click', e => {
   if (e.target.closest('[data-act="open-channels"]')) goStep(2);
   if (e.target.closest('[data-act="confirm-channel"]')) {
-    if (!state.channel || state.finalOk) return;
-    state.finalOk = true;
-    renderSteps();
-    renderEdit();
+    const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
+    if (!state.channel || !now || libFinal(a.id).includes(now.id)) return;
+    // 지금 보던 에셋을 Final 로 — 다음 고칠 에셋이 남아 있으면 그쪽을 보여 준다
+    setLibFinal(a.id, [...libFinal(a.id), now.id]);
+    const picks = libPicks(a.id), cur = libIndex(a.id), fin = libFinal(a.id);
+    const next = [...picks.keys()].map(k => (cur + 1 + k) % picks.length).find(k => !fin.includes(picks[k].id));
+    if (next !== undefined) state.libraryIdx = { ...state.libraryIdx, [a.id]: next };
+    refreshLibrary();
     return;
   }
-  if (e.target.closest('[data-act="back-to-edit"]')) goStep(1); // OK 뒤 — 이미지 편집 단계로 돌아간다 (고른 매체는 그대로 둔다)
+  if (e.target.closest('[data-act="back-to-edit"]')) {
+    // 보던 에셋이 Final 이면 Selected 로 되돌려 다시 고칠 수 있게
+    const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
+    if (now && libFinal(a.id).includes(now.id)) setLibFinal(a.id, libFinal(a.id).filter(x => x !== now.id));
+    goStep(1);
+    if (a?.library) { renderSteps(); renderEdit(); }
+  } // OK 뒤 — 이미지 편집 단계로 돌아간다 (고른 매체는 그대로 둔다)
 });
 
 // 매체 알약 — 하나만 고른다, 한 번 더 누르면 해제
