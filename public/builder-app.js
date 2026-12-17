@@ -308,6 +308,7 @@ const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`
  * 라이브러리 칸에서 고른 에셋들 — state.libraryPick[칸 id] (고른 순서), 지금 보는 것 state.libraryIdx[칸 id].
  * 위 미리보기에서 화살표로 넘겨 보는 에셋 = 아래 채널 사이즈에 쓰는 에셋 (libraryNow). 넘기면 채널 사이즈도 다시 그린다
  */
+const LIB_MAX = 10; // 한 칸에 고를 수 있는 에셋 — 최대 10개
 const libPicks = id => state.libraryPick?.[id] || [];
 const libIndex = id => Math.min(state.libraryIdx?.[id] || 0, Math.max(0, libPicks(id).length - 1));
 const libraryNow = id => libPicks(id)[libIndex(id)] || null;
@@ -363,7 +364,7 @@ function libraryNav(d) {
 /** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
 function pickLibrary(lib) {
   libEditOpen = false;
-  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id) }).then(picks => {
+  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id), max: LIB_MAX, sub: `Check up to ${LIB_MAX} assets, then use them together.` }).then(picks => {
     if (!picks) return;
     if (videoActive()) closeVideo();
     const was = libraryNow(lib.id);
@@ -375,9 +376,17 @@ function pickLibrary(lib) {
 }
 /** 고른 에셋이 바뀐 뒤 — 미리보기·Edit panel·(채널을 골라 뒀으면) 사이즈를 다시 그린다 */
 function refreshLibrary() {
-  renderCanvas(); renderEdit();
-  renderSteps(); // 미리보기를 다시 만들면 OK·채널 목록도 새로 생긴다 — 지금 단계에 맞춰 숨긴다
-  if (!$('#slots')?.hidden) renderSlots();
+  const asset = findAsset(state.selectedId)?.asset, art = $('#libArt');
+  if (asset?.library && art) {
+    // 미리보기 안쪽만 바꾼다 — 채널 목록·고른 채널·사이즈는 그대로 (채널을 고른 뒤에도 에셋을 고칠 수 있다)
+    art.innerHTML = libraryArtHtml(asset);
+    const now = libraryNow(asset.id), nm = $('#libName');
+    if (nm) nm.textContent = `${asset.label}${now ? ` · ${now.name}` : ''}`;
+    renderEdit();
+    renderSlots();
+    return;
+  }
+  renderCanvas(); renderEdit(); renderSteps();
 }
 /** Edit panel 의 고른 에셋 목록 — 누르면 그 에셋을 보고, × 로 빼고, Change 로 다시 고른다 (2026-12-17) */
 function libraryListHtml(asset) {
@@ -385,7 +394,7 @@ function libraryListHtml(asset) {
   return `
     <div class="tb-lib-picks">
       <div class="tb-lib-picks-head">
-        <p class="tb-lib-picks-title">Selected assets${picks.length ? ` · ${picks.length}` : ''}</p>
+        <p class="tb-lib-picks-title">Selected assets · ${picks.length} / ${LIB_MAX}</p>
         <button type="button" class="tb-lib-change" data-lib-act="change">${picks.length ? 'Change' : 'Pick assets'}</button>
       </div>
       ${picks.length ? `<ul class="tb-lib-list">
@@ -1133,7 +1142,9 @@ function renderEdit() {
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
   const channel = state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel);
   if (channel) {
-    $('#editBody').innerHTML = renderCopyPanel(state.copy, channel);
+    // 라이브러리 칸이면 고른 에셋 목록을 Copy 패널 위에 계속 둔다 — 채널을 고른 뒤에도 보기·글자·빼기·바꾸기
+    const libAsset = hit.asset.library ? hit.asset : null;
+    $('#editBody').innerHTML = (libAsset ? libraryListHtml(libAsset) : '') + renderCopyPanel(state.copy, channel);
     return;
   }
   const { asset, group } = hit;

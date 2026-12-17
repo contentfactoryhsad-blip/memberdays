@@ -1047,3 +1047,6 @@ body.al-open { overflow: hidden; }
 .tb-channel-back svg { width: 16px; height: 16px; }
 /* 글자가 있으면 빈 칸 안내(아이콘 · Artwork coming soon)는 숨긴다 */
 #libArt:has(#libText:not([hidden])) > svg, #libArt:has(#libText:not([hidden])) > span:not([class]) { display: none; }
+.al-card:disabled { opacity: .4; cursor: not-allowed; }
+.al-card:disabled:hover { border-color: var(--gray-200, #e5e5e5); }
+.al-all:disabled { opacity: .4; cursor: not-allowed; text-decoration: none; }

@@ -4,6 +4,7 @@
 //   const picks = await openAssetLibrary({ title: '1.name', items: [{ id, name, meta?, thumb? }, …], selected: ['id', …] });
 //   → 고른 item 배열 (고른 순서), 닫으면 null
 //
+// max: 고를 수 있는 개수 위쪽 (기본 제한 없음) — 가득 차면 안 고른 칸은 눌러도 안 된다
 // multi: false — 하나만 고른다 (영상 칸 바꾸기). 두 번 누르면 바로 쓴다. 돌려주는 값은 그래도 배열 [item]
 // 에셋이 아직 없으면 items 를 비워 두면 빈 칸 PLACEHOLDER 개를 보여 준다 (고를 수는 있다 — 흐름 확인용).
 
@@ -11,14 +12,14 @@ const PLACEHOLDER = 10;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /**
- * @param {{ title: string, sub?: string, items?: { id: string, name: string, meta?: string, thumb?: string }[], selected?: string[], multi?: boolean, use?: string }} opts
+ * @param {{ title: string, sub?: string, items?: { id: string, name: string, meta?: string, thumb?: string }[], selected?: string[], multi?: boolean, max?: number, use?: string }} opts
  * @returns {Promise<object[]|null>}
  */
-export function openAssetLibrary({ title, sub = 'Check the assets you want, then use them together.', items = [], selected = [], multi = true, use = 'Use selected' }) {
+export function openAssetLibrary({ title, sub = 'Check the assets you want, then use them together.', items = [], selected = [], multi = true, max = Infinity, use = 'Use selected' }) {
   const list = items.length ? items
     : Array.from({ length: PLACEHOLDER }, (_, i) => ({ id: `empty-${i + 1}`, name: `Asset ${String(i + 1).padStart(2, '0')}`, meta: 'Coming soon', empty: true }));
   return new Promise(resolve => {
-    let picked = selected.map(id => list.find(it => it.id === id)).filter(Boolean), query = ''; // 고른 순서대로
+    let picked = selected.map(id => list.find(it => it.id === id)).filter(Boolean).slice(0, max), query = ''; // 고른 순서대로
     const isOn = it => picked.some(p => p.id === it.id);
     const root = document.createElement('div');
     root.className = 'al-backdrop';
@@ -47,17 +48,20 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
       const vs = shown();
       $('.al-count').textContent = `${title} · ${vs.length}`;
       $('.al-grid').innerHTML = vs.map(it => `
-        <button type="button" class="al-card${isOn(it) ? ' selected' : ''}" data-al="${esc(it.id)}" aria-pressed="${isOn(it)}">
+        <button type="button" class="al-card${isOn(it) ? ' selected' : ''}" data-al="${esc(it.id)}" aria-pressed="${isOn(it)}"${!isOn(it) && picked.length >= max ? ' disabled title="Maximum reached"' : ''}>
           <span class="al-check" aria-hidden="true">${isOn(it) ? (multi ? picked.findIndex(p => p.id === it.id) + 1 : '✓') : ''}</span>
           <span class="al-thumb">${it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy" draggable="false" />` : ''}</span>
           <span class="al-name">${esc(it.name)}</span>
           ${it.meta ? `<span class="al-meta">${esc(it.meta)}</span>` : ''}
         </button>`).join('') || '<p class="al-none">No assets match.</p>';
-      $('.al-status').textContent = `${picked.length} selected · ${list.length} available`;
+      const cap = max < Infinity;
+      $('.al-status').textContent = `${picked.length}${cap ? ` / ${max}` : ''} selected${cap && picked.length >= max ? ' (maximum)' : ''} · ${list.length} available`;
       $('.al-use').disabled = !picked.length;
       $('.al-use').textContent = picked.length > 1 ? `Use ${picked.length} assets` : use;
       const allOn = vs.length && vs.every(isOn);
-      $('.al-all').textContent = allOn ? 'Clear all' : 'Select all';
+      const room = max - picked.length, todo = vs.filter(v => !isOn(v)).length;
+      $('.al-all').textContent = allOn ? 'Clear all' : todo > room ? `Select ${Math.max(room, 0)} more` : 'Select all';
+      $('.al-all').disabled = !allOn && room <= 0;
       $('.al-all').hidden = !vs.length || !multi;
     };
     const close = v => {
@@ -72,13 +76,14 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
       const card = e.target.closest('[data-al]');
       if (card) {
         const it = list.find(x => x.id === card.dataset.al);
+        if (!isOn(it) && multi && picked.length >= max) return; // 가득 — 하나를 빼야 더 고른다
         picked = isOn(it) ? picked.filter(p => p.id !== it.id) : multi ? [...picked, it] : [it]; // 체크 · 다시 누르면 해제
         paint();
         return;
       }
       if (e.target.closest('.al-all')) { // 보이는 것(검색 결과) 모두 체크 / 해제
         const vs = shown();
-        picked = vs.every(isOn) ? picked.filter(p => !vs.some(v => v.id === p.id)) : [...picked, ...vs.filter(v => !isOn(v))];
+        picked = vs.every(isOn) ? picked.filter(p => !vs.some(v => v.id === p.id)) : [...picked, ...vs.filter(v => !isOn(v))].slice(0, max);
         paint();
         return;
       }
