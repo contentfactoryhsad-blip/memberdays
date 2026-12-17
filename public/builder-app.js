@@ -527,13 +527,46 @@ function renderEdition() {
   document.body.dataset.edition = state.edition;
 }
 
+/**
+ * 왼쪽 탭 (2026-12-17) — 영상(Dynamic Assets)을 따로 탭으로 뺐다: 이미지 빌더 탭은 이미지 에셋만, Dynamic Assets 탭은 영상만.
+ * 다시 한 탭으로 합치려면 SPLIT_VIDEO_TAB = false (탭 버튼도 숨는다). 고른 탭은 새로고침해도 그대로
+ */
+const SPLIT_VIDEO_TAB = true;
+let leftTab = SPLIT_VIDEO_TAB ? (localStorage.getItem('md-left-tab') === 'video' ? 'video' : 'builder') : null;
+function syncRail() {
+  document.querySelectorAll('[data-rail]').forEach(b => {
+    b.hidden = !SPLIT_VIDEO_TAB && b.dataset.rail === 'video';
+    b.classList.toggle('active', (leftTab || 'builder') === b.dataset.rail);
+  });
+  const title = document.querySelector('#leftPanel .tb-side-title');
+  if (title) title.textContent = leftTab === 'video' ? 'Dynamic Assets' : 'Select Visual Type';
+}
+document.querySelector('.tb-rail')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-rail]');
+  if (!b || !SPLIT_VIDEO_TAB) return;
+  leftTab = b.dataset.rail;
+  localStorage.setItem('md-left-tab', leftTab);
+  renderPalette();
+});
+
 /** 접은 팔레트 묶음 (Dynamic Assets 머리 오른쪽 화살표) — 새로고침해도 그대로 */
 const collapsedGroups = new Set(JSON.parse(localStorage.getItem('md-collapsed-groups') || '[]'));
 
 function renderPalette() {
-  $('#palette').innerHTML = groupsFor().map(g => `
-    <section class="tb-group${g.videos && collapsedGroups.has(g.key) ? ' collapsed' : ''}">
-      ${g.videos ? `
+  syncRail();
+  // 탭으로 나눴으면 — builder 탭은 이미지 에셋만, video 탭은 영상만
+  const groups = groupsFor().flatMap(g => {
+    if (!leftTab) return [g];
+    if (leftTab === 'video') return g.videos ? [{ ...g, assets: [] }] : [];
+    return g.assets.length ? [{ ...g, videos: null }] : [];
+  });
+  if (!groups.length && !SHOW_UPLOAD) {
+    $('#palette').innerHTML = '<p class="tb-palette-empty">Visual types will appear here. Videos are in <b>Dynamic Assets</b> on the left bar.</p>';
+    return;
+  }
+  $('#palette').innerHTML = groups.map(g => `
+    <section class="tb-group${g.videos && leftTab !== 'video' && collapsedGroups.has(g.key) ? ' collapsed' : ''}">
+      ${leftTab === 'video' ? '' /* 탭 제목이 Dynamic Assets — 묶음 머리는 뺀다 */ : g.videos ? `
       <button type="button" class="tb-group-head" data-act="group-toggle" data-group="${g.key}" aria-expanded="${!collapsedGroups.has(g.key)}">
         <span class="tb-group-label">${esc(g.label)}</span>
         <svg class="tb-group-chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>

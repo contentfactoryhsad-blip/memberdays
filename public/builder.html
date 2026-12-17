@@ -51,10 +51,15 @@
     <!-- ── 내비 레일 — 64px, 호버하면 라벨이 펼쳐진다 ─────────── -->
     <nav class="tb-rail" aria-label="Builders">
       <div class="tb-rail-inner">
-        <a class="tb-rail-row active" href="builder.html">
+        <!-- 탭: 이미지 빌더 · 영상(Dynamic Assets) — builder-app.js SPLIT_VIDEO_TAB -->
+        <button type="button" class="tb-rail-row active" data-rail="builder">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></svg>
           <span>Memberdays 2027 Builder</span>
-        </a>
+        </button>
+        <button type="button" class="tb-rail-row" data-rail="video">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>
+          <span>Dynamic Assets</span>
+        </button>
       </div>
     </nav>
 
