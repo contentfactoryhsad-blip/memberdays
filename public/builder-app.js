@@ -580,6 +580,7 @@ const state = {
   edition: editionOf(new URLSearchParams(location.search).get('edition')).key, // EDITIONS key — 주소 ?edition=lunar 로 바로 열 수 있다
   selectedId: null,
   channel: null, // 고른 매체 key (CHANNEL_ROWS) — 한 번 더 누르면 해제
+  finalOk: false, // 매체를 고른 뒤 OK 를 눌렀나 — 최종 이미지 확인 (Copy · Design 잠금). Back to image edit·다른 칸을 고르면 풀린다
   step: 0, // 상단 스텝 (0 부터) — 에셋을 고르면 1, 매체를 고르면 2
   copy: newCopyState(), // 매체를 고르면 Edit panel 에 뜨는 Copy 값 (lib/channelCopy.js) — 매체를 바꿔도 이어진다
   open: new Set(),
@@ -659,6 +660,13 @@ function renderSteps() {
   // 매체 목록은 3 단계(Select Channel)부터 — 그 전에는 Channel List 버튼만
   const gate = $('#channelGate'), body = $('#channelBody');
   if (gate && body) { gate.hidden = state.step >= 2; body.hidden = state.step < 2; }
+  // 매체 목록 아래 OK — 매체를 골라야 눌린다. 누르면 최종 이미지 확인 (Copy · Design 잠금)
+  const ok = $('.tb-channel-ok');
+  if (ok) {
+    ok.disabled = !state.channel || state.finalOk;
+    ok.title = !state.channel ? 'Pick a channel first' : '';
+    ok.classList.toggle('done', state.finalOk);
+  }
   $('#stepBack').disabled = active === 0;
   $('#steps').innerHTML = STEPS.map((label, i) => {
     // 에셋을 고르기 전에는 1 만 누를 수 있다
@@ -675,6 +683,7 @@ function renderSteps() {
 /** 스텝을 누르면 그 화면으로 — 1 팔레트, 2 Edit panel 의 편집 박스, 3 미리보기 아래 매체 */
 function goStep(i) {
   const panelChanged = (state.step >= 2) !== (i >= 2);
+  if (i < 2) state.finalOk = false;
   state.step = i;
   renderSteps();
   // 2 ↔ 3·4 를 오가면 Edit panel 이 편집 박스 ↔ Copy 패널로 바뀐다
@@ -1036,8 +1045,8 @@ function channelPicker() {
     <div class="tb-channels">
       <p class="tb-channels-label">Channel</p>
       <div class="tb-channel-gate" id="channelGate">
-        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press OK to go on to channel selection. You can come back with Back to image edit.</p>
-        <button type="button" class="btn tb-channel-open" data-act="open-channels">OK</button>
+        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press Select Channel to go on. You can come back with Back to image edit.</p>
+        <button type="button" class="btn tb-channel-open" data-act="open-channels">Select Channel</button>
       </div>
       <div class="tb-channels-body" id="channelBody">
       <button type="button" class="tb-channel-back" data-act="back-to-edit">${LIB_ARROW(-1)}<span>Back to image edit</span></button>
@@ -1047,6 +1056,7 @@ function channelPicker() {
             ${row.map(c => `<button type="button" class="tb-channel${state.channel === c.key ? ' on' : ''}" data-channel="${c.key}">${esc(c.label)}</button>`).join('')}
           </div>`).join('')}
       </div>
+      <button type="button" class="btn tb-channel-ok" data-act="confirm-channel" disabled>OK</button>
       <p class="tb-channels-note">For LG.com, files are downloaded to match the image upload guide — every size is exported without copy, CTA, and indicators (icons and disclaimer included).</p>
       </div>
     </div>
@@ -1145,13 +1155,13 @@ function renderEdit() {
     $('#editBody').innerHTML = '';
     return;
   }
-  // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 OK 를 눌러야 매체가 나온다.
+  // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 Select Channel 을 눌러야 매체가 나온다.
   // 매체를 고른 뒤에는 그 매체 이름으로 "Applies to every ○○ size" 만 바뀌고 목록·카드는 그대로
   if (hit.asset.library) {
     const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
-    // OK 를 누른 뒤(3 단계)는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
-    if (state.step >= 2) lockCopyPanel($('#editBody'));
+    // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
+    if (state.finalOk) lockCopyPanel($('#editBody'));
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
@@ -1488,6 +1498,7 @@ function commitSelect(id, bg) {
   const nextGroup = findAsset(id)?.group.key;
   const sameType = prevGroup && prevGroup === nextGroup;
   state.selectedId = id;
+  state.finalOk = false;
   // 에디션은 고른 칸을 따른다 (탭은 없앴다) — 파일 이름·Lunar 오브젝트·글자 기본값이 이걸 본다
   const nextEdition = findAsset(id)?.asset.edition;
   if (nextEdition && nextEdition !== state.edition) { state.edition = nextEdition; renderEdition(); }
@@ -2953,6 +2964,13 @@ const canvasEl = $('#canvas');
 // Channel List 버튼 — 이미지 편집을 마치고 누르면 3 단계(Select Channel)로 넘어가 매체 목록이 열린다
 canvasEl.addEventListener('click', e => {
   if (e.target.closest('[data-act="open-channels"]')) goStep(2);
+  if (e.target.closest('[data-act="confirm-channel"]')) {
+    if (!state.channel || state.finalOk) return;
+    state.finalOk = true;
+    renderSteps();
+    renderEdit();
+    return;
+  }
   if (e.target.closest('[data-act="back-to-edit"]')) goStep(1); // OK 뒤 — 이미지 편집 단계로 돌아간다 (고른 매체는 그대로 둔다)
 });
 
