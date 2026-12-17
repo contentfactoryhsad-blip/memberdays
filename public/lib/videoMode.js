@@ -18,6 +18,7 @@
 import { importFromUrl, importFromFile, editProduct } from './productImportFlow.js';
 import { loadImage } from './productApi.js';
 import { DEFAULT_FX, cloneFx, createBackground, drawProduct } from './composite.js';
+import { openAssetLibrary } from './assetLibrary.js';
 
 const DIR = 'assets/memberdays/video';
 const FONT = '"LGEI Headline"';
@@ -78,7 +79,7 @@ const viewT = video => {
   const s = sizeData();
   return Math.max(0, (s.dur || video.duration || 0) - 1 / (s.fps || 30));
 };
-const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {} });
+const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {} });
 
 /**
  * 그리드 슬롯 (Promotion 9칸) — data.json sizes[size].slots (scripts/video/promo-slots.py 가 AE 에서 뽑음)
@@ -111,9 +112,116 @@ const SEG_PAD = 2;
 function segWin(sl, k) {
   const g = sl.segs[k], pad = SEG_PAD / sizeData().fps;
   let a = g.tIn, z = g.tOut;
-  if (k > 0 && !slotProd(segKey(sl.n, k - 1))) a = Math.max(0, a - pad);
-  if (k < sl.segs.length - 1 && !slotProd(segKey(sl.n, k + 1))) z += pad;
+  const kept = j => !slotProd(segKey(sl.n, j)) && !clipRunOf(sl, j); // 그대로인 이웃 (영상으로 바꾼 구간은 바꾼 것)
+  if (k > 0 && kept(k - 1)) a = Math.max(0, a - pad);
+  if (k < sl.segs.length - 1 && kept(k + 1)) z += pad;
   return [a, z];
+}
+
+/**
+ * 영상 칸 바꾸기 (Promotion) — 사람이 나오는 영상 구간(fixed)을 add 폴더의 다른 영상으로 (scripts/video/clips.py → clips/clips.json).
+ *   clips.json slots: { 칸 n: 카테고리 } — 그 칸은 그 카테고리 목록에서만 고른다 (2 게이밍 모니터 · 3 엑스붐 · 4 스탠바이미 · 5 냉장고 · 8 시네빔)
+ *   edits.clip[n] = { id, start, scale, off: [dx, dy] } — 모든 사이즈 공통. start = 새 영상에서 보여 줄 구간의 시작(초),
+ *   길이는 칸의 영상 구간 그대로 (이어진 fixed 구간을 합친 것). 새 영상이 그보다 짧으면 처음부터 되풀이.
+ *   scale = 칸을 꽉 채운 크기 대비 %, off = 칸 폭·높이 대비 옮김 (칸이 비지 않게 늘 막는다)
+ * 칸에 영상을 깔면 칸 사이 흰 줄이 덮이므로 data.json grid 값으로 줄을 다시 긋는다 (서버 내보내기도 같다)
+ */
+const clipCatOf = n => { const c = cur.clips?.slots?.[String(n)]; return c ? cur.clips.cats[c] : null; };
+function clipItem(id) {
+  for (const c of Object.values(cur.clips?.cats || {})) { const it = c.items.find(i => i.id === id); if (it) return it; }
+  return null;
+}
+/** 칸의 영상 구간 — 이어진 fixed 구간을 합친 덩어리 중 가장 긴 것 { a, z, k0, k1 } (영상 칸이 아니면 null) */
+function clipRun(sl) {
+  if (!clipCatOf(sl.n)) return null;
+  let best = null, run = null;
+  sl.segs.forEach((g, k) => {
+    if (g.kind !== 'fixed') { run = null; return; }
+    if (run && Math.abs(run.z - g.tIn) < 0.02) { run.z = g.tOut; run.k1 = k; } else run = { a: g.tIn, z: g.tOut, k0: k, k1: k };
+    if (!best || run.z - run.a > best.z - best.a) best = run;
+  });
+  return best;
+}
+/** 구간 k 가 바꾼 영상 구간 안이면 그 덩어리 */
+function clipRunOf(sl, k) {
+  if (!cur.edits.clip?.[sl.n]) return null;
+  const r = clipRun(sl);
+  return r && k >= r.k0 && k <= r.k1 ? r : null;
+}
+const clipOn = n => { const e = cur.edits.clip?.[n]; return e && clipItem(e.id) ? e : null; };
+const anyClip = () => slotsOf().some(sl => clipOn(sl.n) && clipRun(sl));
+/** 새 영상에서 고를 수 있는 시작 범위 [0, max] */
+const clipMaxStart = (sl, it) => Math.max(0, it.dur - (clipRun(sl).z - clipRun(sl).a));
+/** 원본 영상 시각 t → 새 영상 시각 */
+function clipSrcT(sl, e, it, t) {
+  const r = clipRun(sl), L = r.z - r.a, u = Math.max(0, t - r.a);
+  if (it.dur >= L) return Math.min(it.dur - 0.001, Math.min(e.start || 0, clipMaxStart(sl, it)) + u);
+  return u % it.dur; // 짧으면 되풀이
+}
+/** 칸에 그릴 자리 [x, y, w, h] — 칸을 꽉 채우고(cover) scale 만큼 키워, off 만큼 옮긴다 (칸이 비지 않게 막는다) */
+function clipRect(sl, e, it) {
+  const [x, y, w, h] = sl.rect;
+  const k = Math.max(w / it.w, h / it.h) * (e.scale || 100) / 100;
+  const dw = it.w * k, dh = it.h * k;
+  const [ox, oy] = e.off || [0, 0];
+  const cx = Math.max(x + w - dw, Math.min(x, x + (w - dw) / 2 + ox * w));
+  const cy = Math.max(y + h - dh, Math.min(y, y + (h - dh) / 2 + oy * h));
+  return [cx, cy, dw, dh];
+}
+/** 옮김을 칸이 비지 않는 범위로 */
+function clampClipOff(sl, e, it) {
+  const [x, y, w, h] = sl.rect, [cx, cy, dw, dh] = clipRect(sl, e, it);
+  e.off = [(cx - (x + (w - dw) / 2)) / w, (cy - (y + (h - dh) / 2)) / h].map(v => Math.round(v * 10000) / 10000);
+}
+/** 칸 사이 흰 줄 다시 긋기 — 칸 안에 걸친 것만 */
+function paintGrid(ctx, [x, y, w, h], ox = 0, oy = 0) {
+  const g = sizeData().grid;
+  if (!g) return;
+  for (const [px, a] of g.x) if (px >= x && px < x + w) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(px - ox, y - oy, 1, h); }
+  for (const [py, a] of g.y) if (py >= y && py < y + h) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - ox, py - oy, w, 1); }
+}
+/** 미리보기용 숨은 <video> — 칸마다 하나 (영상이 바뀌면 새로) */
+function clipVideo(n, it) {
+  cur.clipVids ||= new Map();
+  const src = `${DIR}/${cur.type.key}/${it.src}`;
+  let v = cur.clipVids.get(n);
+  if (v?.dataset.src === src) return v;
+  if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+  v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.dataset.src = src; v.src = src;
+  cur.clipVids.set(n, v);
+  return v;
+}
+/** 바꾼 영상 칸을 그린다 — 원본 시각 t 에 맞춰 숨은 영상을 따라 돌린다 */
+function paintClips(ctx, video, t) {
+  for (const sl of slotsOf()) {
+    const e = clipOn(sl.n), r = e && clipRun(sl);
+    if (!r) continue;
+    const it = clipItem(e.id), v = clipVideo(sl.n, it);
+    const pad = 1 / sizeData().fps; // AE 구간 끝과 실제 컷이 한 프레임 어긋나도 원래 영상이 비치지 않게
+    const a = Math.max(0, r.a - (r.a > 0 ? pad : 0)), z = r.z + pad;
+    if (t < a || t >= z) {
+      if (!v.paused) v.pause();
+      // 곧 시작하면 첫 프레임을 미리 찾아 둔다
+      const st = clipSrcT(sl, e, it, r.a);
+      if (t < a && a - t < 1.5 && Math.abs(v.currentTime - st) > 0.05 && !v.seeking) v.currentTime = st;
+      continue;
+    }
+    const want = clipSrcT(sl, e, it, t), d = want - v.currentTime;
+    if (video.paused) { if (!v.paused) v.pause(); if (Math.abs(d) > 0.02 && !v.seeking) v.currentTime = want; }
+    else {
+      if (v.paused) void v.play().catch(() => {});
+      if (Math.abs(d) > 0.3 && !v.seeking) v.currentTime = want;
+      else v.playbackRate = Math.max(0.85, Math.min(1.15, 1 + d * 2));
+    }
+    if (v.readyState < 2) continue;
+    const [x, y, w, h] = sl.rect, [cx, cy, dw, dh] = clipRect(sl, e, it);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.drawImage(v, cx, cy, dw, dh);
+    paintGrid(ctx, sl.rect);
+    ctx.restore();
+  }
 }
 /**
  * 자리(spot) — Countdown 처럼 제품이 한 자리에 계속 있는 영상 (scripts/video/spot-measure.py 가 바탕−제품 뺀 영상 차이로 잼)
@@ -876,6 +984,7 @@ function frame() {
   const ev = $('#vdEmpty');
   // 바꾼 칸이 있으면 늘 따라 돌린다 — 구간이 시작될 때 처음 찾으면 첫 프레임이 늦어 원래 제품이 비친다
   const follow = ev && anySlotChanged();
+  const clips = anyClip();
   // 붙잡아 둔 프레임이 지금 시각과 멀면(찾는 중·막 옮긴 뒤) 쓰지 않는다 — 이전 장면이 칸에 남는다. 그땐 paintSlot 이 깨끗한 빈 칸으로 덮는다
   let empty = follow ? followVideo(ev, video, t, 'emptyCache') : null;
   if (empty && Math.abs(empty.t - t) > (video.paused ? 0.02 : 0.1)) empty = null;
@@ -900,6 +1009,7 @@ function frame() {
       empty = cur.emptySnap; slotT = cur.snapT; slotList = liveSlotSegs(slotT);
     } else ctx.drawImage(video, 0, 0, cv.width, cv.height);
   }
+  if (clips) paintClips(ctx, video, slotT);
   for (const it of slotList) paintSlot(ctx, it, empty, slotT);
   const selSlot = cur.slotSel && !cur.guideOff && slotsOf().find(sl => sl.n === cur.slotSel);
   if (selSlot && video.paused && t < (selSlot.segs.at(-1)?.tOut ?? 0)) {
@@ -1412,6 +1522,14 @@ function bindCanvas() {
     });
     if (!hit) { // 글자가 아니면 — 그리드 칸을 누른 것 (엔딩 화면 전까지)
       const sl = slotsOf().find(q => { const [sx, sy, sw, sh] = q.rect; return x >= sx && x < sx + sw && y >= sy && y < sy + sh; });
+      const ce = sl && clipOn(sl.n), run = ce && clipRun(sl);
+      if (run && t >= run.a && t < run.z) { // 바꾼 영상 칸 — 고르고 바로 끌어 옮긴다
+        video.pause();
+        if (cur.slotSel !== sl.n || cur.guideOff) selectSlot(sl.n);
+        cv.setPointerCapture(e.pointerId);
+        cur.clipDrag = { n: sl.n, sl, start: [x, y], off: [...(ce.off || [0, 0])] };
+        return;
+      }
       // 이미 고른 칸의 빈 곳이나 칸 밖(바탕)을 누르면 가이드를 끈다
       if (sl && t < (sl.segs.at(-1)?.tOut ?? 0) && (cur.slotSel !== sl.n || cur.guideOff)) { video.pause(); selectSlot(sl.n); } else clearGuides();
       return;
@@ -1423,6 +1541,13 @@ function bindCanvas() {
   });
   cv.addEventListener('pointermove', e => {
     if (cur.slotDrag) { dragSlot(...toVideo(e)); return; }
+    if (cur.clipDrag) {
+      const d = cur.clipDrag, c = cur.edits.clip[d.n], [x, y] = toVideo(e), [, , w, h] = d.sl.rect;
+      if (!c) return;
+      c.off = [d.off[0] + (x - d.start[0]) / w, d.off[1] + (y - d.start[1]) / h];
+      clampClipOff(d.sl, c, clipItem(c.id));
+      return;
+    }
     if (!cur.drag) { // 손잡이 위에서 커서 모양
       const h = cur && slotHit(...toVideo(e));
       cv.style.cursor = h ? CURSOR[h.mode] : '';
@@ -1454,6 +1579,7 @@ function bindCanvas() {
   };
   const end = () => {
     if (cur.slotDrag) { cur.slotDrag = null; renderEditArea(); commit(); return; }
+    if (cur.clipDrag) { cur.clipDrag = null; renderEditArea(); commit(); return; }
     if (cur.drag) commit(); cur.drag = null;
   };
   cv.addEventListener('pointerup', end);
@@ -1553,6 +1679,9 @@ function segRowHtml(sl, g, k) {
   const name = P ? (P.product.meta?.name || 'New product') : g.name;
   const thumb = P ? P.product.src : `${DIR}/${cur.type.key}/seg-${sl.n}-${k}.jpg`;
   const time = `${fmt(g.tIn)} – ${fmt(g.tOut)}`;
+  const run = g.kind === 'fixed' && clipRun(sl);
+  if (run && k > run.k0 && k <= run.k1) return ''; // 이어진 영상 구간은 첫 줄 하나로
+  if (run && k === run.k0) return clipRowHtml(sl, run);
   if (g.kind === 'fixed') {
     return `
       <div class="item vd-seg fixed" data-vd-seg="${key}">
@@ -1592,14 +1721,81 @@ function segRowHtml(sl, g, k) {
     </div>`;
 }
 
+/** 영상 구간 한 줄 — 목록에서 새 영상 고르기 + 보여 줄 구간(필름스트립 위 상자를 좌우로) + 크기 */
+function clipRowHtml(sl, run) {
+  const e = clipOn(sl.n), it = e && clipItem(e.id), cat = clipCatOf(sl.n);
+  const L = run.z - run.a, time = `${fmt(run.a)} – ${fmt(run.z)}`;
+  const thumb = it ? `${DIR}/${cur.type.key}/${it.thumb}` : `${DIR}/${cur.type.key}/seg-${sl.n}-${run.k0}.jpg`;
+  const key = segKey(sl.n, run.k0);
+  let trim = '';
+  if (it) {
+    const st = Math.min(e.start || 0, clipMaxStart(sl, it)), short = it.dur < L;
+    const sc = e.scale || 100;
+    trim = `
+      <div class="vd-clip-trim${short ? ' short' : ''}" data-vd-clip-trim="${sl.n}" title="Drag the box to pick the part to show">
+        <div class="vd-clip-strip" style="background-image:url('${DIR}/${cur.type.key}/${it.strip}')"></div>
+        <div class="vd-clip-win" style="left:${short ? 0 : st / it.dur * 100}%;width:${short ? 100 : L / it.dur * 100}%"></div>
+      </div>
+      <p class="muted vd-clip-range" data-vd-clip-range="${sl.n}">${short ? `Whole clip (${fmt(it.dur)}) — shorter than the slot, so it repeats` : `Shows ${fmt(st)} – ${fmt(st + L)} of ${fmt(it.dur)}`}</p>
+      <label class="fx-slider vd-size"><span>Size</span><input type="range" min="100" max="300" step="1" value="${sc}" data-vd-clip-scale="${sl.n}" /><output data-vd-clip-scale-val="${sl.n}">${sc}%</output></label>
+      <p class="hint vd-seg-hint">Drag the video on the preview to reposition it.${e.off && (e.off[0] || e.off[1]) ? ` <button type="button" class="link" data-vd-clip-place="${sl.n}">Reset position</button>` : ''}</p>`;
+  }
+  return `
+    <div class="item vd-seg vd-clip${it ? ' changed' : ''}" data-vd-seg="${key}">
+      <div class="thumb">
+        <button type="button" class="vd-thumb-btn" data-vd-clip-jump="${sl.n}" title="Show this part"><img src="${thumb}" alt="" /></button>
+        ${it ? `<div class="thumb-actions"><button type="button" class="remove" data-vd-clip-reset="${sl.n}" title="Back to the original">×</button></div>` : ''}
+      </div>
+      <div class="product-inputs">
+        <p class="vd-seg-name">${esc(it ? it.name : 'Video')}${it ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
+        <p class="muted">${time} · ${fmt(L)}${it ? '' : ` · pick a ${esc(cat.label)} video`}</p>
+        <div class="row"><button type="button" class="btn vd-clip-pick" data-vd-clip-pick="${sl.n}">${it ? 'Change video' : 'Choose video'}</button></div>
+        ${trim}
+      </div>
+    </div>`;
+}
+
+/** 영상 목록 창 — 그 칸 카테고리에서 하나 */
+async function pickClip(n) {
+  const sl = slotsOf().find(q => q.n === n), cat = clipCatOf(n), run = sl && clipRun(sl);
+  if (!run) return;
+  const L = run.z - run.a;
+  const picks = await openAssetLibrary({
+    title: cat.label, multi: false, use: 'Use this video',
+    sub: `Pick a video for slot ${n} — it plays for ${fmt(L)}. Next, choose which part to show.`,
+    selected: cur.edits.clip?.[n] ? [cur.edits.clip[n].id] : [],
+    items: cat.items.map(it => ({ id: it.id, name: it.name, meta: `${fmt(it.dur)}${it.dur < L ? ' · repeats' : ''}`, thumb: `${DIR}/${cur.type.key}/${it.thumb}` })),
+  });
+  if (!picks?.length || !cur) return;
+  const it = clipItem(picks[0].id), old = cur.edits.clip?.[n];
+  if (old?.id === it.id) return;
+  cur.edits.clip ||= {};
+  // 처음엔 가운데 부분 — 영상 앞머리는 대개 준비 동작이라
+  cur.edits.clip[n] = { id: it.id, start: Math.round(clipMaxStart(sl, it) / 2 * 100) / 100, scale: 100, off: [0, 0] };
+  renderEditArea(); commit();
+  jumpClip(n);
+}
+function jumpClip(n, at = 0.5) {
+  const sl = slotsOf().find(q => q.n === n), run = sl && clipRun(sl), video = $('#vdVideo');
+  if (!run || !video) return;
+  video.pause();
+  video.currentTime = snap(run.a + (run.z - run.a) * at);
+  selectSlot(n);
+}
+
 /** 그리드 슬롯 — 칸마다 구간 목록. 제품 구간은 URL Import(크롤링)·Upload 로 바꾼다 */
 function slotsHtml() {
   const sls = slotsOf();
   if (!sls.length) return '';
   const items = sls.map(sl => {
     const open = cur.slotSel === sl.n;
-    const title = sl.segs.map((g, k) => (slotProd(segKey(sl.n, k)) ? (slotProd(segKey(sl.n, k)).product.meta?.name || 'New product') : g.name)).join(' → ');
-    const changed = sl.segs.some((g, k) => slotProd(segKey(sl.n, k)));
+    const run = clipRun(sl), ce = clipOn(sl.n);
+    const title = sl.segs.map((g, k) => {
+      if (run && k > run.k0 && k <= run.k1) return null;
+      if (run && k === run.k0 && ce) return clipItem(ce.id).name;
+      return slotProd(segKey(sl.n, k)) ? (slotProd(segKey(sl.n, k)).product.meta?.name || 'New product') : g.name;
+    }).filter(Boolean).join(' → ');
+    const changed = sl.segs.some((g, k) => slotProd(segKey(sl.n, k))) || !!ce;
     return `
       <section class="vd-scene vd-slot${open ? ' open' : ''}${changed ? ' changed' : ''}" data-slot="${sl.n}">
         <header class="vd-scene-head" data-vd-slot-toggle="${sl.n}" role="button" tabindex="0" aria-expanded="${open}">
@@ -1613,7 +1809,7 @@ function slotsHtml() {
   return `
     ${isSpots() ? `<p class="vd-section-label">Product spots</p>
     <div class="vd-note"><p>Click a product on the preview to pick its spot. Paste an LG.com product URL and <b>Import</b>, or <b>Upload</b> an image — it takes the original's place and timing${slotsOf().some(sl => sl.segs[0]?.white != null) ? ' (a white silhouette until its turn, like the original)' : ''}. Then set the size and <b>Shadow</b>.</p></div>` : `<p class="vd-section-label">Grid slots</p>
-    <div class="vd-note"><p>Click a cell on the preview to pick a slot. Product shots can be swapped — paste an LG.com product URL and <b>Import</b>, or <b>Upload</b> an image. Then set the size and <b>Shadow</b>. Video shots stay as they are.</p></div>`}
+    <div class="vd-note"><p>Click a cell on the preview to pick a slot. Product shots can be swapped — paste an LG.com product URL and <b>Import</b>, or <b>Upload</b> an image. Then set the size and <b>Shadow</b>. ${cur.clips ? 'Some video shots can be swapped too — <b>Choose video</b>, then drag the box on its filmstrip to pick the part to show.' : 'Video shots stay as they are.'}</p></div>`}
     <div class="vd-scenes vd-slots">${items}</div>
     <p class="vd-section-label">Text</p>`;
 }
@@ -1774,6 +1970,15 @@ function bindEdit() {
       }
       return;
     }
+    if (t.dataset.vdClipScale) {
+      const n = t.dataset.vdClipScale, c = cur.edits.clip[n], sl = slotsOf().find(q => q.n === Number(n));
+      if (!c || !sl) return;
+      c.scale = Number(t.value);
+      clampClipOff(sl, c, clipItem(c.id));
+      const v = body.querySelector(`[data-vd-clip-scale-val="${n}"]`);
+      if (v) v.textContent = `${t.value}%`;
+      return;
+    }
     if (t.dataset.vdSegScale) {
       cur.edits.slotScale[t.dataset.vdSegScale] = Number(t.value);
       const v = body.querySelector(`[data-vd-seg-scale-val="${t.dataset.vdSegScale}"]`);
@@ -1805,6 +2010,14 @@ function bindEdit() {
     if (stog) { selectSlot(Number(stog.dataset.vdSlotToggle), true); return; }
     const sj = e.target.closest('[data-vd-seg-jump]');
     if (sj) { jumpSeg(sj.dataset.vdSegJump); return; }
+    const cp = e.target.closest('[data-vd-clip-pick]');
+    if (cp) { void pickClip(Number(cp.dataset.vdClipPick)); return; }
+    const cj = e.target.closest('[data-vd-clip-jump]');
+    if (cj) { jumpClip(Number(cj.dataset.vdClipJump)); return; }
+    const cr = e.target.closest('[data-vd-clip-reset]');
+    if (cr) { delete cur.edits.clip[cr.dataset.vdClipReset]; renderEditArea(); commit(); return; }
+    const cpl = e.target.closest('[data-vd-clip-place]');
+    if (cpl) { const c = cur.edits.clip[cpl.dataset.vdClipPlace]; if (c) c.off = [0, 0]; renderEditArea(); commit(); return; }
     const sr = e.target.closest('[data-vd-seg-reset]');
     if (sr) {
       const key = sr.dataset.vdSegReset;
@@ -1856,7 +2069,7 @@ function bindEdit() {
       return;
     }
     if (e.target.closest('[data-vd-reset-all]')) { // 문구만 — 바꾼 칸 제품은 그대로
-      cur.edits = { ...blankEdits(), slot: cur.edits.slot, slotScale: cur.edits.slotScale, slotFx: cur.edits.slotFx, slotOff: cur.edits.slotOff };
+      cur.edits = { ...blankEdits(), slot: cur.edits.slot, slotScale: cur.edits.slotScale, slotFx: cur.edits.slotFx, slotOff: cur.edits.slotOff, clip: cur.edits.clip };
       renderEditArea();
       commit();
       return;
@@ -1892,6 +2105,39 @@ function bindEdit() {
     cur.slotUrl[key] = url;
     runSlotImport(key, () => importFromUrl(url));
   };
+  // 영상 구간 고르기 — 필름스트립 위 상자를 좌우로. 끄는 동안 미리보기는 그 칸 구간 처음으로 (고른 시작 프레임이 보인다)
+  const onTrimDown = e => {
+    const box = e.target.closest?.('[data-vd-clip-trim]');
+    if (!box || !cur || box.classList.contains('short')) return;
+    const n = Number(box.dataset.vdClipTrim), c = cur.edits.clip?.[n], sl = slotsOf().find(q => q.n === n);
+    const it = c && clipItem(c.id);
+    if (!it) return;
+    e.preventDefault();
+    const win = box.querySelector('.vd-clip-win'), r = box.getBoundingClientRect();
+    const max = clipMaxStart(sl, it), L = clipRun(sl).z - clipRun(sl).a;
+    const at = ev => (ev.clientX - r.left) / r.width * it.dur;
+    // 상자 안을 잡으면 잡은 자리 그대로, 밖을 누르면 그 자리가 가운데로
+    const inWin = e.target === win;
+    const grab = inWin ? at(e) - (c.start || 0) : L / 2;
+    const video = $('#vdVideo');
+    video?.pause();
+    const run = clipRun(sl);
+    if (video && (video.currentTime < run.a || video.currentTime >= run.z)) video.currentTime = run.a;
+    const move = ev => {
+      c.start = Math.round(Math.max(0, Math.min(max, at(ev) - grab)) * 100) / 100;
+      win.style.left = `${c.start / it.dur * 100}%`;
+      const lab = body.querySelector(`[data-vd-clip-range="${n}"]`);
+      if (lab) lab.textContent = `Shows ${fmt(c.start)} – ${fmt(c.start + L)} of ${fmt(it.dur)}`;
+      if (video) video.currentTime = run.a; // 구간 첫 프레임 = 고른 시작
+    };
+    move(e);
+    box.setPointerCapture(e.pointerId);
+    box.addEventListener('pointermove', move);
+    const up = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); commit(); };
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+  };
+  body.addEventListener('pointerdown', onTrimDown);
   body.addEventListener('submit', onSubmit);
   body.addEventListener('keydown', onKey);
   body.addEventListener('change', onChange);
@@ -1900,6 +2146,7 @@ function bindEdit() {
   body.addEventListener('focusin', onFocus);
   body.addEventListener('click', onClick);
   return () => {
+    body.removeEventListener('pointerdown', onTrimDown);
     body.removeEventListener('submit', onSubmit);
     body.removeEventListener('keydown', onKey);
     body.removeEventListener('change', onChange);
@@ -1982,6 +2229,8 @@ export async function openVideo(id) {
   const type = VIDEO_TYPES.find(v => v.id === id);
   if (!type?.ready) return;
   const data = await loadData(type);
+  const clips = data.sizes && Object.values(data.sizes).some(s => s.slots?.length)
+    ? await fetch(`${DIR}/${type.key}/clips/clips.json`).then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
   closeVideo();
   cur = {
     type, data, size: SIZE_ORDER.find(k => data.sizes[k]),
@@ -1993,6 +2242,7 @@ export async function openVideo(id) {
     zoom: 100, // 미리보기 확대 % (100 = 기본 크기)
     muted: false, // 소리 기본 켜짐 (Sound on)
     hist: [], hi: -1, // 되돌리기 기록 (snapshot JSON)
+    clips, clipVids: new Map(), // 영상 칸 바꾸기 목록 (clips/clips.json) · 칸마다 숨은 미리보기 영상
   };
   await Promise.all([300, 400, 600, 700].map(w => document.fonts.load(`${w} 40px ${FONT}`))).catch(() => {});
   document.body.classList.add('vd-on');
@@ -2014,6 +2264,7 @@ export function closeVideo() {
   document.querySelector('.vd-inplace')?.remove();
   $('#vdVideo')?.pause();
   $('#vdAudio')?.pause();
+  for (const v of cur.clipVids?.values() || []) { v.pause(); v.removeAttribute('src'); v.load(); }
   document.body.classList.remove('vd-on');
   cur = null;
 }
@@ -2047,6 +2298,16 @@ export async function downloadVideo() {
     const overlays = [];
     const fps = s.fps;
     const merge = ws => ws.sort((p, q) => p[0] - q[0]).reduce((o, w) => { const l = o[o.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else o.push([...w]); return o; }, []);
+    // 바꾼 영상 칸 — 서버가 새 영상을 잘라(start) 칸에 깔고 흰 줄을 다시 긋는다
+    for (const sl of slotsOf()) {
+      const e = clipOn(sl.n), r = e && clipRun(sl);
+      if (!r) continue;
+      const it = clipItem(e.id), [x, y, w, h] = sl.rect, [cx, cy, dw, dh] = clipRect(sl, e, it);
+      const pad = 1 / fps;
+      overlays.push({ id: `clip-${sl.n}`, clip: it.src, x, y, w, h, tIn: Math.max(0, r.a - (r.a > 0 ? pad : 0)), tOut: r.z + pad,
+        start: it.dur >= r.z - r.a ? Math.min(e.start || 0, clipMaxStart(sl, it)) : 0, loop: it.dur < r.z - r.a,
+        dw: Math.round(dw), dh: Math.round(dh), cx: Math.round(x - cx), cy: Math.round(y - cy) });
+    }
     // 바꾼 칸 — 칸 크기 투명 PNG (새 제품 + 그림자). 서버가 그 칸을 제품 뺀 영상으로 덮고 이 PNG 를 얹는다 (cell)
     for (const sl of slotsOf()) for (const [k, g] of sl.segs.entries()) {
       const key = segKey(sl.n, k), P = slotProd(key);

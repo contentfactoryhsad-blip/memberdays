@@ -963,3 +963,13 @@ body.al-open { overflow: hidden; }
 .tb-lib-nav.next { right: 16px; }
 .tb-lib-count { position: absolute; top: 14px; right: 16px; z-index: 2; padding: 4px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font-size: 13px; font-weight: 600; }
 .tb-lib-name { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; font-weight: 600; color: var(--gray-700, #404040); }
+
+/* 영상 칸 바꾸기 — 새 영상 필름스트립 위 상자를 좌우로 끌어 보여 줄 구간 고르기 (videoMode.js clipRowHtml) */
+.vd-clip-pick { flex: 1; }
+.vd-clip-trim { position: relative; height: 40px; margin-top: 4px; border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: none; user-select: none; }
+.vd-clip-trim.short { cursor: default; }
+.vd-clip-strip { position: absolute; inset: 0; background-size: 100% 100%; filter: brightness(.55); }
+.vd-clip-win { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 3px solid #FFC400; border-radius: 6px; cursor: grab;
+  background: rgb(255 255 255 / .02); box-shadow: 0 0 0 999px rgb(0 0 0 / .25); backdrop-filter: brightness(1.8); }
+.vd-clip-trim:active .vd-clip-win { cursor: grabbing; }
+.vd-clip-range { margin: 2px 0 0; }

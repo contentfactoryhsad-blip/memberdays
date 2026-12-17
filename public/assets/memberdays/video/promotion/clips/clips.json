@@ -1,0 +1,326 @@
+{
+ "cats": {
+  "cinebeam": {
+   "label": "CineBeam",
+   "items": [
+    {
+     "id": "cinebeam/cinebeam-01",
+     "name": "CineBeam 01",
+     "src": "clips/cinebeam/cinebeam-01.mp4",
+     "thumb": "clips/cinebeam/cinebeam-01.jpg",
+     "strip": "clips/cinebeam/cinebeam-01-strip.jpg",
+     "dur": 4.933,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "cinebeam/cinebeam-02",
+     "name": "CineBeam 02",
+     "src": "clips/cinebeam/cinebeam-02.mp4",
+     "thumb": "clips/cinebeam/cinebeam-02.jpg",
+     "strip": "clips/cinebeam/cinebeam-02-strip.jpg",
+     "dur": 10.166,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "cinebeam/cinebeam-03",
+     "name": "CineBeam 03",
+     "src": "clips/cinebeam/cinebeam-03.mp4",
+     "thumb": "clips/cinebeam/cinebeam-03.jpg",
+     "strip": "clips/cinebeam/cinebeam-03-strip.jpg",
+     "dur": 24.033,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "cinebeam/cinebeam-04",
+     "name": "CineBeam 04",
+     "src": "clips/cinebeam/cinebeam-04.mp4",
+     "thumb": "clips/cinebeam/cinebeam-04.jpg",
+     "strip": "clips/cinebeam/cinebeam-04-strip.jpg",
+     "dur": 6.667,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "cinebeam/cinebeam-05",
+     "name": "CineBeam 05",
+     "src": "clips/cinebeam/cinebeam-05.mp4",
+     "thumb": "clips/cinebeam/cinebeam-05.jpg",
+     "strip": "clips/cinebeam/cinebeam-05-strip.jpg",
+     "dur": 23.5,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "cinebeam/cinebeam-06",
+     "name": "CineBeam 06",
+     "src": "clips/cinebeam/cinebeam-06.mp4",
+     "thumb": "clips/cinebeam/cinebeam-06.jpg",
+     "strip": "clips/cinebeam/cinebeam-06-strip.jpg",
+     "dur": 30.566,
+     "w": 960,
+     "h": 960
+    },
+    {
+     "id": "cinebeam/cinebeam-all",
+     "name": "CineBeam · all",
+     "src": "clips/cinebeam/cinebeam-all.mp4",
+     "thumb": "clips/cinebeam/cinebeam-all.jpg",
+     "strip": "clips/cinebeam/cinebeam-all-strip.jpg",
+     "dur": 20.033,
+     "w": 1280,
+     "h": 720
+    }
+   ]
+  },
+  "gamingmonitor": {
+   "label": "Gaming monitor",
+   "items": [
+    {
+     "id": "gamingmonitor/gamingmonitor-01",
+     "name": "Gaming monitor 01",
+     "src": "clips/gamingmonitor/gamingmonitor-01.mp4",
+     "thumb": "clips/gamingmonitor/gamingmonitor-01.jpg",
+     "strip": "clips/gamingmonitor/gamingmonitor-01-strip.jpg",
+     "dur": 18.533,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "gamingmonitor/gamingmonitor-02",
+     "name": "Gaming monitor 02",
+     "src": "clips/gamingmonitor/gamingmonitor-02.mp4",
+     "thumb": "clips/gamingmonitor/gamingmonitor-02.jpg",
+     "strip": "clips/gamingmonitor/gamingmonitor-02-strip.jpg",
+     "dur": 21.533,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "gamingmonitor/gamingmonitor-03",
+     "name": "Gaming monitor 03",
+     "src": "clips/gamingmonitor/gamingmonitor-03.mp4",
+     "thumb": "clips/gamingmonitor/gamingmonitor-03.jpg",
+     "strip": "clips/gamingmonitor/gamingmonitor-03-strip.jpg",
+     "dur": 20.133,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "gamingmonitor/gamingmonitor-all",
+     "name": "Gaming monitor · all",
+     "src": "clips/gamingmonitor/gamingmonitor-all.mp4",
+     "thumb": "clips/gamingmonitor/gamingmonitor-all.jpg",
+     "strip": "clips/gamingmonitor/gamingmonitor-all-strip.jpg",
+     "dur": 21.433,
+     "w": 1280,
+     "h": 720
+    }
+   ]
+  },
+  "ref": {
+   "label": "Refrigerator",
+   "items": [
+    {
+     "id": "ref/ref-01",
+     "name": "Refrigerator 01",
+     "src": "clips/ref/ref-01.mp4",
+     "thumb": "clips/ref/ref-01.jpg",
+     "strip": "clips/ref/ref-01-strip.jpg",
+     "dur": 4.5,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "ref/ref-02",
+     "name": "Refrigerator 02",
+     "src": "clips/ref/ref-02.mp4",
+     "thumb": "clips/ref/ref-02.jpg",
+     "strip": "clips/ref/ref-02-strip.jpg",
+     "dur": 5.967,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "ref/ref-03",
+     "name": "Refrigerator 03",
+     "src": "clips/ref/ref-03.mp4",
+     "thumb": "clips/ref/ref-03.jpg",
+     "strip": "clips/ref/ref-03-strip.jpg",
+     "dur": 17.133,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "ref/ref-all",
+     "name": "Refrigerator · all",
+     "src": "clips/ref/ref-all.mp4",
+     "thumb": "clips/ref/ref-all.jpg",
+     "strip": "clips/ref/ref-all-strip.jpg",
+     "dur": 19.567,
+     "w": 1280,
+     "h": 720
+    }
+   ]
+  },
+  "sbm": {
+   "label": "StanbyME",
+   "items": [
+    {
+     "id": "sbm/sbm-01",
+     "name": "StanbyME 01",
+     "src": "clips/sbm/sbm-01.mp4",
+     "thumb": "clips/sbm/sbm-01.jpg",
+     "strip": "clips/sbm/sbm-01-strip.jpg",
+     "dur": 3.967,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "sbm/sbm-02",
+     "name": "StanbyME 02",
+     "src": "clips/sbm/sbm-02.mp4",
+     "thumb": "clips/sbm/sbm-02.jpg",
+     "strip": "clips/sbm/sbm-02-strip.jpg",
+     "dur": 10.233,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "sbm/sbm-03",
+     "name": "StanbyME 03",
+     "src": "clips/sbm/sbm-03.mp4",
+     "thumb": "clips/sbm/sbm-03.jpg",
+     "strip": "clips/sbm/sbm-03-strip.jpg",
+     "dur": 1.866,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "sbm/sbm-04",
+     "name": "StanbyME 04",
+     "src": "clips/sbm/sbm-04.mp4",
+     "thumb": "clips/sbm/sbm-04.jpg",
+     "strip": "clips/sbm/sbm-04-strip.jpg",
+     "dur": 7.433,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "sbm/sbm-all",
+     "name": "StanbyME · all",
+     "src": "clips/sbm/sbm-all.mp4",
+     "thumb": "clips/sbm/sbm-all.jpg",
+     "strip": "clips/sbm/sbm-all-strip.jpg",
+     "dur": 13.567,
+     "w": 1280,
+     "h": 720
+    }
+   ]
+  },
+  "xboom": {
+   "label": "xboom",
+   "items": [
+    {
+     "id": "xboom/xboom-01",
+     "name": "xboom 01",
+     "src": "clips/xboom/xboom-01.mp4",
+     "thumb": "clips/xboom/xboom-01.jpg",
+     "strip": "clips/xboom/xboom-01-strip.jpg",
+     "dur": 29.433,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-02",
+     "name": "xboom 02",
+     "src": "clips/xboom/xboom-02.mp4",
+     "thumb": "clips/xboom/xboom-02.jpg",
+     "strip": "clips/xboom/xboom-02-strip.jpg",
+     "dur": 15.333,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-03",
+     "name": "xboom 03",
+     "src": "clips/xboom/xboom-03.mp4",
+     "thumb": "clips/xboom/xboom-03.jpg",
+     "strip": "clips/xboom/xboom-03-strip.jpg",
+     "dur": 33.9,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-04",
+     "name": "xboom 04",
+     "src": "clips/xboom/xboom-04.mp4",
+     "thumb": "clips/xboom/xboom-04.jpg",
+     "strip": "clips/xboom/xboom-04-strip.jpg",
+     "dur": 11.7,
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "id": "xboom/xboom-05",
+     "name": "xboom 05",
+     "src": "clips/xboom/xboom-05.mp4",
+     "thumb": "clips/xboom/xboom-05.jpg",
+     "strip": "clips/xboom/xboom-05-strip.jpg",
+     "dur": 20.967,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-06",
+     "name": "xboom 06",
+     "src": "clips/xboom/xboom-06.mp4",
+     "thumb": "clips/xboom/xboom-06.jpg",
+     "strip": "clips/xboom/xboom-06-strip.jpg",
+     "dur": 8.467,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-07",
+     "name": "xboom 07",
+     "src": "clips/xboom/xboom-07.mp4",
+     "thumb": "clips/xboom/xboom-07.jpg",
+     "strip": "clips/xboom/xboom-07-strip.jpg",
+     "dur": 20.3,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-08",
+     "name": "xboom 08",
+     "src": "clips/xboom/xboom-08.mp4",
+     "thumb": "clips/xboom/xboom-08.jpg",
+     "strip": "clips/xboom/xboom-08-strip.jpg",
+     "dur": 8.967,
+     "w": 1280,
+     "h": 720
+    },
+    {
+     "id": "xboom/xboom-all",
+     "name": "xboom · all",
+     "src": "clips/xboom/xboom-all.mp4",
+     "thumb": "clips/xboom/xboom-all.jpg",
+     "strip": "clips/xboom/xboom-all-strip.jpg",
+     "dur": 40.9,
+     "w": 1280,
+     "h": 720
+    }
+   ]
+  }
+ },
+ "slots": {
+  "2": "gamingmonitor",
+  "3": "xboom",
+  "4": "sbm",
+  "5": "ref",
+  "8": "cinebeam"
+ }
+}

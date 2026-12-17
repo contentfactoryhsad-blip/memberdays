@@ -4,16 +4,17 @@
 //   const picks = await openAssetLibrary({ title: '1.name', items: [{ id, name, meta?, thumb? }, …], selected: ['id', …] });
 //   → 고른 item 배열 (고른 순서), 닫으면 null
 //
+// multi: false — 하나만 고른다 (영상 칸 바꾸기). 두 번 누르면 바로 쓴다. 돌려주는 값은 그래도 배열 [item]
 // 에셋이 아직 없으면 items 를 비워 두면 빈 칸 PLACEHOLDER 개를 보여 준다 (고를 수는 있다 — 흐름 확인용).
 
 const PLACEHOLDER = 10;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /**
- * @param {{ title: string, sub?: string, items?: { id: string, name: string, meta?: string, thumb?: string }[], selected?: string[] }} opts
+ * @param {{ title: string, sub?: string, items?: { id: string, name: string, meta?: string, thumb?: string }[], selected?: string[], multi?: boolean, use?: string }} opts
  * @returns {Promise<object[]|null>}
  */
-export function openAssetLibrary({ title, sub = 'Check the assets you want, then use them together.', items = [], selected = [] }) {
+export function openAssetLibrary({ title, sub = 'Check the assets you want, then use them together.', items = [], selected = [], multi = true, use = 'Use selected' }) {
   const list = items.length ? items
     : Array.from({ length: PLACEHOLDER }, (_, i) => ({ id: `empty-${i + 1}`, name: `Asset ${String(i + 1).padStart(2, '0')}`, meta: 'Coming soon', empty: true }));
   return new Promise(resolve => {
@@ -47,17 +48,17 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
       $('.al-count').textContent = `${title} · ${vs.length}`;
       $('.al-grid').innerHTML = vs.map(it => `
         <button type="button" class="al-card${isOn(it) ? ' selected' : ''}" data-al="${esc(it.id)}" aria-pressed="${isOn(it)}">
-          <span class="al-check" aria-hidden="true">${isOn(it) ? picked.findIndex(p => p.id === it.id) + 1 : ''}</span>
+          <span class="al-check" aria-hidden="true">${isOn(it) ? (multi ? picked.findIndex(p => p.id === it.id) + 1 : '✓') : ''}</span>
           <span class="al-thumb">${it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy" draggable="false" />` : ''}</span>
           <span class="al-name">${esc(it.name)}</span>
           ${it.meta ? `<span class="al-meta">${esc(it.meta)}</span>` : ''}
         </button>`).join('') || '<p class="al-none">No assets match.</p>';
       $('.al-status').textContent = `${picked.length} selected · ${list.length} available`;
       $('.al-use').disabled = !picked.length;
-      $('.al-use').textContent = picked.length > 1 ? `Use ${picked.length} assets` : 'Use selected';
+      $('.al-use').textContent = picked.length > 1 ? `Use ${picked.length} assets` : use;
       const allOn = vs.length && vs.every(isOn);
       $('.al-all').textContent = allOn ? 'Clear all' : 'Select all';
-      $('.al-all').hidden = !vs.length;
+      $('.al-all').hidden = !vs.length || !multi;
     };
     const close = v => {
       document.removeEventListener('keydown', onKey, true);
@@ -71,7 +72,7 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
       const card = e.target.closest('[data-al]');
       if (card) {
         const it = list.find(x => x.id === card.dataset.al);
-        picked = isOn(it) ? picked.filter(p => p.id !== it.id) : [...picked, it]; // 체크 · 다시 누르면 해제
+        picked = isOn(it) ? picked.filter(p => p.id !== it.id) : multi ? [...picked, it] : [it]; // 체크 · 다시 누르면 해제
         paint();
         return;
       }
@@ -82,6 +83,10 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
         return;
       }
       if (e.target.closest('.al-use') && picked.length) close(picked);
+    });
+    if (!multi) root.addEventListener('dblclick', e => { // 하나 고르기 — 두 번 누르면 바로
+      const card = e.target.closest('[data-al]');
+      if (card) close([list.find(x => x.id === card.dataset.al)]);
     });
     $('.al-search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); paint(); });
     document.addEventListener('keydown', onKey, true);

@@ -18,7 +18,10 @@ const MAX_SEQ_FRAMES = 1200; // 모든 효과 구간 프레임 합
 
 // cell: 그리드 칸 바꾸기 (Promotion) — 먼저 그 칸(x,y,w,h)을 제품 뺀 영상(data.json 의 empty)으로 덮고 png 를 얹는다
 // front: 자리(Countdown) — 바꾼 제품 위로 시계바늘을 다시 얹는다. 제품 뺀 영상의 그 칸에서 어두운 픽셀(바늘)만 남겨 덮는다 (png 없음)
-type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number; cell?: boolean; front?: boolean; w?: number; h?: number };
+// clip: 영상 칸 바꾸기 (Promotion) — <type>/clips/… 영상을 start 초부터 (짧으면 loop 되풀이) dw×dh 로 키워 칸(x,y,w,h)에 맞게 cx,cy 에서 잘라 깐다.
+//       칸 사이 흰 줄은 data.json grid 값으로 다시 긋는다 (videoMode.js paintGrid 와 같다)
+type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number; cell?: boolean; front?: boolean; w?: number; h?: number;
+  clip?: string; start?: number; loop?: boolean; dw?: number; dh?: number; cx?: number; cy?: number };
 export type RenderRequest = { type: string; size: string; fade?: number; overlays: Overlay[]; cuts?: { in: number; out: number }[] };
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -94,6 +97,26 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
       const o = overlays[i];
       const x = Math.round(num(o.x, -s.w, s.w * 2)), y = Math.round(num(o.y, -s.h, s.h * 2));
       const oIn = num(o.tIn, 0, s.dur + 1), oOut = num(o.tOut, oIn, s.dur + 1);
+      if (o.clip) {
+        if (!/^clips\/[a-z0-9-]+\/[a-z0-9-]+\.mp4$/.test(o.clip)) throw new HttpError(400, 'Bad clip');
+        const w = Math.round(num(o.w, 2, s.w)), h = Math.round(num(o.h, 2, s.h));
+        if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) throw new HttpError(400, 'Cell outside the video');
+        const big = Math.max(w, h) * 8, dw = Math.round(num(o.dw, w, big)), dh = Math.round(num(o.dh, h, big));
+        const cx = Math.round(num(o.cx, 0, dw - w)), cy = Math.round(num(o.cy, 0, dh - h));
+        const start = num(o.start ?? 0, 0, 600), len = oOut - oIn;
+        const inp = nIn++;
+        args.push(...(o.loop ? ['-stream_loop', '-1'] : []), '-ss', String(start), '-t', String(len + 0.5), '-i', path.join(dir, o.clip));
+        // 짝수 크기로 키운 뒤 칸만큼 자른다
+        const ew = dw + (dw % 2), eh = dh + (dh % 2);
+        chains.push(`[${inp}:v]fps=${s.fps},scale=${ew}:${eh}:in_color_matrix=bt709:out_color_matrix=bt709,crop=${w}:${h}:${Math.min(cx, ew - w)}:${Math.min(cy, eh - h)},setpts=PTS-STARTPTS+${oIn}/TB[k${i}]`);
+        const lines = [
+          ...(s.grid?.x || []).filter(([px]: number[]) => px >= x && px < x + w).map(([px, a]: number[]) => `drawbox=x=${px}:y=${y}:w=1:h=${h}:color=white@${a}:t=fill`),
+          ...(s.grid?.y || []).filter(([py]: number[]) => py >= y && py < y + h).map(([py, a]: number[]) => `drawbox=x=${x}:y=${py}:w=${w}:h=1:color=white@${a}:t=fill`),
+        ].map(d => `${d}:enable='between(t,${oIn},${oOut - 0.001})'`);
+        chains.push(`[${last}][k${i}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut - 0.001})':eof_action=pass${lines.length ? ',' + lines.join(',') : ''}[vk${i}c]`);
+        last = `vk${i}c`;
+        continue;
+      }
       if (o.front) {
         const w = Math.round(num(o.w, 2, s.w)), h = Math.round(num(o.h, 2, s.h));
         if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) throw new HttpError(400, 'Cell outside the video');
