@@ -909,3 +909,9 @@ textarea.vd-text { resize: none; line-height: 1.35; min-height: 34px; overflow: 
 
 /* 숫자 굴리기 블록 안내 (videoMode.js blockHtml) */
 .vd-hint { margin: 0 0 6px; font-size: 11px; color: var(--gray-500); }
+
+/* 미리보기에서 바로 고치는 문구 — 입력만 받는 보이지 않는 칸 (글자·커서는 캔버스가 그린다, videoMode.js editInPlace) */
+.vd-inplace {
+  position: fixed; z-index: 50; width: 2px; height: 1em; padding: 0; margin: 0; border: 0; resize: none; overflow: hidden;
+  opacity: 0; pointer-events: none; font-size: 16px; /* 16px 미만이면 iOS 가 확대한다 */
+}

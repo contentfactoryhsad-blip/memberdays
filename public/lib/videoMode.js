@@ -142,14 +142,14 @@ function whiteOf(img) {
   return c;
 }
 const anySlotChanged = () => slotsOf().some(sl => sl.segs.some((g, k) => slotProd(segKey(sl.n, k))));
-/** 새 제품을 놓을 자리 [x, y, w, h] — 원래 제품 상자 안에 비율대로, 바닥 가운데 */
+/** 새 제품을 놓을 자리 [x, y, w, h] — 원래 제품 상자 안에 비율대로, 정가운데 (크기를 바꿔도 가운데 기준으로 커지고 작아진다) */
 function productRect(sl, g, img, key) {
   const [x, y, w, h] = sl.rect;
   const [bx, by, bw, bh] = g.box || [x + w * 0.15, y + h * 0.25, w * 0.7, h * 0.5];
   const k = Math.min(bw / img.width, bh / img.height) * (cur.edits.slotScale?.[key] ?? 100) / 100;
   const dw = img.width * k, dh = img.height * k;
   const [ox, oy] = cur.edits.slotOff?.[key] || [0, 0];
-  return [bx + bw / 2 - dw / 2 + ox * w, by + bh - dh + oy * h, dw, dh];
+  return [bx + bw / 2 - dw / 2 + ox * w, by + bh / 2 - dh / 2 + oy * h, dw, dh];
 }
 const SCALE_MIN = 20, SCALE_MAX = 300;
 
@@ -188,6 +188,7 @@ const SURFACE_HINT = {
 };
 const defaultSlotFx = g => {
   const fx = cloneFx(DEFAULT_FX);
+  if (isSpots()) { fx.contact.on = false; fx.floor.on = false; return fx; } // Countdown — 원본 제품에 그림자가 없다: 기본은 그림자 없이 (패널에서 켤 수 있다)
   if (/air conditioner/i.test(g.name)) fx.surface = 'wall';
   return fx;
 };
@@ -195,8 +196,9 @@ const fxDefaults = new Map();
 function fxOf(key, g) {
   const own = cur.edits.slotFx?.[key];
   if (own) return own;
-  if (!fxDefaults.has(g.name)) fxDefaults.set(g.name, defaultSlotFx(g));
-  return fxDefaults.get(g.name);
+  const id = `${cur.type.key}|${g.name}`; // 영상마다 기본이 다르다 (Promotion 은 그림자, Countdown 은 없음)
+  if (!fxDefaults.has(id)) fxDefaults.set(id, defaultSlotFx(g));
+  return fxDefaults.get(id);
 }
 function fxEdit(key, g) {
   cur.edits.slotFx ||= {};
@@ -252,6 +254,108 @@ function slotItem(sl, g, key, P) {
   return { image: P.img, rect, area: rect, fx: fxOf(key, g) };
 }
 
+/**
+ * 덮개 조각 — 칸 크기로 잘라, 색을 바탕 영상에 맞추고 (자리면) 가장자리를 부드럽게.
+ * 맥 크롬은 화면에 보이는 바탕 <video> 와 숨긴 덮개 <video> 를 다른 길(하드웨어/소프트웨어)로 풀어 같은 파일인데도
+ * 색이 몇 단계 다르게 나온다 — 칸이 네모나게 비쳤다. 칸 테두리 띠에서 두 영상 평균색 차이를 재어(0.4초마다) 덮개에 더한다.
+ * 내보내기는 서버 ffmpeg 라 이 차이가 없다.
+ */
+const patchC = document.createElement('canvas');
+const sampA = document.createElement('canvas'), sampB = document.createElement('canvas');
+sampA.width = sampA.height = sampB.width = sampB.height = 32;
+function colorFix(key, [x, y, w, h], src, sx, sy, live) {
+  cur.cfix ||= new Map();
+  const cf = cur.cfix.get(`${cur.size}|${key}`);
+  const video = $('#vdVideo');
+  if (!live || !video || video.readyState < 2 || (cf && performance.now() - cf.at < 400)) return cf?.d || null;
+  const a = sampA.getContext('2d', { willReadFrequently: true }), b = sampB.getContext('2d', { willReadFrequently: true });
+  a.drawImage(video, x, y, w, h, 0, 0, 32, 32);
+  b.drawImage(src, sx, sy, w, h, 0, 0, 32, 32);
+  const A = a.getImageData(0, 0, 32, 32).data, B = b.getImageData(0, 0, 32, 32).data;
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+    if (i > 1 && i < 30 && j > 1 && j < 30) continue; // 테두리 띠만
+    const k = (j * 32 + i) * 4;
+    const d0 = A[k] - B[k], d1 = A[k + 1] - B[k + 1], d2 = A[k + 2] - B[k + 2];
+    if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > 40) continue; // 원래 제품·움직이는 것
+    sum[0] += d0; sum[1] += d1; sum[2] += d2; n++;
+  }
+  if (n < 20) return cf?.d || null;
+  const d = sum.map(v => v / n);
+  const nd = cf?.d ? cf.d.map((v, i) => v * 0.5 + d[i] * 0.5) : d;
+  cur.cfix.set(`${cur.size}|${key}`, { d: nd, at: performance.now() });
+  return nd;
+}
+/** 자리 가장자리를 부드럽게 섞을 폭 — 원래 제품 상자까지 남는 여백 안에서만 (원래 제품이 비치면 안 된다) */
+function featherOf(sl) {
+  if (!isSpots()) return 0;
+  const [x, y, w, h] = sl.rect, s = sizeData();
+  const [bx, by, bw, bh] = sl.segs[0].box || sl.rect;
+  const m = Math.min(...[[bx - x, x > 0], [x + w - bx - bw, x + w < s.w], [by - y, y > 0], [y + h - by - bh, y + h < s.h]].filter(([, open]) => open).map(([v]) => v), 999);
+  const f = Math.min(28, Math.round(m * 0.6));
+  return f >= 4 ? f : 0;
+}
+const featherMasks = new Map();
+function featherMask(w, h, f) {
+  const id = `${w}x${h}x${f}`;
+  if (featherMasks.has(id)) return featherMasks.get(id);
+  const s = sizeData(), c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d'), im = x.createImageData(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const e = Math.min(i + 0.5, w - i - 0.5, j + 0.5, h - j - 0.5) / f;
+    const a = e >= 1 ? 1 : e * e * (3 - 2 * e);
+    im.data[(j * w + i) * 4 + 3] = Math.round(a * 255);
+  }
+  x.putImageData(im, 0, 0);
+  featherMasks.set(id, c);
+  return c;
+}
+function coverPatch(sl, key, src, sx, sy, live) {
+  const [, , w, h] = sl.rect;
+  if (patchC.width !== w || patchC.height !== h) { patchC.width = w; patchC.height = h; }
+  const p = patchC.getContext('2d', { willReadFrequently: true });
+  p.globalCompositeOperation = 'copy';
+  p.drawImage(src, sx, sy, w, h, 0, 0, w, h);
+  p.globalCompositeOperation = 'source-over';
+  const d = colorFix(key, sl.rect, src, sx, sy, live);
+  if (d && Math.max(...d.map(Math.abs)) >= 1) {
+    const im = p.getImageData(0, 0, w, h), o = im.data;
+    for (let i = 0; i < o.length; i += 4) { o[i] += d[0]; o[i + 1] += d[1]; o[i + 2] += d[2]; } // Uint8Clamped — 넘치면 잘린다
+    p.putImageData(im, 0, 0);
+  }
+  const f = featherOf(sl);
+  if (f) { p.globalCompositeOperation = 'destination-in'; p.drawImage(featherMask(w, h, f), 0, 0); p.globalCompositeOperation = 'source-over'; }
+  return patchC;
+}
+
+/**
+ * 시계바늘을 제품 위로 — 원본에선 바늘이 제품 위를 지나간다. 제품 뺀 영상의 칸에서 어두운 픽셀(바늘, 밝기 ≤22)만 남겨
+ * 새 제품 위에 다시 얹는다 (22~42 는 부드럽게). 서버(videoRender.ts front)도 같은 문턱. 자리(Countdown)만
+ */
+const frontC = document.createElement('canvas');
+function frontPatch(sl, key, src, sx, sy) {
+  const [, , w, h] = sl.rect;
+  if (frontC.width !== w || frontC.height !== h) { frontC.width = w; frontC.height = h; }
+  const p = frontC.getContext('2d', { willReadFrequently: true });
+  p.globalCompositeOperation = 'copy';
+  p.drawImage(src, sx, sy, w, h, 0, 0, w, h);
+  p.globalCompositeOperation = 'source-over';
+  const im = p.getImageData(0, 0, w, h), o = im.data;
+  const d = cur.cfix?.get(`${cur.size}|${key}`)?.d || [0, 0, 0];
+  let any = false;
+  for (let i = 0; i < o.length; i += 4) {
+    const y = 0.2126 * o[i] + 0.7152 * o[i + 1] + 0.0722 * o[i + 2];
+    const a = y <= 22 ? 255 : y >= 42 ? 0 : Math.round((42 - y) / 20 * 255);
+    o[i + 3] = a;
+    if (a) { any = true; o[i] += d[0]; o[i + 1] += d[1]; o[i + 2] += d[2]; }
+  }
+  if (!any) return null;
+  p.putImageData(im, 0, 0);
+  return frontC;
+}
+
 /** 칸에 새 제품 + 그림자 (empty: 제품 뺀 영상 프레임 — 칸을 먼저 덮는다) */
 function paintSlot(ctx, { sl, g, key, P }, empty, t, ox = 0, oy = 0) {
   const [x, y, w, h] = sl.rect;
@@ -260,16 +364,22 @@ function paintSlot(ctx, { sl, g, key, P }, empty, t, ox = 0, oy = 0) {
   const phase = phaseAt(g, t);
   ctx.save();
   ctx.beginPath(); ctx.rect(x - ox, y - oy, w, h); ctx.clip();
-  if (empty) ctx.drawImage(empty, x, y, w, h, x - ox, y - oy, w, h);
-  else if (bg && phase !== 'hidden') ctx.drawImage(bg.img, x - ox, y - oy); // 제품 뺀 영상 프레임이 아직 없으면 미리 잘라 둔 빈 칸으로 덮는다
+  if (empty) ctx.drawImage(coverPatch(sl, key, empty, x, y, true), x - ox, y - oy);
+  else if (bg && phase !== 'hidden') ctx.drawImage(coverPatch(sl, key, bg.img, 0, 0, false), x - ox, y - oy); // 제품 뺀 영상 프레임이 아직 없으면 미리 잘라 둔 빈 칸으로 덮는다
   ctx.translate(x - ox, y - oy);
   if (phase === 'hidden') { ctx.restore(); return; } // 카드가 덮은 동안 — 덮개 영상(카드)만
+  const front = () => { // 시계바늘을 다시 위로 (같은 시각의 덮개 프레임이 있을 때만)
+    const f = empty && isSpots() ? frontPatch(sl, key, empty, x, y) : null;
+    if (f) ctx.drawImage(f, 0, 0);
+  };
   if (phase === 'white') { // 차례 전 — 하얀 실루엣 (그림자 없음)
     ctx.drawImage(whiteOf(P.img), item.rect.x, item.rect.y, item.rect.w, item.rect.h);
+    front();
     ctx.restore(); return;
   }
   if (bg) drawProduct(ctx, bg, item);
   else ctx.drawImage(P.img, item.rect.x, item.rect.y, item.rect.w, item.rect.h); // 바탕 준비 전 한두 프레임
+  front();
   ctx.restore();
 }
 
@@ -600,6 +710,70 @@ function counterLayout(ctx, b) {
   return { px, lines: [], counter: { cols, y, asc, desc }, box: [x0, y - asc, b.ax + dx - x0, asc + desc] };
 }
 
+/**
+ * 미리보기에서 고치는 문구의 커서·선택 — 원문 위치(i, ** 표시 포함) ↔ 화면 위치.
+ * 한 줄 원문에서 **굵게** 표시를 빼고 센 글자 수로 줄의 조각(parts) 너비를 재어 x 를 구한다.
+ */
+function rawMap(line) {
+  // 원문 줄의 각 위치 → 화면 글자 수 (표시 ** 안쪽만 화면에 있다)
+  const marks = new Set();
+  for (const m of line.matchAll(/\*\*[^*]+\*\*/g)) { marks.add(m.index); marks.add(m.index + 1); marks.add(m.index + m[0].length - 2); marks.add(m.index + m[0].length - 1); }
+  const d = [0];
+  for (let i = 0; i < line.length; i++) d.push(d[i] + (marks.has(i) ? 0 : 1));
+  return d;
+}
+function xAtDisplay(ctx, L, li, n) {
+  const ln = L.lines[li];
+  let x = ln.x, left = n;
+  for (const p of ln.parts) {
+    if (left <= 0) break;
+    if (left >= p.s.length) { x += p.width; left -= p.s.length; continue; }
+    ctx.font = `${p.w} ${L.px}px ${FONT}`;
+    x += ctx.measureText(p.s.slice(0, left)).width;
+    left = 0;
+  }
+  return x;
+}
+/** 원문 위치 i → [줄, x] */
+function caretAt(ctx, b, L, i) {
+  const raw = textOf(b).split('\n');
+  let li = 0;
+  while (li < raw.length - 1 && i > raw[li].length) { i -= raw[li].length + 1; li++; }
+  return [li, xAtDisplay(ctx, L, li, rawMap(raw[li])[Math.min(i, raw[li].length)])];
+}
+/** 화면 점 → 가장 가까운 원문 위치 */
+function rawIndexAt(ctx, b, L, x, y) {
+  const raw = textOf(b).split('\n');
+  let li = 0, best = Infinity;
+  L.lines.forEach((ln, i) => { const d = Math.abs(y - (ln.y - L.px * 0.35)); if (d < best) { best = d; li = i; } });
+  const map = rawMap(raw[li]);
+  let bi = 0; best = Infinity;
+  for (let i = 0; i <= raw[li].length; i++) { const d = Math.abs(xAtDisplay(ctx, L, li, map[i]) - x); if (d < best) { best = d; bi = i; } }
+  return raw.slice(0, li).reduce((a, r) => a + r.length + 1, 0) + bi;
+}
+/** 고치는 문구 위에 커서(깜빡임)·선택 영역 */
+function paintInplace(ctx, b, L) {
+  const ta = cur.inplace.ta;
+  const a = Math.min(ta.selectionStart, ta.selectionEnd), z = Math.max(ta.selectionStart, ta.selectionEnd);
+  const top = ln => ln.y - L.px * 0.8, hgt = L.px * 1.0;
+  ctx.save();
+  if (z > a) {
+    const [la, xa] = caretAt(ctx, b, L, a), [lz, xz] = caretAt(ctx, b, L, z);
+    ctx.fillStyle = 'rgba(80,150,255,.45)';
+    for (let li = la; li <= lz; li++) {
+      const ln = L.lines[li];
+      const x0 = li === la ? xa : ln.x, x1 = li === lz ? xz : ln.x + ln.width;
+      ctx.fillRect(x0, top(ln), Math.max(x1 - x0, L.px * 0.2), hgt);
+    }
+  } else if ((performance.now() - cur.inplace.since) % 1060 < 600) {
+    const [li, x] = caretAt(ctx, b, L, a), ln = L.lines[li];
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = L.px * 0.08;
+    ctx.fillRect(x - Math.max(1.5, L.px * 0.025), top(ln), Math.max(3, L.px * 0.05), hgt);
+  }
+  ctx.restore();
+}
+
 function layout(ctx, b) {
   if (b.kind === 'counter') return counterLayout(ctx, b);
   const px = b.px * scaleOf(b) / 100;
@@ -707,9 +881,26 @@ function frame() {
   if (empty && Math.abs(empty.t - t) > (video.paused ? 0.02 : 0.1)) empty = null;
   if (ev && !follow && !ev.paused) ev.pause();
   // 바꾼 칸이 있으면 바탕 영상도 캔버스에 그린다 — 화면의 <video> 는 맥 영상 레이어가 색을 보정해 그리고 캔버스는 그러지 않아,
-  // 캔버스로 그린 칸만 몇 단계 어둡게 보였다 (영상 파일은 같은 색, 내보내기는 ffmpeg 라 상관없다). 같은 길로 그리면 색이 맞는다
-  if (follow && !cur.posterOn && video.readyState >= 2) ctx.drawImage(video, 0, 0, cv.width, cv.height);
-  for (const it of slotSegs) paintSlot(ctx, it, empty, t);
+  // 캔버스로 그린 칸만 몇 단계 어둡게 보였다 (영상 파일은 같은 색, 내보내기는 ffmpeg 라 상관없다). 같은 길로 그리면 색이 맞는다.
+  // 프레임을 끌어 넘길 때는 덮개 영상이 한 박자 늦게 따라온다 — 그동안 다른 시각 프레임으로 칸을 덮으면 바탕 조명이 달라 칸이 드러났다.
+  // 두 영상이 맞았던 마지막 화면(바탕+덮개 짝)을 붙잡아 두고, 덮개가 따라올 때까지 그 짝을 그린다 (칸만 어긋나는 대신 화면 전체가 잠깐 늦다)
+  let slotT = t, slotList = slotSegs;
+  if (follow && !cur.posterOn && video.readyState >= 2) {
+    const s = sizeData();
+    const snap = (k) => { let c = cur[k]; if (!c || c.width !== s.w || c.height !== s.h) { c = cur[k] = document.createElement('canvas'); c.width = s.w; c.height = s.h; } return c; };
+    if (empty) {
+      ctx.drawImage(video, 0, 0, cv.width, cv.height);
+      if (video.paused || !cur.syncAt || performance.now() - cur.syncAt > 250) { // 재생 중엔 가끔만 붙잡는다
+        snap('plateSnap').getContext('2d').drawImage(video, 0, 0, s.w, s.h);
+        snap('emptySnap').getContext('2d').drawImage(empty, 0, 0);
+        cur.snapT = t; cur.snapSize = cur.size; cur.syncAt = performance.now();
+      }
+    } else if (cur.plateSnap && cur.snapSize === cur.size && video.paused) {
+      ctx.drawImage(cur.plateSnap, 0, 0, cv.width, cv.height);
+      empty = cur.emptySnap; slotT = cur.snapT; slotList = liveSlotSegs(slotT);
+    } else ctx.drawImage(video, 0, 0, cv.width, cv.height);
+  }
+  for (const it of slotList) paintSlot(ctx, it, empty, slotT);
   const selSlot = cur.slotSel && !cur.guideOff && slotsOf().find(sl => sl.n === cur.slotSel);
   if (selSlot && video.paused && t < (selSlot.segs.at(-1)?.tOut ?? 0)) {
     const [x, y, w, h] = selSlot.rect, lw = Math.max(3, cv.width / 300);
@@ -725,7 +916,8 @@ function frame() {
     const L = layout(ctx, b);
     if (b.behind && mv) paintBehind(ctx, b, L, t, matte); else paintBlock(ctx, b, L, t);
     // 고른 줄은 멈춰 있을 때 점선 상자로
-    if (b.id === cur.sel && video.paused && a > 0) {
+    if (cur.inplace?.id === b.id) paintInplace(ctx, b, L); // 고치는 중 — 커서 + 점선 상자는 그대로
+    if (b.id === cur.sel && video.paused && (a > 0 || cur.inplace?.id === b.id)) {
       const [x, y, w, h] = L.box, pad = 10;
       ctx.save();
       ctx.setLineDash([10, 8]);
@@ -1121,6 +1313,75 @@ function bindCanvas() {
     if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) return { it, mode: 'move', r };
     return null;
   };
+  // 미리보기에서 바로 고치기 — 글자를 두 번 누르면 그 자리에서 고친다 (Enter 줄바꿈 · Esc·바깥 클릭 끝)
+  cv.addEventListener('dblclick', e => {
+    if (!cur || cur.slotDrag) return;
+    if (cur.inplace) { e.preventDefault(); cur.inplace.ta.select(); return; } // 고치는 중 두 번 누르면 전체 선택
+    const [x, y] = toVideo(e), t = viewT(video), pad = 16, ctx = cv.getContext('2d');
+    const b = [...sizeData().blocks].reverse().find(q => {
+      if (q.kind === 'counter' || alphaAt(q, t) <= 0) return false;
+      const [bx, by, bw, bh] = layout(ctx, q).box;
+      return x >= bx - pad && x <= bx + bw + pad && y >= by - pad && y <= by + bh + pad;
+    });
+    if (b) { e.preventDefault(); editInPlace(b); }
+  });
+  const editInPlace = b => {
+    document.querySelector('.vd-inplace')?.remove();
+    video.pause();
+    selectBlock(b.id, false);
+    const was = textOf(b);
+    // 보이지 않는 입력칸 — 글자·커서·선택은 미리보기 캔버스에 영상 글꼴로 그린다 (paintInplace). 한글 조합(IME)도 이 칸이 받는다
+    const ta = document.createElement('textarea');
+    ta.className = 'vd-inplace';
+    ta.value = was;
+    ta.spellcheck = false;
+    const L = layout(cv.getContext('2d'), b), R = cv.getBoundingClientRect(), k = R.width / cv.width;
+    Object.assign(ta.style, { left: `${R.left + L.box[0] * k}px`, top: `${R.top + (L.box[1] + L.box[3]) * k}px` }); // 조합 후보 창이 글자 밑에 뜨게
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.setSelectionRange(was.length, was.length);
+    cur.inplace = { id: b.id, ta, since: performance.now() };
+    const panel = () => document.querySelector(`[data-vd-text="${b.id}"]`);
+    const set = v => {
+      cur.edits.text[b.id] = v;
+      const p = panel();
+      if (p && p.value !== v) { p.value = v; p.rows = Math.max(1, v.split('\n').length); }
+      markChanged(b.id); syncSceneTitle(b.id);
+    };
+    let done = false;
+    const finish = keep => {
+      if (done) return; done = true;
+      if (!keep) { if (was === b.text) delete cur.edits.text[b.id]; else cur.edits.text[b.id] = was; set(textOf(b)); }
+      cur.inplace = null;
+      ta.remove();
+      commit();
+    };
+    cur.inplace.finish = finish;
+    ta.addEventListener('input', () => { cur.inplace && (cur.inplace.since = performance.now()); set(ta.value); });
+    ta.addEventListener('keydown', ev => {
+      ev.stopPropagation(); // 스페이스(재생)·화살표(프레임) 단축키가 먹지 않게
+      if (cur.inplace) cur.inplace.since = performance.now();
+      // Enter = 줄바꿈 (입력칸 기본). Esc·⌘/Ctrl+Enter = 끝내기 (고친 그대로 — 되돌리기는 ⌘Z)
+      if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey) && !ev.isComposing)) { ev.preventDefault(); finish(true); }
+    });
+    ta.addEventListener('blur', () => setTimeout(() => { if (cur?.inplace?.ta === ta && document.activeElement !== ta) finish(true); }, 0));
+  };
+  /** 고치는 중 — 누른 자리로 커서를 옮긴다 (글자 밖을 누르면 끝낸다). 처리했으면 true */
+  const inplaceClick = e => {
+    const ip = cur?.inplace;
+    if (!ip) return false;
+    const b = sizeData().blocks.find(q => q.id === ip.id);
+    const [x, y] = toVideo(e);
+    const L = layout(cv.getContext('2d'), b), pad = 16, [bx, by, bw, bh] = L.box;
+    if (!(x >= bx - pad && x <= bx + bw + pad && y >= by - pad && y <= by + bh + pad)) { ip.finish(true); return false; }
+    e.preventDefault();
+    const i = rawIndexAt(cv.getContext('2d'), b, L, x, y);
+    ip.ta.focus();
+    ip.ta.setSelectionRange(i, i);
+    ip.since = performance.now();
+    return true;
+  };
+  cv.addEventListener('pointerdown', e => { if (inplaceClick(e)) e.stopImmediatePropagation(); }, true);
   // 영상 밖 회색 바탕을 눌러도 끈다
   $('.vd-stage-box').addEventListener('pointerdown', e => { if (e.target !== cv && cur) clearGuides(); });
   const CURSOR = { move: 'move', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
@@ -1139,8 +1400,8 @@ function bindCanvas() {
       cur.slotDrag = {
         key: it.key, mode, start: [x, y], r,
         off: [...(cur.edits.slotOff?.[it.key] || [0, 0])], scale: cur.edits.slotScale?.[it.key] ?? 100, cw, ch,
-        // 크기 바꿀 때 고정할 반대 모서리
-        anchor: mode === 'move' ? null : [mode.includes('w') ? r[0] + r[2] : r[0], mode.includes('n') ? r[1] + r[3] : r[1]],
+        // 크기 바꿀 때 고정할 가운데
+        anchor: mode === 'move' ? null : [r[0] + r[2] / 2, r[1] + r[3] / 2],
       };
       return;
     }
@@ -1180,16 +1441,12 @@ function bindCanvas() {
       cur.edits.slotOff[d.key] = [d.off[0] + (x - d.start[0]) / d.cw, d.off[1] + (y - d.start[1]) / d.ch];
       return;
     }
-    // 크기 — 반대 모서리를 고정하고, 끈 거리만큼 (가로·세로 중 큰 쪽) 비율 그대로
+    // 크기 — 가운데를 고정하고, 가운데에서 끈 거리만큼 (가로·세로 중 큰 쪽) 비율 그대로.
+    // 자리는 가운데 기준이라 옮김(slotOff)은 그대로 두면 가운데가 제자리에 있다
     const [ax, ay] = d.anchor;
-    const k = Math.max(Math.abs(x - ax) / d.r[2], Math.abs(y - ay) / d.r[3]);
+    const k = Math.max(Math.abs(x - ax) / (d.r[2] / 2), Math.abs(y - ay) / (d.r[3] / 2));
     const scale = Math.round(Math.max(SCALE_MIN, Math.min(SCALE_MAX, d.scale * k)));
     cur.edits.slotScale[d.key] = scale;
-    // 새 크기의 기본 자리(옮김 0)에서 반대 모서리가 제자리에 오도록 옮김을 다시 잡는다
-    cur.edits.slotOff[d.key] = [0, 0];
-    const b = productRect(sl, g, P.img, d.key);
-    const left = d.mode.includes('w') ? ax - b[2] : ax, top = d.mode.includes('n') ? ay - b[3] : ay;
-    cur.edits.slotOff[d.key] = [(left - b[0]) / d.cw, (top - b[1]) / d.ch];
     const inp = document.querySelector(`[data-vd-seg-scale="${d.key}"]`);
     if (inp) inp.value = scale;
     const out = document.querySelector(`[data-vd-seg-scale-val="${d.key}"]`);
@@ -1233,7 +1490,7 @@ function renderEditArea() {
     </div>
     <div class="vd-note">
       <p>Text appears at the original timing with a <b>fade in / out</b>.</p>
-      <p>Text and size apply to every video size. Position is set per size — drag the text on the preview or use X / Y.</p>
+      <p>Text and size apply to every video size. <b>Double-click</b> text on the preview to edit it there (Enter = new line, Esc or click outside = done). Position is set per size — drag the text on the preview or use X / Y.</p>
       <p>Press <b>Enter</b> for a new line. Wrap words in <b>**double asterisks**</b> to make them bold.</p>
     </div>
     ${slotsHtml()}
@@ -1754,6 +2011,7 @@ export function closeVideo() {
   cur.ro?.disconnect();
   cur.unbind?.();
   document.removeEventListener('keydown', onKeyDown);
+  document.querySelector('.vd-inplace')?.remove();
   $('#vdVideo')?.pause();
   $('#vdAudio')?.pause();
   document.body.classList.remove('vd-on');
@@ -1808,6 +2066,8 @@ export async function downloadVideo() {
       } else {
         overlays.push({ id: `slot-${key}`, cell: true, png: await slotPng(it), x, y, w, h, tIn: a, tOut: z, fi: 0, fo: 0 });
       }
+      // 자리 — 시계바늘을 새 제품 위로 (서버가 제품 뺀 영상의 칸에서 어두운 픽셀만 얹는다)
+      if (isSpots()) overlays.push({ id: `front-${key}`, front: true, x, y, w, h, tIn: a, tOut: z });
     }
     for (const b of s.blocks) {
       if (!textOf(b).trim()) continue;

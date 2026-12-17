@@ -243,6 +243,7 @@ const objectsFor = () => OBJECTS.filter(o => o.editions.includes(state.edition))
  * 톤은 light, 글자는 빈 값이라 텍스트 층은 그리지 않는다. 에디션 줄(groupsFor) 밖 — 팔레트 맨 아래 따로
  */
 const UPLOAD_ID = 'upload';
+const SHOW_UPLOAD = false; // 왼쪽 바 UPLOAD IMAGE 란 — 당분간 숨김 (2026-12-17). 다시 쓰려면 true
 const UPLOAD_GROUP = { key: 'upload', label: 'Upload Image' };
 let uploadAsset = null; // 올리기 전엔 null — { id, base, label, tone, custom, art, banner: { src: dataURL, w, h }, size, text, ground, view }
 const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`);
@@ -566,7 +567,7 @@ function renderPalette() {
           </div>
         </div>`; }).join('')}
       </div>` : ''}
-    </section>`).join('') + uploadSection();
+    </section>`).join('') + (SHOW_UPLOAD ? uploadSection() : '');
 }
 
 const UPLOAD_ICON = '<svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M7 9V1M4 4l3-3 3 3M2 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';

@@ -17,7 +17,8 @@ const MAX_PNG_BYTES = 1_500_000;
 const MAX_SEQ_FRAMES = 1200; // 모든 효과 구간 프레임 합
 
 // cell: 그리드 칸 바꾸기 (Promotion) — 먼저 그 칸(x,y,w,h)을 제품 뺀 영상(data.json 의 empty)으로 덮고 png 를 얹는다
-type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number; cell?: boolean; w?: number; h?: number };
+// front: 자리(Countdown) — 바꾼 제품 위로 시계바늘을 다시 얹는다. 제품 뺀 영상의 그 칸에서 어두운 픽셀(바늘)만 남겨 덮는다 (png 없음)
+type Overlay = { png?: string; seq?: string[]; x: number; y: number; tIn: number; tOut: number; fi?: number; fo?: number; cell?: boolean; front?: boolean; w?: number; h?: number };
 export type RenderRequest = { type: string; size: string; fade?: number; overlays: Overlay[]; cuts?: { in: number; out: number }[] };
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -79,7 +80,7 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
     if (overlays.reduce((n, o) => n + (Array.isArray(o.seq) ? o.seq.length : 0), 0) > MAX_SEQ_FRAMES) throw new HttpError(400, 'Too many animation frames');
     let nIn = 1; // 다음 입력 번호 (0 = 바탕 영상)
     // 그리드 칸 바꾸기 — 제품 뺀 영상을 칸 수만큼 나눠 두고, 칸마다 잘라 덮는다
-    const cells = overlays.filter(o => o.cell);
+    const cells = overlays.filter(o => o.cell || o.front);
     const cellSrc: string[] = [];
     if (cells.length) {
       if (!s.empty) throw new HttpError(400, 'This video has no replaceable cells');
@@ -93,6 +94,19 @@ export async function renderVideo(publicDir: string, body: RenderRequest): Promi
       const o = overlays[i];
       const x = Math.round(num(o.x, -s.w, s.w * 2)), y = Math.round(num(o.y, -s.h, s.h * 2));
       const oIn = num(o.tIn, 0, s.dur + 1), oOut = num(o.tOut, oIn, s.dur + 1);
+      if (o.front) {
+        const w = Math.round(num(o.w, 2, s.w)), h = Math.round(num(o.h, 2, s.h));
+        if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) throw new HttpError(400, 'Cell outside the video');
+        const k = cellK++;
+        // 밝기(Y, 16~235) 35 이하 = 바늘(불투명), 52 이상 = 바탕(투명) — videoMode.js frontPatch 와 같은 문턱
+        chains.push(`[${cellSrc[k]}]crop=${w}:${h}:${x}:${y},split[fa${k}][fb${k}]`);
+        chains.push(`[fb${k}]format=gray,lut=y='clip((52-val)*15,0,255)'[fm${k}]`);
+        chains.push(`[fa${k}]format=rgba[fc${k}]`);
+        chains.push(`[fc${k}][fm${k}]alphamerge[ff${k}]`);
+        chains.push(`[${last}][ff${k}]overlay=x=${x}:y=${y}:enable='between(t,${oIn},${oOut - 0.001})'[vf${k}]`);
+        last = `vf${k}`;
+        continue;
+      }
       if (o.cell) {
         const w = Math.round(num(o.w, 2, s.w)), h = Math.round(num(o.h, 2, s.h));
         if (x < 0 || y < 0 || x + w > s.w || y + h > s.h) throw new HttpError(400, 'Cell outside the video');
