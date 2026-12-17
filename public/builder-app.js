@@ -350,22 +350,33 @@ const libIndex = id => Math.min(state.libraryIdx?.[libKey(id)] || 0, Math.max(0,
 const libraryNow = id => libPicks(id)[libIndex(id)] || null;
 const LIB_ARROW = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
 /** 미리보기 안 — 지금 에셋(썸네일 또는 빈 칸) + 좌우 화살표 + 몇 번째 */
+/**
+ * 화살표·몇 번째는 지금 보는 에셋이 속한 목록 안에서만 돈다 — Selected assets 를 보고 있으면 Selected 끼리, Final 이면 Final 끼리 (2026-12-17).
+ * 돌려주는 값: 그 목록의 에셋 인덱스(전체 picks 기준) 배열과 지금 것의 자리
+ */
+function libraryRing(id) {
+  const picks = libPicks(id), fin = libFinal(id), now = libraryNow(id);
+  const isFin = p => fin.includes(p.id), wantFin = !!now && isFin(now);
+  const ring = picks.map((p, i) => i).filter(i => isFin(picks[i]) === wantFin);
+  return { ring, pos: Math.max(0, ring.indexOf(libIndex(id))) };
+}
 function libraryArtHtml(asset) {
-  const picks = libPicks(asset.id), now = libraryNow(asset.id), n = picks.length;
+  const now = libraryNow(asset.id), { ring, pos } = libraryRing(asset.id), n = ring.length;
   const art = now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
     : `${IMAGE_ICON}<span>${now ? 'Artwork coming soon' : 'Click the box on the left to pick assets'}</span>${now ? `<span class="tb-lib-name">${esc(now.name)}</span>` : ''}`;
   return `${art}
     ${n > 1 ? `
       <button type="button" class="tb-lib-nav prev" data-lib-nav="-1" aria-label="Previous asset">${LIB_ARROW(-1)}</button>
       <button type="button" class="tb-lib-nav next" data-lib-nav="1" aria-label="Next asset">${LIB_ARROW(1)}</button>
-      <span class="tb-lib-count">${libIndex(asset.id) + 1} / ${n}</span>` : ''}`;
+      <span class="tb-lib-count">${pos + 1} / ${n}</span>` : ''}`;
 }
 /** 고른 에셋 넘기기 (d = ±1, 끝에서 처음으로 돈다) — 미리보기·패널·채널 사이즈를 그 에셋으로 */
 function libraryNav(d) {
   const asset = findAsset(state.selectedId)?.asset;
-  const n = asset?.library ? libPicks(asset.id).length : 0;
+  const { ring, pos } = asset?.library ? libraryRing(asset.id) : { ring: [], pos: 0 };
+  const n = ring.length;
   if (n < 2) return;
-  setIdx(asset.id, (libIndex(asset.id) + d + n) % n);
+  setIdx(asset.id, ring[(pos + d + n) % n]);
   const art = $('#libArt');
   if (art) art.innerHTML = libraryArtHtml(asset);
   const nm = $('#libName');
