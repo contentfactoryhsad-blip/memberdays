@@ -1,7 +1,7 @@
 # memberdays 작업 규칙 (Claude Code 세션 공통)
 
 **Memberdays 2027 빌더 — 박정준 책임이 관리하고, 두 사람이 함께 만드는 빌더.**
-같은 GitHub·Claude 계정으로 여러 클라우드 세션(JungJun's cloud, sewon's cloud 등)과
+같은 GitHub·Claude 계정으로 여러 클라우드 세션(JungJun's cloud, Sewon's Cloud 등)과
 로컬(커서 터미널의 Claude Code)에서 동시에 작업한다.
 세션을 시작하면 이 파일과 `HANDOFF.md` 를 먼저 읽는다.
 
