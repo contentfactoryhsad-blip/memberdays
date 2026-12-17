@@ -1090,6 +1090,17 @@ function renderSlots() {
 Promise.all([document.fonts.load('400 40px "Bodoni Moda"').catch(() => null), document.fonts.load('600 20px "LGEI Headline"'), document.fonts.load('400 20px "LGEI Text"'), document.fonts.load('600 20px "LGEI Text"'), logosReady()]).then(() => renderSlots());
 onIconLoad(() => renderSlots());
 
+// Copy · Design 카드를 읽기 전용으로 — inert 라 입력·체크·콤보·Reset 이 모두 막히고, 접고 펼치는 summary 는 그대로 눌린다
+function lockCopyPanel(root) {
+  const groups = root.querySelectorAll('.cc-group');
+  if (!groups.length) return;
+  groups.forEach(g => g.querySelector('.cc-group-body')?.setAttribute('inert', ''));
+  const note = document.createElement('p');
+  note.className = 'cc-locked-note';
+  note.textContent = 'Final check — Copy and Design are locked. Use Back to image edit to change them.';
+  groups[0].before(note);
+}
+
 function renderEdit() {
   const hit = findAsset(state.selectedId);
   if (!hit) {
@@ -1101,6 +1112,8 @@ function renderEdit() {
   if (hit.asset.library) {
     const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
+    // OK 를 누른 뒤(3 단계)는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
+    if (state.step >= 2) lockCopyPanel($('#editBody'));
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
