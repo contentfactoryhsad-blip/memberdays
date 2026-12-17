@@ -2435,6 +2435,8 @@ $('#palette').addEventListener('click', e => {
   if (kind) {
     visualKind = kind.dataset.kind;
     localStorage.setItem('md-visual-kind', visualKind);
+    // Video 에서 영상을 보다가 Static 으로 오면 영상 창을 닫고 빈 화면으로 (고른 이미지도 없다)
+    if (visualKind === 'static' && videoActive()) { closeVideo(); renderCanvas(); renderEdit(); update(); }
     renderPalette();
     return;
   }
