@@ -337,6 +337,56 @@ function libraryNav(d) {
   if (!$('#slots')?.hidden) renderSlots(); // 채널을 골라 둔 상태면 사이즈들도 지금 에셋으로
 }
 
+/** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
+function pickLibrary(lib) {
+  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id) }).then(picks => {
+    if (!picks) return;
+    if (videoActive()) closeVideo();
+    const was = libraryNow(lib.id);
+    state.libraryPick = { ...state.libraryPick, [lib.id]: picks };
+    // 보던 에셋이 남아 있으면 그 자리를 그대로 — 아니면 첫 번째부터
+    state.libraryIdx = { ...state.libraryIdx, [lib.id]: Math.max(0, picks.findIndex(p => p.id === was?.id)) };
+    if (state.selectedId !== lib.id) selectAsset(lib.id); else refreshLibrary();
+  });
+}
+/** 고른 에셋이 바뀐 뒤 — 미리보기·Edit panel·(채널을 골라 뒀으면) 사이즈를 다시 그린다 */
+function refreshLibrary() {
+  renderCanvas(); renderEdit();
+  renderSteps(); // 미리보기를 다시 만들면 OK·채널 목록도 새로 생긴다 — 지금 단계에 맞춰 숨긴다
+  if (!$('#slots')?.hidden) renderSlots();
+}
+/** Edit panel 의 고른 에셋 목록 — 누르면 그 에셋을 보고, × 로 빼고, Change 로 다시 고른다 (2026-12-17) */
+function libraryListHtml(asset) {
+  const picks = libPicks(asset.id), cur = libIndex(asset.id);
+  return `
+    <div class="tb-lib-picks">
+      <div class="tb-lib-picks-head">
+        <p class="tb-lib-picks-title">Selected assets${picks.length ? ` · ${picks.length}` : ''}</p>
+        <button type="button" class="tb-lib-change" data-lib-act="change">${picks.length ? 'Change' : 'Pick assets'}</button>
+      </div>
+      ${picks.length ? `<ul class="tb-lib-list">
+        ${picks.map((p, i) => `
+        <li class="tb-lib-row${i === cur ? ' on' : ''}">
+          <button type="button" class="tb-lib-show" data-lib-act="show" data-i="${i}" aria-current="${i === cur}">
+            <span class="tb-lib-no">${i + 1}</span>
+            <span class="tb-lib-thumb">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" draggable="false" />` : ''}</span>
+            <span class="tb-lib-label">${esc(p.name)}</span>
+          </button>
+          <button type="button" class="tb-lib-remove" data-lib-act="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button>
+        </li>`).join('')}
+      </ul>
+      <button type="button" class="tb-lib-clear" data-lib-act="clear">Remove all</button>` : '<p class="tb-lib-none">No assets selected.</p>'}
+    </div>`;
+}
+/** 고른 에셋 하나 빼기 — 보던 것보다 앞을 빼면 보던 에셋을 그대로 유지한다 */
+function libraryRemove(id, i) {
+  const picks = libPicks(id).filter((_, k) => k !== i);
+  const cur = libIndex(id);
+  state.libraryPick = { ...state.libraryPick, [id]: picks };
+  state.libraryIdx = { ...state.libraryIdx, [id]: Math.max(0, Math.min(i < cur ? cur - 1 : cur, picks.length - 1)) };
+  refreshLibrary();
+}
+
 const findAsset = id => {
   if (!id) return null;
   if (id === UPLOAD_ID) return uploadAsset ? { asset: uploadAsset, group: UPLOAD_GROUP } : null;
@@ -1051,6 +1101,7 @@ function renderEdit() {
         ${asset.draft ? `<div class="tb-edit-frame" style="aspect-ratio:${draftRatio(asset)}"><img src="${ASSET_DIR}/${asset.draft.src}" alt="${esc(asset.label)}" draggable="false" /></div>` : ''}
         <p class="hint">${asset.draft ? 'Draft visual — editing tools come with the final artwork.' : 'Artwork coming soon.'}</p>
       </div>
+      ${asset.library ? libraryListHtml(asset) : ''}
       ${asset.plain ? '' : draftPickers(asset)}
       ${asset.objects ? draftObjectPanel() : ''}`;
     return;
@@ -2475,15 +2526,7 @@ $('#palette').addEventListener('click', e => {
   // 라이브러리가 있는 칸 — 가운데 창에서 에셋을 고르면 그 칸을 고른다 (닫으면 그대로)
   const lib = findAsset(cell.dataset.id)?.asset;
   if (lib?.library) {
-    void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id) }).then(picks => {
-      if (!picks) return;
-      if (videoActive()) closeVideo();
-      const was = libraryNow(lib.id);
-      state.libraryPick = { ...state.libraryPick, [lib.id]: picks };
-      // 보던 에셋이 남아 있으면 그 자리를 그대로 — 아니면 첫 번째부터
-      state.libraryIdx = { ...state.libraryIdx, [lib.id]: Math.max(0, picks.findIndex(p => p.id === was?.id)) };
-      if (state.selectedId !== lib.id) selectAsset(lib.id); else { renderCanvas(); renderEdit(); }
-    });
+    pickLibrary(lib);
     return;
   }
   if (videoActive()) closeVideo();
@@ -2563,6 +2606,17 @@ editBody.addEventListener('pointerdown', e => {
 });
 // 라벨 안 버튼을 눌러도 라벨이 바를 누른 것처럼 처리하지 않게
 editBody.addEventListener('click', e => { if (e.target.closest('.tb-step-btn')) e.preventDefault(); }, true);
+// 고른 에셋 목록 — 보기 · 빼기 · 모두 빼기 · 다시 고르기
+editBody.addEventListener('click', e => {
+  const b = e.target.closest('[data-lib-act]');
+  const asset = b && findAsset(state.selectedId)?.asset;
+  if (!asset?.library) return;
+  const i = Number(b.dataset.i), act = b.dataset.libAct;
+  if (act === 'change') pickLibrary(asset);
+  else if (act === 'remove') libraryRemove(asset.id, i);
+  else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
+  else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; refreshLibrary(); }
+});
 new MutationObserver(() => addSteppers(editBody)).observe(editBody, { childList: true, subtree: true });
 
 // Copy 패널 입력 — 다시 그릴 때마다 묶지 않도록 editBody 에 한 번만 건다 (안에서 .cc 만 본다)
