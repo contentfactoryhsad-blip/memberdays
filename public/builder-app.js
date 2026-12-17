@@ -309,10 +309,17 @@ const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`
  * 위 미리보기에서 화살표로 넘겨 보는 에셋 = 아래 채널 사이즈에 쓰는 에셋 (libraryNow). 넘기면 채널 사이즈도 다시 그린다
  */
 const LIB_MAX = 10; // 한 칸에 고를 수 있는 에셋 — 최대 10개
-const libPicks = id => state.libraryPick?.[id] || [];
+/**
+ * 에셋은 칸(Single Model · Group Model …)이 아니라 **카테고리**(KV Content · Model & Product · Benefit Graphics) 단위로 모은다.
+ * 같은 카테고리의 다른 칸에서 고른 에셋도 한 목록에 쌓이고, 카테고리마다 최대 LIB_MAX 개 (2026-12-17)
+ */
+const libKey = id => findAsset(id)?.group.key ?? id;
+const libPicks = id => state.libraryPick?.[libKey(id)] || [];
+const setPicks = (id, picks) => { state.libraryPick = { ...state.libraryPick, [libKey(id)]: picks }; };
+const setIdx = (id, i) => { state.libraryIdx = { ...state.libraryIdx, [libKey(id)]: i }; };
 /** 파이널 — OK 를 누르거나 Final 칸으로 끌어다 놓은 에셋 id (칸별). 파이널인 에셋을 보고 있으면 Copy · Design 이 잠긴다 */
-const libFinal = id => state.libraryFinal?.[id] || [];
-const setLibFinal = (id, ids) => { state.libraryFinal = { ...state.libraryFinal, [id]: ids }; };
+const libFinal = id => state.libraryFinal?.[libKey(id)] || [];
+const setLibFinal = (id, ids) => { state.libraryFinal = { ...state.libraryFinal, [libKey(id)]: ids }; };
 const pruneFinal = id => setLibFinal(id, libFinal(id).filter(x => libPicks(id).some(p => p.id === x)));
 /**
  * 미리보기에 보이는 에셋이 바뀌면 단계도 그 에셋에 맞춘다 (2026-12-17)
@@ -323,7 +330,7 @@ function syncViewedAsset(cellId) {
   const now = libraryNow(cellId);
   if (!now) return;
   if (libFinal(cellId).includes(now.id)) {
-    state.channel = state.libraryChannel?.[cellId]?.[now.id] ?? state.channel;
+    state.channel = state.libraryChannel?.[libKey(cellId)]?.[now.id] ?? state.channel;
     state.step = 2;
   } else {
     state.channel = null;
@@ -332,14 +339,14 @@ function syncViewedAsset(cellId) {
   $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', b.dataset.channel === state.channel));
 }
 /** Final 로 보낼 때 그 에셋의 매체를 기억해 둔다 */
-const rememberChannel = (cellId, pickId) => { state.libraryChannel = { ...state.libraryChannel, [cellId]: { ...state.libraryChannel?.[cellId], [pickId]: state.channel } }; };
+const rememberChannel = (cellId, pickId) => { const k = libKey(cellId); state.libraryChannel = { ...state.libraryChannel, [k]: { ...state.libraryChannel?.[k], [pickId]: state.channel } }; };
 /** 지금 미리보기에 보이는 에셋이 파이널인가 (라이브러리 칸이 아니면 false) */
 function nowIsFinal() {
   const a = findAsset(state.selectedId)?.asset;
   const now = a?.library ? libraryNow(a.id) : null;
   return !!now && libFinal(a.id).includes(now.id);
 }
-const libIndex = id => Math.min(state.libraryIdx?.[id] || 0, Math.max(0, libPicks(id).length - 1));
+const libIndex = id => Math.min(state.libraryIdx?.[libKey(id)] || 0, Math.max(0, libPicks(id).length - 1));
 const libraryNow = id => libPicks(id)[libIndex(id)] || null;
 const LIB_ARROW = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
 /** 미리보기 안 — 지금 에셋(썸네일 또는 빈 칸) + 좌우 화살표 + 몇 번째 */
@@ -358,11 +365,11 @@ function libraryNav(d) {
   const asset = findAsset(state.selectedId)?.asset;
   const n = asset?.library ? libPicks(asset.id).length : 0;
   if (n < 2) return;
-  state.libraryIdx = { ...state.libraryIdx, [asset.id]: (libIndex(asset.id) + d + n) % n };
+  setIdx(asset.id, (libIndex(asset.id) + d + n) % n);
   const art = $('#libArt');
   if (art) art.innerHTML = libraryArtHtml(asset);
   const nm = $('#libName');
-  if (nm) nm.textContent = `${asset.label} · ${libraryNow(asset.id).name}`;
+  if (nm) nm.textContent = `${libraryNow(asset.id).cellLabel || asset.label} · ${libraryNow(asset.id).name}`;
   syncViewedAsset(asset.id);
   renderSteps();
   renderEdit();
@@ -400,8 +407,8 @@ function confirmSwitch() {
 function resetEditing() {
   const prev = findAsset(state.selectedId)?.asset;
   if (prev?.library) {
-    state.libraryPick = { ...state.libraryPick, [prev.id]: [] };
-    state.libraryIdx = { ...state.libraryIdx, [prev.id]: 0 };
+    setPicks(prev.id, []);
+    setIdx(prev.id, 0);
     setLibFinal(prev.id, []);
   }
   state.copy = newCopyState();
@@ -410,13 +417,22 @@ function resetEditing() {
 }
 
 function pickLibrary(lib) {
-  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id), max: LIB_MAX, sub: `Check up to ${LIB_MAX} assets, then use them together.` }).then(picks => {
+  const all = libPicks(lib.id);
+  const mine = all.filter(p => p.cell === lib.id), others = all.length - mine.length;
+  const max = Math.max(0, LIB_MAX - others); // 같은 카테고리의 다른 칸에서 고른 만큼은 빼고
+  const sub = others ? `${others} already picked from other items in this category — up to ${LIB_MAX} in total.` : `Check up to ${LIB_MAX} assets, then use them together.`;
+  void openAssetLibrary({ title: lib.label, items: lib.library, selected: mine.map(p => p.srcId), max, sub, limitText: `You can select up to ${LIB_MAX} assets.` }).then(picks => {
     if (!picks) return;
     if (videoActive()) closeVideo();
     const was = libraryNow(lib.id);
-    state.libraryPick = { ...state.libraryPick, [lib.id]: picks };
-    // 보던 에셋이 남아 있으면 그 자리를 그대로 — 아니면 첫 번째부터
-    state.libraryIdx = { ...state.libraryIdx, [lib.id]: Math.max(0, picks.findIndex(p => p.id === was?.id)) };
+    const keep = new Set(picks.map(it => it.id));
+    // 이 칸에서 빠진 것만 빼고, 다른 칸 것·이미 있던 것은 자리 그대로 — 새로 고른 것은 뒤에 붙인다
+    const next = all.filter(p => p.cell !== lib.id || keep.has(p.srcId));
+    for (const it of picks) if (!next.some(p => p.cell === lib.id && p.srcId === it.id)) next.push({ ...it, id: `${lib.id}/${it.id}`, srcId: it.id, cell: lib.id, cellLabel: lib.label });
+    setPicks(lib.id, next);
+    // 보던 에셋이 남아 있으면 그 자리를 그대로 — 새로 고른 칸이면 그 칸의 첫 에셋부터
+    const i = next.findIndex(p => p.id === was?.id);
+    setIdx(lib.id, i >= 0 ? i : Math.max(0, next.findIndex(p => p.cell === lib.id)));
     pruneFinal(lib.id);
     if (state.selectedId !== lib.id) selectAsset(lib.id); else refreshLibrary();
   });
@@ -428,7 +444,7 @@ function refreshLibrary() {
     // 미리보기 안쪽만 바꾼다 — 채널 목록·고른 채널·사이즈는 그대로 (채널을 고른 뒤에도 에셋을 고칠 수 있다)
     art.innerHTML = libraryArtHtml(asset);
     const now = libraryNow(asset.id), nm = $('#libName');
-    if (nm) nm.textContent = `${asset.label}${now ? ` · ${now.name}` : ''}`;
+    if (nm) nm.textContent = `${now?.cellLabel || asset.label}${now ? ` · ${now.name}` : ''}`;
     renderSteps(); // 파이널 여부에 따라 매체 아래 OK 가 바뀐다
     renderEdit();
     renderSlots();
@@ -444,7 +460,7 @@ function libraryListHtml(asset) {
           <button type="button" class="tb-lib-show" data-lib-act="show" data-i="${i}" aria-current="${i === cur}">
             <span class="tb-lib-no">${fin.includes(p.id) ? '✓' : i + 1}</span>
             <span class="tb-lib-thumb">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" draggable="false" />` : ''}</span>
-            <span class="tb-lib-label">${esc(p.name)}</span>
+            <span class="tb-lib-label">${esc(p.name)}${p.cellLabel ? `<small class="tb-lib-src">${esc(p.cellLabel)}</small>` : ''}</span>
           </button>
           <button type="button" class="tb-lib-remove" data-lib-act="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button>
         </li>`;
@@ -474,7 +490,7 @@ function libraryMove(id, pickId, toFinal) {
   setLibFinal(id, toFinal ? [...rest, pickId] : rest);
   if (toFinal) rememberChannel(id, pickId);
   const i = libPicks(id).findIndex(p => p.id === pickId);
-  if (i >= 0) state.libraryIdx = { ...state.libraryIdx, [id]: i };
+  if (i >= 0) setIdx(id, i);
   syncViewedAsset(id);
   refreshLibrary();
 }
@@ -482,8 +498,8 @@ function libraryMove(id, pickId, toFinal) {
 function libraryRemove(id, i) {
   const picks = libPicks(id).filter((_, k) => k !== i);
   const cur = libIndex(id);
-  state.libraryPick = { ...state.libraryPick, [id]: picks };
-  state.libraryIdx = { ...state.libraryIdx, [id]: Math.max(0, Math.min(i < cur ? cur - 1 : cur, picks.length - 1)) };
+  setPicks(id, picks);
+  setIdx(id, Math.max(0, Math.min(i < cur ? cur - 1 : cur, picks.length - 1)));
   pruneFinal(id);
   refreshLibrary();
 }
@@ -1012,7 +1028,7 @@ function renderCanvas() {
           ${asset.library ? libraryArtHtml(asset) : asset.draft ? `<img src="${ASSET_DIR}/${asset.draft.src}" alt="${esc(asset.label)}" draggable="false" />` : `${IMAGE_ICON}<span>Artwork coming soon</span>`}
         </div>
         <div class="tb-preview-foot">
-          <p class="name"${asset.library ? ' id="libName"' : ''}>${esc(asset.label)}${now ? ` · ${esc(now.name)}` : ''}</p>
+          <p class="name"${asset.library ? ' id="libName"' : ''}>${esc(now?.cellLabel || asset.label)}${now ? ` · ${esc(now.name)}` : ''}</p>
           <p class="meta">${metaOf(group, asset)}</p>
         </div>
       </div>
@@ -1194,13 +1210,15 @@ Promise.all([document.fonts.load('400 40px "Bodoni Moda"').catch(() => null), do
 onIconLoad(() => renderSlots());
 
 // Copy · Design 카드를 읽기 전용으로 — inert 라 입력·체크·콤보·Reset 이 모두 막히고, 접고 펼치는 summary 는 그대로 눌린다
-function lockCopyPanel(root) {
+function lockCopyPanel(root, why = 'Final') {
   const groups = root.querySelectorAll('.cc-group');
   if (!groups.length) return;
   groups.forEach(g => g.querySelector('.cc-group-body')?.setAttribute('inert', ''));
   const note = document.createElement('p');
   note.className = 'cc-locked-note';
-  note.textContent = 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.';
+  note.textContent = why === 'Final'
+    ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.'
+    : 'Channel selected — Copy and Design are locked. Use Back to image edit (or deselect the channel) to change them.';
   groups[0].before(note);
 }
 
@@ -1216,7 +1234,9 @@ function renderEdit() {
     const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
     // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
-    if (nowIsFinal()) lockCopyPanel($('#editBody'));
+    // 매체를 고르면(사이즈가 보이는 3 단계) Copy · Design 은 읽기만 — 매체를 풀거나 Back to image edit 으로 가면 풀린다. Final 에셋도 잠긴다
+    if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
+    else if (state.step >= 2 && state.channel) lockCopyPanel($('#editBody'), 'Channel selected');
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
@@ -2761,8 +2781,8 @@ editBody.addEventListener('click', e => {
   const i = Number(b.dataset.i), act = b.dataset.libAct;
   if (act === 'change') pickLibrary(asset);
   else if (act === 'remove') libraryRemove(asset.id, i);
-  else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; setLibFinal(asset.id, []); state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
-  else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; syncViewedAsset(asset.id); refreshLibrary(); }
+  else if (act === 'clear') { setPicks(asset.id, []); setLibFinal(asset.id, []); setIdx(asset.id, 0); refreshLibrary(); }
+  else if (act === 'show' && i !== libIndex(asset.id)) { setIdx(asset.id, i); syncViewedAsset(asset.id); refreshLibrary(); }
 });
 // Final ↔ Selected assets — 끌어서 옮긴다
 let dragPick = null;
@@ -3057,7 +3077,7 @@ canvasEl.addEventListener('click', e => {
     rememberChannel(a.id, now.id);
     const picks = libPicks(a.id), cur = libIndex(a.id), fin = libFinal(a.id);
     const next = [...picks.keys()].map(k => (cur + 1 + k) % picks.length).find(k => !fin.includes(picks[k].id));
-    if (next !== undefined) { state.libraryIdx = { ...state.libraryIdx, [a.id]: next }; syncViewedAsset(a.id); }
+    if (next !== undefined) { setIdx(a.id, next); syncViewedAsset(a.id); }
     refreshLibrary();
     return;
   }

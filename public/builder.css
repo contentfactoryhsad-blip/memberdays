@@ -1071,3 +1071,6 @@ body.al-open { overflow: hidden; }
 .tb-lib-row.dragging { opacity: .45; }
 .tb-lib-row.final { background: var(--gray-50, #fafafa); }
 .tb-lib-row.final .tb-lib-no { color: #1f9d55; font-size: 14px; }
+.tb-lib-src { display: block; margin-top: 1px; font-size: 11px; color: var(--gray-400, #a3a3a3); }
+.al-notice { z-index: 210; }
+.al-card[data-full] { opacity: .6; }
