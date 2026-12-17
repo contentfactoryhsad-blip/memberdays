@@ -99,7 +99,7 @@ const iconPreview = (id, style) => `
   <span class="cc-icon-prev${style === 'line-white' ? ' dim' : ''}">${id ? iconSvg(id, style, 30) : ''}</span>`;
 
 /** Copy / Design 접기 상태 — 다시 그려도 유지 */
-const GROUP_OPEN = { copy: true, design: true };
+const GROUP_OPEN = { copy: false, design: false }; // 처음엔 둘 다 접어 둔다 (2026-12-17) — 누르면 펼친다, 펼친 상태는 기억
 
 /** designTop — Design 박스 맨 위에 넣을 칸 (키비 Image Position, lib/kvAdjust.js) */
 export function renderCopyPanel(cs, channel, designTop = '') {
