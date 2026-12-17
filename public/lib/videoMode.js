@@ -204,7 +204,14 @@ function paintClips(ctx, video, t) {
       if (!v.paused) v.pause();
       // 곧 시작하면 첫 프레임을 미리 찾아 둔다
       const st = clipSrcT(sl, e, it, r.a);
-      if (t < a && a - t < 1.5 && Math.abs(v.currentTime - st) > 0.05 && !v.seeking) v.currentTime = st;
+      if (Math.abs(v.currentTime - st) > 0.05 && !v.seeking) v.currentTime = st; // 구간 밖에선 늘 시작 프레임에서 기다린다
+      // 첫 프레임을 붙잡아 둔다 — 구간에 들어선 첫 프레임에 영상이 아직 안 풀렸어도 원래 영상 대신 이걸 그린다
+      if (v.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - st) <= 0.05) {
+        cur.clipLast ||= new Map();
+        let last = cur.clipLast.get(sl.n);
+        if (!last || last.id !== it.id) { last = document.createElement('canvas'); last.width = it.w; last.height = it.h; last.id = it.id; cur.clipLast.set(sl.n, last); }
+        last.getContext('2d').drawImage(v, 0, 0, it.w, it.h); last.ok = true;
+      }
       continue;
     }
     const want = clipSrcT(sl, e, it, t), d = want - v.currentTime;
@@ -214,11 +221,17 @@ function paintClips(ctx, video, t) {
       if (Math.abs(d) > 0.3 && !v.seeking) v.currentTime = want;
       else v.playbackRate = Math.max(0.85, Math.min(1.15, 1 + d * 2));
     }
-    if (v.readyState < 2) continue;
+    // 찾아가는 중(seek)·아직 안 풀린 순간에 건너뛰면 그 프레임만 원래 영상이 비친다 (이미지↔영상 바뀔 때 깜빡) —
+    // 마지막으로 풀린 프레임을 붙잡아 두고, 새 프레임이 없을 땐 그걸 그린다
+    cur.clipLast ||= new Map();
+    let last = cur.clipLast.get(sl.n);
+    if (!last || last.id !== it.id) { last = document.createElement('canvas'); last.width = it.w; last.height = it.h; last.id = it.id; cur.clipLast.set(sl.n, last); }
+    if (v.readyState >= 2 && !v.seeking) { last.getContext('2d').drawImage(v, 0, 0, it.w, it.h); last.ok = true; }
+    if (!last.ok) continue;
     const [x, y, w, h] = sl.rect, [cx, cy, dw, dh] = clipRect(sl, e, it);
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    ctx.drawImage(v, cx, cy, dw, dh);
+    ctx.drawImage(last, cx, cy, dw, dh);
     paintGrid(ctx, sl.rect);
     ctx.restore();
   }
@@ -1623,6 +1636,7 @@ function renderEditArea() {
     <div class="vd-scenes">${scenes}</div>
     <button type="button" class="vd-reset-all" data-vd-reset-all>Reset all text</button>`;
   syncCutScenes();
+  drawStrips($('#editBody'));
 }
 
 const FX_CHEV = '<svg class="vd-fx-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1708,9 +1722,11 @@ function segRowHtml(sl, g, k) {
         <p class="vd-seg-name">${esc(name)}${P ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
         <p class="muted">${time}${P ? ` · was ${esc(g.name)}` : ''}</p>
         <form class="row vd-url-form" data-vd-url="${key}">
-          <input type="url" placeholder="LG.com product URL" value="${esc(cur.slotUrl[key] || '')}" required ${busy ? 'disabled' : ''} />
+          <input type="url" placeholder="Product URL" value="${esc(cur.slotUrl[key] || '')}" required ${busy ? 'disabled' : ''} />
           <button type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Importing…' : 'Import'}</button>
         </form>
+      </div>
+      <div class="vd-seg-below">
         <div class="row">
           <label class="file-btn">Upload<input type="file" accept="image/*" data-vd-file="${key}" /></label>
         </div>
@@ -1733,7 +1749,7 @@ function clipRowHtml(sl, run) {
     const sc = e.scale || 100;
     trim = `
       <div class="vd-clip-trim${short ? ' short' : ''}" data-vd-clip-trim="${sl.n}" title="Drag the box to pick the part to show">
-        <div class="vd-clip-strip" style="background-image:url('${DIR}/${cur.type.key}/${it.strip}')"></div>
+        <canvas class="vd-clip-strip" data-vd-strip="${DIR}/${cur.type.key}/${it.strip}"></canvas>
         <div class="vd-clip-win" style="left:${short ? 0 : st / it.dur * 100}%;width:${short ? 100 : L / it.dur * 100}%"></div>
       </div>
       <p class="muted vd-clip-range" data-vd-clip-range="${sl.n}">${short ? `Whole clip (${fmt(it.dur)}) — shorter than the slot, so it repeats` : `Shows ${fmt(st)} – ${fmt(st + L)} of ${fmt(it.dur)}`}</p>
@@ -1748,11 +1764,38 @@ function clipRowHtml(sl, run) {
       </div>
       <div class="product-inputs">
         <p class="vd-seg-name">${esc(it ? it.name : 'Video')}${it ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
-        <p class="muted">${time} · ${fmt(L)}${it ? '' : ` · pick a ${esc(cat.label)} video`}</p>
-        <div class="row"><button type="button" class="btn vd-clip-pick" data-vd-clip-pick="${sl.n}">${it ? 'Change video' : 'Choose video'}</button></div>
-        ${trim}
+        <p class="muted">${time} · ${fmt(L)}</p>
+        <div class="row"><button type="button" class="btn vd-clip-pick" data-vd-clip-pick="${sl.n}">${it ? 'Change video' : `Choose ${esc(cat.label)} video`}</button></div>
       </div>
+      ${trim ? `<div class="vd-clip-edit">${trim}</div>` : ''}
     </div>`;
+}
+
+/**
+ * 필름스트립 — clips.py 가 만든 12칸 띠(16:9 프레임)를 그대로 늘리면 납작해진다.
+ * 상자 높이에 맞는 정사각 칸을 폭만큼 깔고, 칸마다 그 시각의 프레임 가운데를 잘라 넣는다 (시간 축은 그대로)
+ */
+const STRIP_FRAMES = 12;
+const stripImgs = new Map();
+function drawStrips(root = document) {
+  root.querySelectorAll('canvas[data-vd-strip]').forEach(cv => {
+    const src = cv.dataset.vdStrip;
+    let img = stripImgs.get(src);
+    if (!img) { img = new Image(); img.src = src; stripImgs.set(src, img); }
+    const paint = () => {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      const ctx = cv.getContext('2d'), fw = img.width / STRIP_FRAMES, fh = img.height;
+      const n = Math.max(1, Math.round(r.width / r.height)), cw = cv.width / n;
+      const sw = Math.min(fw, fh * cw / cv.height); // 칸 비율로 가운데 자르기
+      for (let i = 0; i < n; i++) {
+        const f = Math.min(STRIP_FRAMES - 1, Math.floor((i + 0.5) / n * STRIP_FRAMES));
+        ctx.drawImage(img, f * fw + (fw - sw) / 2, 0, sw, fh, Math.round(i * cw), 0, Math.ceil(cw), cv.height);
+      }
+    };
+    if (img.complete && img.naturalWidth) paint(); else img.addEventListener('load', paint, { once: true });
+  });
 }
 
 /** 영상 목록 창 — 그 칸 카테고리에서 하나 */
@@ -1833,6 +1876,7 @@ function selectSlot(n, toggle = false) {
     el.querySelector('.vd-scene-head')?.setAttribute('aria-expanded', String(on));
   });
   if (cur.slotSel) document.querySelector(`.vd-slot[data-slot="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  drawStrips(document.querySelector(`.vd-slot[data-slot="${n}"]`) || document); // 접혀 있던 칸은 폭이 0 이라 펼칠 때 그린다
 }
 
 /** 구간 가운데로 가서 멈춘다 */
