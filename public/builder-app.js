@@ -57,8 +57,33 @@ const edition = () => editionOf(state.edition);
  *   stage  : 제품을 처음 놓을 자리 — cx: 가로 중심, bottom: 발끝(바닥선), h: 제품 높이 (바탕 대비)
  *   examples: ['product', 'object'] 를 넣으면 미리보기 오른쪽 위에 예시 토글 — PRODUCT_EXAMPLE·OBJECT_EXAMPLE 자리를 잰 뒤에 켠다
  */
-// 이미지 빌더 탭 묶음 이름 (번호 → 이름). 비어 있는 번호는 `n.name` 으로 보인다
-const VISUAL_NAMES = { 1: '1.KV' };
+/**
+ * 2026-12-17 Select Visual Type › Static 구성 — KV CONTENT · MODEL & PRODUCT · BENEFIT GRAPHICS.
+ * 썸네일이 오기 전까지는 빨간 더미 칸(아이콘 + "Member Days"). 썸네일이 오면 그 칸의 draft 에
+ * { src: '<public/assets/memberdays 안 파일>', w, h } 를 넣으면 더미 대신 이미지가 보인다.
+ * Deal Type 은 17개 — 앞 4개만 이름이 정해졌고 나머지는 자리표시 이름 (DEAL_TYPES 에서 바꾼다).
+ */
+const DUMMY_ICONS = {
+  bag: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0M14 14.5a5 5 0 0 1 7 4.5"/>',
+  tv: '<rect x="3" y="7" width="18" height="12" rx="1.5"/><path d="M8 3l4 4 4-4"/>',
+  people_tv: '<circle cx="8" cy="8" r="3"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0"/><rect x="14" y="9" width="8" height="6" rx="1"/><path d="M16 19h4"/>',
+  box: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  coupon: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7z"/><path d="M10 7v10" stroke-dasharray="2 2"/>',
+  gift: '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13"/><path d="M12 7c-1.5-3-5-3-5-1s5 1 5 1 5-1 5-1-3.5-2-5 1z"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+};
+const dummyIcon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${DUMMY_ICONS[k] || DUMMY_ICONS.tag}</svg>`;
+const DEAL_TYPES = [
+  { name: 'Member Benefit', icon: 'people' },
+  { name: 'Bundle', icon: 'box' },
+  { name: 'Coupon', icon: 'coupon' },
+  { name: 'Gift', icon: 'gift' },
+  ...Array.from({ length: 13 }, (_, i) => ({ name: `Deal Type ${String(i + 5).padStart(2, '0')}`, icon: 'tag' })),
+];
+/** Static 칸 하나 — 누르면 가운데 라이브러리 창에서 에셋을 고른다 (library 가 비면 빈 칸 10개) */
+const visualTile = (id, label, icon) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [] });
 
 const ASSET_GROUPS = [
   // 2026-12-01 시안 교체 중 — 에디션 탭 대신 에디션마다 한 줄 (Main Theme · Product Type).
@@ -70,10 +95,17 @@ const ASSET_GROUPS = [
   // 썸네일은 draft 에 { src: '<public/assets/memberdays 안 파일>', w, h } 를 넣으면 보인다 (null = 빈 가로 칸).
   // plain: New Year 때의 Frame·Background·Text 고르기를 띄우지 않고 칸 아래 이름도 쓰지 않는다 (이름은 묶음 제목).
   // library: 누르면 가운데 라이브러리 창(lib/assetLibrary.js)에서 에셋을 고른다 — [{ id, name, meta?, thumb? }] (비면 빈 칸 10개). ratio: 칸 비율. wide: 칸이 패널 폭 끝까지
-  // 묶음 이름: 정해진 것만 VISUAL_NAMES 에 적는다 (없으면 `n.name` 자리표시)
-  ...[1, 2, 3, 4].map(n => ({ key: `visual-${n}`, label: VISUAL_NAMES[n] || `${n}.name`, edition: 'new-year', wide: true, assets: [
-    { id: `visual-${n}`, label: VISUAL_NAMES[n] || `${n}.name`, draft: null, plain: true, ratio: '35 / 16', library: [] },
-  ] })),
+  { key: 'kv-content', label: 'KV CONTENT', edition: 'new-year', section: true, assets: [
+    visualTile('pre-kv', 'Pre KV', 'bag'),
+    visualTile('main-kv', 'Main KV', 'bag'),
+  ] },
+  { key: 'model-product', label: 'MODEL & PRODUCT', edition: 'new-year', section: true, assets: [
+    visualTile('single-model', 'Single Model', 'person'),
+    visualTile('group-model', 'Group Model', 'people'),
+    visualTile('product-model', 'Product + Model', 'people_tv'),
+  ] },
+  { key: 'benefit-graphics', label: 'BENEFIT GRAPHICS', edition: 'new-year', section: true,
+    assets: DEAL_TYPES.map((d, i) => visualTile(`deal-${String(i + 1).padStart(2, '0')}`, d.name, d.icon)) },
   { key: 'new-year', label: 'Dynamic Assets', edition: 'new-year', assets: [], videos: VIDEO_TYPES },
 ];
 /**
@@ -594,33 +626,46 @@ document.querySelector('.tb-rail')?.addEventListener('click', e => {
   renderPalette();
 });
 
+/**
+ * Select Visual Type 안의 Static · Video 전환 (2026-12-17) — Static 은 이미지 칸, Video 는 영상 목록
+ * (왼쪽 바의 Dynamic Assets 탭과 같은 목록). 고른 쪽은 새로고침해도 그대로
+ */
+let visualKind = localStorage.getItem('md-visual-kind') === 'video' ? 'video' : 'static';
+
 /** 접은 팔레트 묶음 (Dynamic Assets 머리 오른쪽 화살표) — 새로고침해도 그대로 */
 const collapsedGroups = new Set(JSON.parse(localStorage.getItem('md-collapsed-groups') || '[]'));
 
 function renderPalette() {
   syncRail();
   // 탭으로 나눴으면 — builder 탭은 이미지 에셋만, video 탭은 영상만
+  // Select Visual Type 탭에서 Video 를 고르면 Dynamic Assets 탭과 같은 영상 목록
+  const showKind = leftTab !== 'video';
+  const view = leftTab === 'video' || (showKind && visualKind === 'video') ? 'video' : leftTab;
   const groups = groupsFor().flatMap(g => {
-    if (!leftTab) return [g];
-    if (leftTab === 'video') return g.videos ? [{ ...g, assets: [] }] : [];
+    if (!view) return [g];
+    if (view === 'video') return g.videos ? [{ ...g, assets: [] }] : [];
     return g.assets.length ? [{ ...g, videos: null }] : [];
   });
+  const kindBar = showKind ? `
+    <div class="tb-kind" role="tablist">
+      ${[['static', 'Static'], ['video', 'Video']].map(([k, l]) => `<button type="button" role="tab" class="tb-kind-btn${visualKind === k ? ' active' : ''}" data-kind="${k}" aria-selected="${visualKind === k}">${l}</button>`).join('')}
+    </div>` : '';
   if (!groups.length && !SHOW_UPLOAD) {
-    $('#palette').innerHTML = '<p class="tb-palette-empty">Visual types will appear here. Videos are in <b>Dynamic Assets</b> on the left bar.</p>';
+    $('#palette').innerHTML = kindBar + '<p class="tb-palette-empty">Visual types will appear here. Videos are in <b>Dynamic Assets</b> on the left bar.</p>';
     return;
   }
-  $('#palette').innerHTML = groups.map(g => `
-    <section class="tb-group${g.videos && leftTab !== 'video' && collapsedGroups.has(g.key) ? ' collapsed' : ''}">
-      ${leftTab === 'video' ? '' /* 탭 제목이 Dynamic Assets — 묶음 머리는 뺀다 */ : g.videos ? `
+  $('#palette').innerHTML = kindBar + groups.map(g => `
+    <section class="tb-group${g.section ? ' tb-section' : ''}${g.videos && view !== 'video' && collapsedGroups.has(g.key) ? ' collapsed' : ''}">
+      ${view === 'video' ? '' /* 영상 목록 — 묶음 머리는 뺀다 */ : g.videos ? `
       <button type="button" class="tb-group-head" data-act="group-toggle" data-group="${g.key}" aria-expanded="${!collapsedGroups.has(g.key)}">
         <span class="tb-group-label">${esc(g.label)}</span>
         <svg class="tb-group-chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>` : g.label ? `<p class="tb-group-label">${esc(g.label)}</p>` : ''}
-      <div class="tb-grid${g.wide ? ' tb-grid-wide' : ''}">
+      <div class="tb-grid${g.wide ? ' tb-grid-wide' : ''}${g.section ? ' tb-grid-fill' : ''}">
         ${g.assets.map(a => `
           <button type="button" class="tb-cell${state.selectedId === a.id ? ' selected' : ''}" data-id="${a.id}">
-            <span class="tb-tile${a.art ? ' has-art' : ''}"${a.view ? ` style="height:auto;aspect-ratio:${TILE_RATIO}"` : a.pattern ? ` style="height:auto;aspect-ratio:${a.pattern.w} / ${a.pattern.h}"` : a.draft !== undefined ? ` style="width:100%;height:auto;aspect-ratio:${a.ratio || DRAFT_RATIO}"` : ''}>${a.art ? `<img src="${thumbUrl(a)}" alt="${esc(`${a.label} ${toneOf(a.tone).label}`)}" loading="lazy" draggable="false" />` : ''}</span>
-            ${a.plain ? '' : a.draft !== undefined
+            <span class="tb-tile${a.art ? ' has-art' : a.dummy ? ' tb-dummy' : ''}"${a.view ? ` style="height:auto;aspect-ratio:${TILE_RATIO}"` : a.pattern ? ` style="height:auto;aspect-ratio:${a.pattern.w} / ${a.pattern.h}"` : a.draft !== undefined ? ` style="width:100%;height:auto;aspect-ratio:${a.ratio || DRAFT_RATIO}"` : ''}>${a.art ? `<img src="${thumbUrl(a)}" alt="${esc(`${a.label} ${toneOf(a.tone).label}`)}" loading="lazy" draggable="false" />` : a.dummy ? `${dummyIcon(a.dummy)}<span>Member Days</span>` : ''}</span>
+            ${a.plain ? (a.caption ? `<span class="tb-caption">${esc(a.label)}</span>` : '') : a.draft !== undefined
               ? `<span class="tb-caption">${esc(a.label)}</span>`
               : `<span class="tb-caption tb-tone tb-tone-${a.tone}"><span class="tb-tone-dot">${toneOf(a.tone).icon}</span>${toneOf(a.tone).label}</span>`}
           </button>`).join('')}
@@ -2386,6 +2431,13 @@ function syncScene() {
 
 $('#palette').addEventListener('click', e => {
   if (e.target.closest('[data-act="upload-pick"]')) { $('#uploadInput')?.click(); return; }
+  const kind = e.target.closest('[data-kind]');
+  if (kind) {
+    visualKind = kind.dataset.kind;
+    localStorage.setItem('md-visual-kind', visualKind);
+    renderPalette();
+    return;
+  }
   const tog = e.target.closest('[data-act="group-toggle"]');
   if (tog) {
     const k = tog.dataset.group;
