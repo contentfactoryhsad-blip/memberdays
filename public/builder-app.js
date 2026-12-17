@@ -339,6 +339,44 @@ function libraryNav(d) {
 }
 
 /** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
+/** 경고 팝업 — "다른 이미지를 수정할까요?" 예(Yes)면 true, 아니오·Esc·바깥 클릭이면 false */
+function confirmSwitch() {
+  return new Promise(resolve => {
+    const root = document.createElement('div');
+    root.className = 'al-backdrop';
+    root.innerHTML = `
+      <div class="tb-warn" role="alertdialog" aria-modal="true" aria-labelledby="warnTitle">
+        <p class="tb-warn-icon" aria-hidden="true">!</p>
+        <p class="tb-warn-title" id="warnTitle">Edit a different image?</p>
+        <p class="tb-warn-text">The image you were editing will be reset.</p>
+        <div class="tb-warn-actions">
+          <button type="button" class="tb-warn-no">Cancel</button>
+          <button type="button" class="tb-warn-yes">Edit another image</button>
+        </div>
+      </div>`;
+    const done = v => { document.removeEventListener('keydown', onKey, true); root.remove(); document.body.classList.remove('al-open'); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    root.addEventListener('click', e => { if (e.target === root) done(false); });
+    root.querySelector('.tb-warn-no').addEventListener('click', () => done(false));
+    root.querySelector('.tb-warn-yes').addEventListener('click', () => done(true));
+    document.addEventListener('keydown', onKey, true);
+    document.body.classList.add('al-open');
+    document.body.appendChild(root);
+    root.querySelector('.tb-warn-yes').focus();
+  });
+}
+/** 지금 고치던 이미지(라이브러리 칸)를 처음 상태로 — 고른 에셋·Copy·Design·매체를 비우고 빈 화면으로 */
+function resetEditing() {
+  const prev = findAsset(state.selectedId)?.asset;
+  if (prev?.library) {
+    state.libraryPick = { ...state.libraryPick, [prev.id]: [] };
+    state.libraryIdx = { ...state.libraryIdx, [prev.id]: 0 };
+  }
+  state.copy = newCopyState();
+  state.channel = null;
+  selectAsset(null);
+}
+
 function pickLibrary(lib) {
   void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id), max: LIB_MAX, sub: `Check up to ${LIB_MAX} assets, then use them together.` }).then(picks => {
     if (!picks) return;
@@ -2532,6 +2570,18 @@ $('#palette').addEventListener('click', e => {
   }
   const cell = e.target.closest('.tb-cell');
   if (!cell) return;
+  // 이미지를 고치던 중에 다른 칸을 누르면 — 지금 고치던 것은 리셋된다고 먼저 묻는다 (같은 칸을 다시 누르면 그냥 지나간다)
+  const editing = findAsset(state.selectedId)?.asset;
+  if (editing?.library && libPicks(editing.id).length && cell.dataset.id !== editing.id && !cell.disabled) {
+    const nextId = cell.dataset.id;
+    void confirmSwitch().then(ok => {
+      if (!ok) return;
+      resetEditing();
+      // 비워 둔 상태에서 눌렀던 칸을 다시 누른다 — 이번엔 묻지 않는다 (팔레트를 다시 그렸으니 id 로 새로 찾는다)
+      $(`#palette .tb-cell[data-id="${nextId}"]`)?.click();
+    });
+    return;
+  }
   // 영상 타입 — 이미지 선택을 비우고 영상 모드로 (같은 타일을 다시 누르면 닫는다)
   if (isVideoId(cell.dataset.id)) {
     const same = currentVideoId() === cell.dataset.id;
