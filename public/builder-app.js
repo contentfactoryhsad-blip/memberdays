@@ -26,6 +26,7 @@ import { importFromUrl, importFromFile, editProduct } from './lib/productImportF
 import { DEFAULT_FX, cloneFx, createBackground, drawComposite } from './lib/composite.js';
 import { newCopyState, renderCopyPanel, bindCopyPanel } from './lib/channelCopy.js';
 import { slotsForChannel, drawSlot, logosReady, onIconLoad } from './lib/channelSlots.js';
+import { openAssetLibrary } from './lib/assetLibrary.js';
 import { VIDEO_TYPES, VIDEO_CATS, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
 import { captureHubCountry, logUsage, makeThumb, thumbName, newOutputId, uploadOutput } from './lib/usageClient.js';
 
@@ -62,6 +63,13 @@ const ASSET_GROUPS = [
   // 매체 사이즈 그리기는 시안이 확정되면 붙인다 (Pattern 배치 로직은 lib/patternLayout.js 에 남겨 둠)
   // 2026-12-14 New Year·Lunar 타일 4개(ny-main, ny-product, lny-main, lny-product) 제거 — Memberdays 에셋이 오면 여기 채운다
   // videos: 영상 타입 (lib/videoMode.js) — 고르면 가운데가 영상 미리보기, 오른쪽이 문구 편집으로 바뀐다
+  // 2026-12-17 이미지 빌더 탭 기본 묶음 4개 (블프 빌더처럼 묶음 이름이 왼쪽 위, 그 아래 가로형 칸).
+  // 썸네일은 draft 에 { src: '<public/assets/memberdays 안 파일>', w, h } 를 넣으면 보인다 (null = 빈 가로 칸).
+  // plain: New Year 때의 Frame·Background·Text 고르기를 띄우지 않고 칸 아래 이름도 쓰지 않는다 (이름은 묶음 제목).
+  // library: 누르면 가운데 라이브러리 창(lib/assetLibrary.js)에서 에셋을 고른다 — [{ id, name, meta?, thumb? }] (비면 빈 칸 10개). ratio: 칸 비율. wide: 칸이 패널 폭 끝까지
+  ...[1, 2, 3, 4].map(n => ({ key: `visual-${n}`, label: `${n}.name`, edition: 'new-year', wide: true, assets: [
+    { id: `visual-${n}`, label: `${n}.name`, draft: null, plain: true, ratio: '35 / 16', library: [] },
+  ] })),
   { key: 'new-year', label: 'Dynamic Assets', edition: 'new-year', assets: [], videos: VIDEO_TYPES },
 ];
 /**
@@ -133,7 +141,7 @@ const groupsFor = () => ASSET_GROUPS.map(g => ({
   })),
 }));
 /** 미리보기·Edit panel 아래 한 줄 — 에디션 · 비주얼 타입 · 톤 */
-const metaOf = (group, asset) => asset.custom ? esc(group.label) : asset.draft !== undefined
+const metaOf = (group, asset) => asset.plain ? 'Visual type' : asset.custom ? esc(group.label) : asset.draft !== undefined
   ? `${esc(editionOf(asset.edition).label)} · ${esc(asset.label)}`
   : `${esc(editionOf(asset.edition).label)} · ${esc(group.label)} · ${toneOf(asset.tone).label}`;
 
@@ -247,6 +255,39 @@ const SHOW_UPLOAD = false; // 왼쪽 바 UPLOAD IMAGE 란 — 당분간 숨김 (
 const UPLOAD_GROUP = { key: 'upload', label: 'Upload Image' };
 let uploadAsset = null; // 올리기 전엔 null — { id, base, label, tone, custom, art, banner: { src: dataURL, w, h }, size, text, ground, view }
 const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`);
+
+/**
+ * 라이브러리 칸에서 고른 에셋들 — state.libraryPick[칸 id] (고른 순서), 지금 보는 것 state.libraryIdx[칸 id].
+ * 위 미리보기에서 화살표로 넘겨 보는 에셋 = 아래 채널 사이즈에 쓰는 에셋 (libraryNow). 넘기면 채널 사이즈도 다시 그린다
+ */
+const libPicks = id => state.libraryPick?.[id] || [];
+const libIndex = id => Math.min(state.libraryIdx?.[id] || 0, Math.max(0, libPicks(id).length - 1));
+const libraryNow = id => libPicks(id)[libIndex(id)] || null;
+const LIB_ARROW = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
+/** 미리보기 안 — 지금 에셋(썸네일 또는 빈 칸) + 좌우 화살표 + 몇 번째 */
+function libraryArtHtml(asset) {
+  const picks = libPicks(asset.id), now = libraryNow(asset.id), n = picks.length;
+  const art = now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
+    : `${IMAGE_ICON}<span>${now ? 'Artwork coming soon' : 'Click the box on the left to pick assets'}</span>${now ? `<span class="tb-lib-name">${esc(now.name)}</span>` : ''}`;
+  return `${art}
+    ${n > 1 ? `
+      <button type="button" class="tb-lib-nav prev" data-lib-nav="-1" aria-label="Previous asset">${LIB_ARROW(-1)}</button>
+      <button type="button" class="tb-lib-nav next" data-lib-nav="1" aria-label="Next asset">${LIB_ARROW(1)}</button>
+      <span class="tb-lib-count">${libIndex(asset.id) + 1} / ${n}</span>` : ''}`;
+}
+/** 고른 에셋 넘기기 (d = ±1, 끝에서 처음으로 돈다) — 미리보기·패널·채널 사이즈를 그 에셋으로 */
+function libraryNav(d) {
+  const asset = findAsset(state.selectedId)?.asset;
+  const n = asset?.library ? libPicks(asset.id).length : 0;
+  if (n < 2) return;
+  state.libraryIdx = { ...state.libraryIdx, [asset.id]: (libIndex(asset.id) + d + n) % n };
+  const art = $('#libArt');
+  if (art) art.innerHTML = libraryArtHtml(asset);
+  const nm = $('#libName');
+  if (nm) nm.textContent = `${asset.label} · ${libraryNow(asset.id).name}`;
+  renderEdit();
+  if (!$('#slots')?.hidden) renderSlots(); // 채널을 골라 둔 상태면 사이즈들도 지금 에셋으로
+}
 
 const findAsset = id => {
   if (!id) return null;
@@ -570,12 +611,12 @@ function renderPalette() {
       <button type="button" class="tb-group-head" data-act="group-toggle" data-group="${g.key}" aria-expanded="${!collapsedGroups.has(g.key)}">
         <span class="tb-group-label">${esc(g.label)}</span>
         <svg class="tb-group-chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>` : `<p class="tb-group-label">${esc(g.label)}</p>`}
-      <div class="tb-grid">
+      </button>` : g.label ? `<p class="tb-group-label">${esc(g.label)}</p>` : ''}
+      <div class="tb-grid${g.wide ? ' tb-grid-wide' : ''}">
         ${g.assets.map(a => `
           <button type="button" class="tb-cell${state.selectedId === a.id ? ' selected' : ''}" data-id="${a.id}">
-            <span class="tb-tile${a.art ? ' has-art' : ''}"${a.view ? ` style="height:auto;aspect-ratio:${TILE_RATIO}"` : a.pattern ? ` style="height:auto;aspect-ratio:${a.pattern.w} / ${a.pattern.h}"` : a.draft !== undefined ? ` style="width:100%;height:auto;aspect-ratio:${DRAFT_RATIO}"` : ''}>${a.art ? `<img src="${thumbUrl(a)}" alt="${esc(`${a.label} ${toneOf(a.tone).label}`)}" loading="lazy" draggable="false" />` : ''}</span>
-            ${a.draft !== undefined
+            <span class="tb-tile${a.art ? ' has-art' : ''}"${a.view ? ` style="height:auto;aspect-ratio:${TILE_RATIO}"` : a.pattern ? ` style="height:auto;aspect-ratio:${a.pattern.w} / ${a.pattern.h}"` : a.draft !== undefined ? ` style="width:100%;height:auto;aspect-ratio:${a.ratio || DRAFT_RATIO}"` : ''}>${a.art ? `<img src="${thumbUrl(a)}" alt="${esc(`${a.label} ${toneOf(a.tone).label}`)}" loading="lazy" draggable="false" />` : ''}</span>
+            ${a.plain ? '' : a.draft !== undefined
               ? `<span class="tb-caption">${esc(a.label)}</span>`
               : `<span class="tb-caption tb-tone tb-tone-${a.tone}"><span class="tb-tone-dot">${toneOf(a.tone).icon}</span>${toneOf(a.tone).label}</span>`}
           </button>`).join('')}
@@ -740,13 +781,14 @@ function renderCanvas() {
   const { asset, group } = hit;
   if (asset.draft !== undefined && !asset.banner) {
     // 시안 — 한 장을 그대로 보인다. 아직 없으면 빈 박스
+    const now = asset.library && libraryNow(asset.id);
     $('#canvas').innerHTML = `
       <div class="tb-preview">
-        <div class="tb-preview-art" style="aspect-ratio:${draftRatio(asset)}">
-          ${asset.draft ? `<img src="${ASSET_DIR}/${asset.draft.src}" alt="${esc(asset.label)}" draggable="false" />` : `${IMAGE_ICON}<span>Artwork coming soon</span>`}
+        <div class="tb-preview-art"${asset.library ? ' id="libArt"' : ''} style="aspect-ratio:${draftRatio(asset)}">
+          ${asset.library ? libraryArtHtml(asset) : asset.draft ? `<img src="${ASSET_DIR}/${asset.draft.src}" alt="${esc(asset.label)}" draggable="false" />` : `${IMAGE_ICON}<span>Artwork coming soon</span>`}
         </div>
         <div class="tb-preview-foot">
-          <p class="name">${esc(asset.label)}</p>
+          <p class="name"${asset.library ? ' id="libName"' : ''}>${esc(asset.label)}${now ? ` · ${esc(now.name)}` : ''}</p>
           <p class="meta">${metaOf(group, asset)}</p>
         </div>
       </div>
@@ -872,12 +914,14 @@ function renderSlots() {
     const box = $('#slots');
     if (!box) return;
     const hit = findAsset(state.selectedId);
-    const on = SHOW_SLOTS && state.step >= 2 && state.channel && hit && (hit.asset.banner || hit.asset.art);
+    const on = SHOW_SLOTS && state.step >= 2 && state.channel && hit && (hit.asset.banner || hit.asset.art || (hit.asset.library && libPicks(hit.asset.id).length));
     const pattern = hit?.asset.pattern ? { seed: state.copy.patternSeed } : null;
     box.hidden = !on;
     if (!on) return;
     if (hit.asset.draft !== undefined) {
-      box.innerHTML = '<p class="tb-slots-empty">Channel sizes for this visual are coming soon.</p>';
+      // 라이브러리 칸 — 위에서 넘겨 보는 에셋(libraryNow)으로 사이즈를 그린다. 에셋 이미지가 오면 여기서 drawSlot 에 넘긴다
+      const now = hit.asset.library && libraryNow(hit.asset.id);
+      box.innerHTML = `<p class="tb-slots-empty">Channel sizes for ${now ? `<b>${esc(now.name)}</b>` : 'this visual'} are coming soon.</p>`;
       box.dataset.keys = '';
       return;
     }
@@ -940,11 +984,11 @@ function renderEdit() {
     $('#editBody').innerHTML = `
       <div class="tb-edit-asset">
         <p class="name">${esc(asset.label)}</p>
-        <p class="meta">${metaOf(group, asset)}</p>
+        ${asset.plain ? (libPicks(asset.id).length ? `<p class="meta">${libPicks(asset.id).length} asset${libPicks(asset.id).length > 1 ? 's' : ''} picked · now ${esc(libraryNow(asset.id).name)} (${libIndex(asset.id) + 1}/${libPicks(asset.id).length})</p>` : '') : `<p class="meta">${metaOf(group, asset)}</p>`}
         ${asset.draft ? `<div class="tb-edit-frame" style="aspect-ratio:${draftRatio(asset)}"><img src="${ASSET_DIR}/${asset.draft.src}" alt="${esc(asset.label)}" draggable="false" /></div>` : ''}
         <p class="hint">${asset.draft ? 'Draft visual — editing tools come with the final artwork.' : 'Artwork coming soon.'}</p>
       </div>
-      ${draftPickers(asset)}
+      ${asset.plain ? '' : draftPickers(asset)}
       ${asset.objects ? draftObjectPanel() : ''}`;
     return;
   }
@@ -2356,9 +2400,36 @@ $('#palette').addEventListener('click', e => {
     else void openVideo(cell.dataset.id).then(renderPalette);
     return;
   }
+  // 라이브러리가 있는 칸 — 가운데 창에서 에셋을 고르면 그 칸을 고른다 (닫으면 그대로)
+  const lib = findAsset(cell.dataset.id)?.asset;
+  if (lib?.library) {
+    void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id) }).then(picks => {
+      if (!picks) return;
+      if (videoActive()) closeVideo();
+      const was = libraryNow(lib.id);
+      state.libraryPick = { ...state.libraryPick, [lib.id]: picks };
+      // 보던 에셋이 남아 있으면 그 자리를 그대로 — 아니면 첫 번째부터
+      state.libraryIdx = { ...state.libraryIdx, [lib.id]: Math.max(0, picks.findIndex(p => p.id === was?.id)) };
+      if (state.selectedId !== lib.id) selectAsset(lib.id); else { renderCanvas(); renderEdit(); }
+    });
+    return;
+  }
   if (videoActive()) closeVideo();
   // 같은 타일을 다시 누르면 선택 해제 (BF 와 동일)
   selectAsset(state.selectedId === cell.dataset.id ? null : cell.dataset.id);
+});
+
+// 미리보기 좌우 화살표 · 키보드 ←/→ — 고른 에셋 넘겨 보기
+$('#canvas').addEventListener('click', e => {
+  const b = e.target.closest('[data-lib-nav]');
+  if (b) libraryNav(Number(b.dataset.libNav));
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (videoActive() || document.querySelector('.al-backdrop, .pi-backdrop') || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (!findAsset(state.selectedId)?.asset.library) return;
+  e.preventDefault();
+  libraryNav(e.key === 'ArrowLeft' ? -1 : 1);
 });
 
 $('#palette').addEventListener('change', e => {

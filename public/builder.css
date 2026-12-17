@@ -108,6 +108,7 @@ button.tb-rail-row { border: 0; background: transparent; font: inherit; text-ali
 .tb-group { display: flex; flex-direction: column; gap: 8px; }
 .tb-group-label { margin: 0; padding: 0 4px; font-size: 12px; font-weight: 500; color: var(--gray-400); letter-spacing: .025em; }
 .tb-grid { display: grid; grid-template-columns: repeat(2, 140px); gap: 8px; }
+.tb-grid-wide { grid-template-columns: 1fr; } /* 이미지 빌더 탭 묶음 — 가로 칸이 패널 폭 끝까지 (비율은 그대로) */
 
 .tb-cell { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; text-align: left; }
 .tb-tile {
@@ -919,3 +920,46 @@ textarea.vd-text { resize: none; line-height: 1.35; min-height: 34px; overflow: 
 
 /* 왼쪽 탭에 보여줄 에셋이 아직 없을 때 */
 .tb-palette-empty { margin: 24px 20px; font-size: 13px; line-height: 1.5; color: var(--gray-500); }
+
+/* ── 에셋 라이브러리 창 (lib/assetLibrary.js) — 왼쪽 Visual Type 묶음을 누르면 가운데에 뜬다 ── */
+body.al-open { overflow: hidden; }
+.al-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 40px; background: rgb(0 0 0 / .45); }
+.al-modal { display: flex; flex-direction: column; width: min(1200px, 100%); max-height: min(860px, 100%); overflow: hidden; background: #fff; border-radius: 20px; box-shadow: 0 30px 60px -12px rgb(0 0 0 / .35); }
+.al-head { display: flex; align-items: center; gap: 16px; padding: 22px 28px; border-bottom: 1px solid var(--gray-200, #e5e5e5); }
+.al-head > div { flex: 1; min-width: 0; }
+.al-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--gray-900, #171717); }
+.al-sub { margin: 4px 0 0; font-size: 14px; color: var(--gray-500, #737373); }
+.al-search { width: 340px; max-width: 40%; height: 44px; padding: 0 18px; border: 1px solid var(--gray-200, #e5e5e5); border-radius: 999px; font: inherit; font-size: 15px; outline: none; }
+.al-search:focus { border-color: var(--gray-900, #171717); }
+.al-close { flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--gray-200, #e5e5e5); border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; color: var(--gray-900, #171717); cursor: pointer; }
+.al-close:hover { background: var(--gray-50, #fafafa); }
+.al-body { flex: 1; overflow-y: auto; padding: 24px 28px; }
+.al-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+.al-all { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--gray-700, #404040); text-decoration: underline; cursor: pointer; }
+.al-count { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-700, #404040); }
+.al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.al-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--gray-200, #e5e5e5); border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.al-card:hover { border-color: var(--gray-400, #a3a3a3); }
+.al-card.selected { border-color: var(--brand, #FD312E); box-shadow: 0 0 0 2px var(--brand, #FD312E); }
+.al-check { position: absolute; top: 18px; left: 18px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px;
+  border: 2px solid var(--gray-300, #d4d4d4); border-radius: 50%; background: #fff; font-size: 13px; font-weight: 700; color: #fff; }
+.al-card.selected .al-check { border-color: var(--brand, #FD312E); background: var(--brand, #FD312E); }
+.al-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; margin-bottom: 8px; border-radius: 8px; overflow: hidden;
+  background: repeating-conic-gradient(#f2f2f2 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.al-thumb img { max-width: 90%; max-height: 90%; object-fit: contain; }
+.al-name { overflow: hidden; font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; color: var(--gray-900, #171717); }
+.al-meta { font-size: 13px; color: var(--gray-500, #737373); }
+.al-none { grid-column: 1 / -1; margin: 40px 0; text-align: center; color: var(--gray-500, #737373); }
+.al-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px; border-top: 1px solid var(--gray-200, #e5e5e5); }
+.al-status { margin: 0; font-size: 17px; color: var(--gray-900, #171717); }
+.al-use { height: 52px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--brand, #FD312E); color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.al-use:disabled { opacity: .45; cursor: default; }
+
+/* 고른 에셋 넘겨 보기 — 미리보기 좌우 화살표 + 몇 번째 (builder-app.js libraryNav) */
+.tb-lib-nav { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px;
+  border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); box-shadow: 0 4px 14px rgb(0 0 0 / .18); color: var(--gray-900, #171717); cursor: pointer; }
+.tb-lib-nav:hover { background: #fff; }
+.tb-lib-nav.prev { left: 16px; }
+.tb-lib-nav.next { right: 16px; }
+.tb-lib-count { position: absolute; top: 14px; right: 16px; z-index: 2; padding: 4px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font-size: 13px; font-weight: 600; }
+.tb-lib-name { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; font-weight: 600; color: var(--gray-700, #404040); }
