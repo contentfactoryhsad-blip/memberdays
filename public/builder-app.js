@@ -57,6 +57,9 @@ const edition = () => editionOf(state.edition);
  *   stage  : 제품을 처음 놓을 자리 — cx: 가로 중심, bottom: 발끝(바닥선), h: 제품 높이 (바탕 대비)
  *   examples: ['product', 'object'] 를 넣으면 미리보기 오른쪽 위에 예시 토글 — PRODUCT_EXAMPLE·OBJECT_EXAMPLE 자리를 잰 뒤에 켠다
  */
+// 이미지 빌더 탭 묶음 이름 (번호 → 이름). 비어 있는 번호는 `n.name` 으로 보인다
+const VISUAL_NAMES = { 1: '1.KV' };
+
 const ASSET_GROUPS = [
   // 2026-12-01 시안 교체 중 — 에디션 탭 대신 에디션마다 한 줄 (Main Theme · Product Type).
   // draft: 시안 한 장 { src, w, h } — 미리보기만 보인다. null 이면 빈 칸 (Artwork coming soon).
@@ -67,8 +70,9 @@ const ASSET_GROUPS = [
   // 썸네일은 draft 에 { src: '<public/assets/memberdays 안 파일>', w, h } 를 넣으면 보인다 (null = 빈 가로 칸).
   // plain: New Year 때의 Frame·Background·Text 고르기를 띄우지 않고 칸 아래 이름도 쓰지 않는다 (이름은 묶음 제목).
   // library: 누르면 가운데 라이브러리 창(lib/assetLibrary.js)에서 에셋을 고른다 — [{ id, name, meta?, thumb? }] (비면 빈 칸 10개). ratio: 칸 비율. wide: 칸이 패널 폭 끝까지
-  ...[1, 2, 3, 4].map(n => ({ key: `visual-${n}`, label: `${n}.name`, edition: 'new-year', wide: true, assets: [
-    { id: `visual-${n}`, label: `${n}.name`, draft: null, plain: true, ratio: '35 / 16', library: [] },
+  // 묶음 이름: 정해진 것만 VISUAL_NAMES 에 적는다 (없으면 `n.name` 자리표시)
+  ...[1, 2, 3, 4].map(n => ({ key: `visual-${n}`, label: VISUAL_NAMES[n] || `${n}.name`, edition: 'new-year', wide: true, assets: [
+    { id: `visual-${n}`, label: VISUAL_NAMES[n] || `${n}.name`, draft: null, plain: true, ratio: '35 / 16', library: [] },
   ] })),
   { key: 'new-year', label: 'Dynamic Assets', edition: 'new-year', assets: [], videos: VIDEO_TYPES },
 ];
