@@ -308,31 +308,10 @@ const bannerSrc = a => (a.custom ? a.banner.src : `${ASSET_DIR}/${a.banner.src}`
  * 라이브러리 칸에서 고른 에셋들 — state.libraryPick[칸 id] (고른 순서), 지금 보는 것 state.libraryIdx[칸 id].
  * 위 미리보기에서 화살표로 넘겨 보는 에셋 = 아래 채널 사이즈에 쓰는 에셋 (libraryNow). 넘기면 채널 사이즈도 다시 그린다
  */
+const LIB_MAX = 10; // 한 칸에 고를 수 있는 에셋 — 최대 10개
 const libPicks = id => state.libraryPick?.[id] || [];
 const libIndex = id => Math.min(state.libraryIdx?.[id] || 0, Math.max(0, libPicks(id).length - 1));
 const libraryNow = id => libPicks(id)[libIndex(id)] || null;
-/**
- * 고른 에셋마다 얹는 글자 — state.libraryText[칸 id][에셋 id] = { value, color } (2026-12-17).
- * Edit panel 에서 에셋 줄을 누르면 그 아래 편집 칸(글자·색)이 열리고, 미리보기 위에 바로 보인다
- */
-const LIB_TEXT_COLORS = [
-  { key: '#FFFFFF', label: 'White' },
-  { key: '#111111', label: 'Black' },
-  { key: '#EA1917', label: 'LG Red' },
-  { key: '#A50034', label: 'LG Burgundy' },
-  { key: '#F3ECE6', label: 'Cream' },
-  { key: '#EFD29A', label: 'Gold' },
-];
-const LIB_TEXT_DEFAULT = { value: '', color: '#FFFFFF' };
-const libText = (id, aid) => ({ ...LIB_TEXT_DEFAULT, ...state.libraryText?.[id]?.[aid] });
-function setLibText(id, aid, patch) {
-  state.libraryText = { ...state.libraryText, [id]: { ...state.libraryText?.[id], [aid]: { ...libText(id, aid), ...patch } } };
-}
-/** 미리보기 위 글자 — 비어 있으면 그리지 않는다 */
-const libTextHtml = (id, now) => {
-  const t = now && libText(id, now.id);
-  return `<p class="tb-lib-text" id="libText"${t?.value ? '' : ' hidden'} style="color:${esc(t?.color || LIB_TEXT_DEFAULT.color)}">${esc(t?.value || '')}</p>`;
-};
 const LIB_ARROW = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
 /** 미리보기 안 — 지금 에셋(썸네일 또는 빈 칸) + 좌우 화살표 + 몇 번째 */
 function libraryArtHtml(asset) {
@@ -340,7 +319,6 @@ function libraryArtHtml(asset) {
   const art = now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
     : `${IMAGE_ICON}<span>${now ? 'Artwork coming soon' : 'Click the box on the left to pick assets'}</span>${now ? `<span class="tb-lib-name">${esc(now.name)}</span>` : ''}`;
   return `${art}
-    ${libTextHtml(asset.id, now)}
     ${n > 1 ? `
       <button type="button" class="tb-lib-nav prev" data-lib-nav="-1" aria-label="Previous asset">${LIB_ARROW(-1)}</button>
       <button type="button" class="tb-lib-nav next" data-lib-nav="1" aria-label="Next asset">${LIB_ARROW(1)}</button>
@@ -362,8 +340,7 @@ function libraryNav(d) {
 
 /** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
 function pickLibrary(lib) {
-  libEditOpen = false;
-  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id) }).then(picks => {
+  void openAssetLibrary({ title: lib.label, items: lib.library, selected: libPicks(lib.id).map(p => p.id), max: LIB_MAX, sub: `Check up to ${LIB_MAX} assets, then use them together.` }).then(picks => {
     if (!picks) return;
     if (videoActive()) closeVideo();
     const was = libraryNow(lib.id);
@@ -375,9 +352,17 @@ function pickLibrary(lib) {
 }
 /** 고른 에셋이 바뀐 뒤 — 미리보기·Edit panel·(채널을 골라 뒀으면) 사이즈를 다시 그린다 */
 function refreshLibrary() {
-  renderCanvas(); renderEdit();
-  renderSteps(); // 미리보기를 다시 만들면 OK·채널 목록도 새로 생긴다 — 지금 단계에 맞춰 숨긴다
-  if (!$('#slots')?.hidden) renderSlots();
+  const asset = findAsset(state.selectedId)?.asset, art = $('#libArt');
+  if (asset?.library && art) {
+    // 미리보기 안쪽만 바꾼다 — 채널 목록·고른 채널·사이즈는 그대로 (채널을 고른 뒤에도 에셋을 고칠 수 있다)
+    art.innerHTML = libraryArtHtml(asset);
+    const now = libraryNow(asset.id), nm = $('#libName');
+    if (nm) nm.textContent = `${asset.label}${now ? ` · ${now.name}` : ''}`;
+    renderEdit();
+    renderSlots();
+    return;
+  }
+  renderCanvas(); renderEdit(); renderSteps();
 }
 /** Edit panel 의 고른 에셋 목록 — 누르면 그 에셋을 보고, × 로 빼고, Change 로 다시 고른다 (2026-12-17) */
 function libraryListHtml(asset) {
@@ -385,7 +370,7 @@ function libraryListHtml(asset) {
   return `
     <div class="tb-lib-picks">
       <div class="tb-lib-picks-head">
-        <p class="tb-lib-picks-title">Selected assets${picks.length ? ` · ${picks.length}` : ''}</p>
+        <p class="tb-lib-picks-title">Selected assets · ${picks.length} / ${LIB_MAX}</p>
         <button type="button" class="tb-lib-change" data-lib-act="change">${picks.length ? 'Change' : 'Pick assets'}</button>
       </div>
       ${picks.length ? `<ul class="tb-lib-list">
@@ -397,30 +382,11 @@ function libraryListHtml(asset) {
             <span class="tb-lib-label">${esc(p.name)}</span>
           </button>
           <button type="button" class="tb-lib-remove" data-lib-act="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button>
-          ${i === cur && libEditOpen ? libraryEditorHtml(asset.id, p) : ''}
         </li>`).join('')}
       </ul>
       <button type="button" class="tb-lib-clear" data-lib-act="clear">Remove all</button>` : '<p class="tb-lib-none">No assets selected.</p>'}
     </div>`;
 }
-/** 에셋 줄 아래 편집 칸 — 글자 · 글자색 (줄을 누르면 열리고, 다시 누르면 닫힌다) */
-let libEditOpen = false;
-function libraryEditorHtml(id, p) {
-  const t = libText(id, p.id);
-  const preset = LIB_TEXT_COLORS.some(c => c.key.toLowerCase() === t.color.toLowerCase());
-  return `
-    <div class="tb-lib-editor">
-      <p class="tb-acc-item-label">Text</p>
-      <textarea class="tb-text-input" data-lib-text="value" rows="2" spellcheck="false" placeholder="Type your text">${esc(t.value)}</textarea>
-      <p class="hint">Press Enter for a new line. The text shows on the preview.</p>
-      <p class="tb-acc-item-label">Text color</p>
-      <div class="tb-swatches">
-        ${LIB_TEXT_COLORS.map(c => `<button type="button" class="tb-swatch${c.key.toLowerCase() === t.color.toLowerCase() ? ' on' : ''}" data-lib-color="${c.key}" title="${c.label}" aria-label="${c.label}" style="--a:${c.key};--b:${c.key}"></button>`).join('')}
-        <label class="tb-swatch custom${preset ? '' : ' on'}" title="Custom color" style="--c:${esc(t.color)}"><input type="color" data-lib-text="color" value="${esc(t.color)}" /></label>
-      </div>
-    </div>`;
-}
-
 /** 고른 에셋 하나 빼기 — 보던 것보다 앞을 빼면 보던 에셋을 그대로 유지한다 */
 function libraryRemove(id, i) {
   const picks = libPicks(id).filter((_, k) => k !== i);
@@ -1133,7 +1099,9 @@ function renderEdit() {
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
   const channel = state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel);
   if (channel) {
-    $('#editBody').innerHTML = renderCopyPanel(state.copy, channel);
+    // 라이브러리 칸이면 고른 에셋 목록을 Copy 패널 위에 계속 둔다 — 채널을 고른 뒤에도 보기·글자·빼기·바꾸기
+    const libAsset = hit.asset.library ? hit.asset : null;
+    $('#editBody').innerHTML = (libAsset ? libraryListHtml(libAsset) : '') + renderCopyPanel(state.copy, channel);
     return;
   }
   const { asset, group } = hit;
@@ -2659,39 +2627,7 @@ editBody.addEventListener('click', e => {
   if (act === 'change') pickLibrary(asset);
   else if (act === 'remove') libraryRemove(asset.id, i);
   else if (act === 'clear') { state.libraryPick = { ...state.libraryPick, [asset.id]: [] }; state.libraryIdx = { ...state.libraryIdx, [asset.id]: 0 }; refreshLibrary(); }
-  else if (act === 'show') {
-    // 다른 에셋을 누르면 그 에셋을 보고 편집 칸을 연다 — 보던 줄을 다시 누르면 편집 칸을 접었다 폈다
-    libEditOpen = i === libIndex(asset.id) ? !libEditOpen : true;
-    state.libraryIdx = { ...state.libraryIdx, [asset.id]: i };
-    refreshLibrary();
-  }
-});
-// 고른 에셋 글자 편집 — 글자·색을 바꾸면 미리보기 글자만 바로 고친다 (패널을 다시 그리면 입력 커서가 사라진다)
-function syncLibText() {
-  const asset = findAsset(state.selectedId)?.asset, now = asset?.library && libraryNow(asset.id);
-  const el = $('#libText');
-  if (!now || !el) return;
-  const t = libText(asset.id, now.id);
-  el.textContent = t.value; el.hidden = !t.value; el.style.color = t.color;
-}
-editBody.addEventListener('input', e => {
-  const f = e.target.closest('[data-lib-text]');
-  const asset = f && findAsset(state.selectedId)?.asset, now = asset?.library && libraryNow(asset.id);
-  if (!now) return;
-  setLibText(asset.id, now.id, { [f.dataset.libText]: f.value });
-  if (f.dataset.libText === 'color') {
-    editBody.querySelectorAll('[data-lib-color]').forEach(b => b.classList.remove('on'));
-    const c = f.closest('.tb-swatch'); c.classList.add('on'); c.style.setProperty('--c', f.value);
-  }
-  syncLibText();
-});
-editBody.addEventListener('click', e => {
-  const b = e.target.closest('[data-lib-color]');
-  const asset = b && findAsset(state.selectedId)?.asset, now = asset?.library && libraryNow(asset.id);
-  if (!now) return;
-  setLibText(asset.id, now.id, { color: b.dataset.libColor });
-  editBody.querySelectorAll('.tb-lib-editor .tb-swatch').forEach(x => x.classList.toggle('on', x === b));
-  syncLibText();
+  else if (act === 'show' && i !== libIndex(asset.id)) { state.libraryIdx = { ...state.libraryIdx, [asset.id]: i }; refreshLibrary(); }
 });
 new MutationObserver(() => addSteppers(editBody)).observe(editBody, { childList: true, subtree: true });
 
