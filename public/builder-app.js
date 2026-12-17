@@ -61,7 +61,7 @@ const edition = () => editionOf(state.edition);
  * 2026-12-17 Select Visual Type › Static 구성 — KV CONTENT · MODEL & PRODUCT · BENEFIT GRAPHICS.
  * 썸네일이 오기 전까지는 빨간 더미 칸(아이콘 + "Member Days"). 썸네일이 오면 그 칸의 draft 에
  * { src: '<public/assets/memberdays 안 파일>', w, h } 를 넣으면 더미 대신 이미지가 보인다.
- * Deal Type 은 17개 — 앞 4개만 이름이 정해졌고 나머지는 자리표시 이름 (DEAL_TYPES 에서 바꾼다).
+ * Deal Type 은 17개 — 2026-12-17 사용자가 정한 이름·순서 (DEAL_TYPES 에서 바꾼다).
  */
 const DUMMY_ICONS = {
   bag: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
@@ -76,11 +76,23 @@ const DUMMY_ICONS = {
 };
 const dummyIcon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${DUMMY_ICONS[k] || DUMMY_ICONS.tag}</svg>`;
 const DEAL_TYPES = [
-  { name: 'Member Benefit', icon: 'people' },
-  { name: 'Bundle', icon: 'box' },
-  { name: 'Coupon', icon: 'coupon' },
-  { name: 'Gift', icon: 'gift' },
-  ...Array.from({ length: 13 }, (_, i) => ({ name: `Deal Type ${String(i + 5).padStart(2, '0')}`, icon: 'tag' })),
+  { name: 'Time/Flash Deal', icon: 'tag' },
+  { name: 'Weekend Deal', icon: 'tag' },
+  { name: 'Special Deal', icon: 'tag' },
+  { name: 'PTO', icon: 'tag' },
+  { name: 'Bundle / BOGO', icon: 'box' },
+  { name: 'Premium Deal', icon: 'tag' },
+  { name: 'Online Exclusive Deal', icon: 'tag' },
+  { name: 'Hot Deal', icon: 'tag' },
+  { name: 'Max Benefit', icon: 'coupon' },
+  { name: 'Trade in', icon: 'tv' },
+  { name: 'OBS Value Props', icon: 'bag' },
+  { name: 'Join Member', icon: 'people' },
+  { name: 'Added Event', icon: 'gift' },
+  { name: 'Review Event', icon: 'person' },
+  { name: 'Lucky Draw', icon: 'gift' },
+  { name: 'BigBig Deal', icon: 'tag' },
+  { name: 'Quiz Event', icon: 'person' },
 ];
 /** Static 칸 하나 — 누르면 가운데 라이브러리 창에서 에셋을 고른다 (library 가 비면 빈 칸 10개) */
 const visualTile = (id, label, icon) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [] });
