@@ -34,7 +34,7 @@ a.tb-pill:not(.outline-brand):hover { border-color: var(--gray-400); }
 /* 스텝 표시 — 헤더 가운데. 선으로 이은 동그라미 + 이름. 보기만 하는 표시라 눌리지 않는다 */
 .tb-steps {
   position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; justify-content: center; width: clamp(340px, 34vw, 520px); min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; width: clamp(420px, 40vw, 600px); min-width: 0;
   pointer-events: none; user-select: none; cursor: default;
 }
 .tb-step-row { display: flex; margin: 0; padding: 0; list-style: none; }
@@ -52,7 +52,7 @@ a.tb-pill:not(.outline-brand):hover { border-color: var(--gray-400); }
 .tb-step.done .tb-step-label { color: var(--gray-900, #171717); }
 .tb-step.active .tb-step-label { color: var(--gray-900, #171717); font-weight: 600; }
 @media (max-width: 1279px) {
-  .tb-steps { width: clamp(260px, 30vw, 380px); }
+  .tb-steps { width: clamp(300px, 36vw, 440px); }
   .tb-step-label { font-size: 11px; }
 }
 
@@ -1134,3 +1134,5 @@ body.al-open { overflow: hidden; }
 .tb-saved-del { width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--gray-500, #737373); font-size: 15px; line-height: 1; cursor: pointer; }
 .tb-saved-del:hover { background: rgb(0 0 0 / .1); color: var(--gray-900, #171717); }
 body.has-saved .tb-canvas { padding-bottom: 80px; }
+
+.tb-channels-ok-note { margin: 4px 0 -2px; }
