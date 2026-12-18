@@ -660,6 +660,7 @@ const newSlot = (i, kind = 'product') => ({
 const state = {
   edition: editionOf(new URLSearchParams(location.search).get('edition')).key, // EDITIONS key — 주소 ?edition=lunar 로 바로 열 수 있다
   selectedId: null,
+  slotTab: 'all', // 사이즈 미리보기 탭 — 'all' 이거나 고른 채널 key
   channels: [], // 고른 매체 key 들 (CHANNEL_ROWS) — 여러 개를 고를 수 있다. 한 번 더 누르면 그 매체만 해제. ALL 은 다른 매체와 같이 고르지 않는다
   step: 0, // 상단 스텝 (0 부터) — 에셋을 고르면 1, 매체를 고르면 2
   copy: newCopyState(), // 매체를 고르면 Edit panel 에 뜨는 Copy 값 (lib/channelCopy.js) — 매체를 바꿔도 이어진다
@@ -1167,6 +1168,18 @@ const SHOW_SLOTS = true;
 const HERO_PC = 'lgcom-ST0001-pc-1920x720', HERO_MO = 'lgcom-ST0001-mo-720x960';
 const heroFirst = list => [...list.filter(s => s.key === HERO_PC), ...list.filter(s => s.key === HERO_MO), ...list.filter(s => s.key !== HERO_PC && s.key !== HERO_MO)];
 const PUBLIC_SLOTS = new Set(CHANNEL_ROWS.flat().map(c => c.key).filter(k => k !== 'all'));
+// 고른 매체를 채널별 사이즈 묶음으로 — 2 개 이상이면 위에 탭(All · 채널별)을 달아 한 채널씩도 볼 수 있다
+function slotGroups(board) {
+  const keys = chKeys()[0] === 'all' ? [...PUBLIC_SLOTS] : chKeys().filter(k => PUBLIC_SLOTS.has(k));
+  const groups = keys.map(k => ({ k, label: CHANNEL_ROWS.flat().find(c => c.key === k)?.label || k, list: heroFirst(slotsForChannel(k, board)) })).filter(g => g.list.length);
+  const tabbed = groups.length > 1;
+  if (!tabbed || (state.slotTab !== 'all' && !groups.some(g => g.k !== undefined && g.k === state.slotTab))) state.slotTab = 'all';
+  return { groups, tabbed, shown: groups.filter(g => state.slotTab === 'all' || g.k === state.slotTab) };
+}
+const slotTabsHtml = groups => `<div class="tb-slot-tabs" role="tablist">
+  <button type="button" class="tb-slot-tab${state.slotTab === 'all' ? ' on' : ''}" role="tab" data-slot-tab="all">All <i>${groups.length}</i></button>
+  ${groups.map(g => `<button type="button" class="tb-slot-tab${state.slotTab === g.k ? ' on' : ''}" role="tab" data-slot-tab="${g.k}">${esc(g.label)}</button>`).join('')}
+</div>`;
 let slotsQueued = false;
 function renderSlots() {
   if (slotsQueued) return;
@@ -1183,14 +1196,27 @@ function renderSlots() {
     if (hit.asset.draft !== undefined) {
       // 라이브러리 칸 — 위에서 넘겨 보는 에셋(libraryNow)으로 사이즈를 그린다. 에셋 이미지가 오면 여기서 drawSlot 에 넘긴다
       const now = hit.asset.library && libraryNow(hit.asset.id);
-      box.innerHTML = `<p class="tb-slots-empty">Channel sizes for ${now ? `<b>${esc(now.name)}</b>` : 'this visual'} are coming soon.</p>`;
-      box.dataset.keys = '';
+      const { groups, tabbed, shown } = slotGroups('main');
+      if (!groups.length) {
+        box.innerHTML = `<p class="tb-slots-empty">Channel sizes for ${now ? `<b>${esc(now.name)}</b>` : 'this visual'} are coming soon.</p>`;
+        box.dataset.keys = '';
+        return;
+      }
+      // 에셋 이미지가 오기 전까지는 사이즈 틀만 — 고른 매체마다 탭으로 넘겨 볼 수 있다
+      const keys = `draft|${state.slotTab}|${groups.map(g => g.k).join()}`;
+      if (box.dataset.keys !== keys) {
+        box.dataset.keys = keys;
+        box.innerHTML = (tabbed ? slotTabsHtml(groups) : '') + shown.map(g => `${tabbed && state.slotTab === 'all' ? `<p class="tb-slots-group">${esc(g.label)}</p>` : ''}${g.list.map(sl => {
+          const k = Math.min(1, 240 / Math.max(sl.w, sl.h));
+          return `<figure class="tb-slot"><div class="tb-slot-ph" style="width:${Math.round(sl.w * k)}px;height:${Math.round(sl.h * k)}px">${sl.w}×${sl.h}</div><figcaption>${sl.key}</figcaption></figure>`;
+        }).join('')}`).join('');
+      }
       return;
     }
     const board = hit.asset.banner || pattern ? 'main' : 'product';
     // 고른 매체마다 사이즈를 이어 붙인다 (ALL 은 모든 매체)
-    const slotKeys = chKeys()[0] === 'all' ? [...PUBLIC_SLOTS] : chKeys().filter(k => PUBLIC_SLOTS.has(k));
-    const slots = slotKeys.flatMap(k => heroFirst(slotsForChannel(k, board)));
+    const { groups, tabbed, shown } = slotGroups(board);
+    const slots = shown.flatMap(g => g.list);
     if (!slots.length) {
       box.innerHTML = '<p class="tb-slots-empty">Sizes for this channel are coming soon.</p>';
       box.dataset.keys = '';
@@ -1200,13 +1226,13 @@ function renderSlots() {
     // LG.com 히어로 두 장(1920×720 · 720×960)은 같은 높이로 한 줄에 나란히 — 미리보기 폭에 꽉 차게
     const avail = Math.min(1200, box.clientWidth || 900);
     const heroH = Math.min(720, (avail - 16) / (1920 / 720 + 720 / 960));
-    const keys = `${board}|${dpr}|${Math.round(heroH)}|${slots.map(sl => sl.key).join()}`;
+    const keys = `${board}|${dpr}|${Math.round(heroH)}|${state.slotTab}|${groups.map(g => g.k).join()}|${slots.map(sl => sl.key).join()}`;
     if (box.dataset.keys !== keys) {
       box.dataset.keys = keys;
-      box.innerHTML = slots.map((sl, i) => {
+      box.innerHTML = (tabbed ? slotTabsHtml(groups) : '') + slots.map((sl, i) => {
         const hero = sl.key === HERO_PC || sl.key === HERO_MO;
         const k = hero ? heroH / sl.h : Math.min(1, 360 / Math.max(sl.w, sl.h));
-        const head = slotKeys.length > 1 && sl.label !== slots[i - 1]?.label ? `<p class="tb-slots-group">${esc(sl.label)}</p>` : '';
+        const head = tabbed && state.slotTab === 'all' && sl.label !== slots[i - 1]?.label ? `<p class="tb-slots-group">${esc(sl.label)}</p>` : '';
         return `${head}
         <figure class="tb-slot">
           <canvas width="${Math.round(sl.w * k * dpr)}" height="${Math.round(sl.h * k * dpr)}" data-slot="${sl.key}" style="width:${sl.w * k}px"></canvas>
@@ -1217,14 +1243,21 @@ function renderSlots() {
     const art = hit.asset.banner
       ? (state.banner?.assetId === state.selectedId ? $('#bannerComp') : null)
       : (state.bg?.assetId === state.selectedId ? $('#comp') : null);
-    slots.forEach(sl => {
-      const c = box.querySelector(`[data-slot="${sl.key}"]`);
+    slots.forEach(sl => box.querySelectorAll(`[data-slot="${sl.key}"]`).forEach(c => {
       const ctx = c.getContext('2d');
       ctx.setTransform(c.width / sl.w, 0, 0, c.height / sl.h, 0, 0);
       drawSlot(ctx, sl, art, state.copy, hit.asset.tone, { pattern, ground: hit.asset.ground });
-    });
+    }));
   });
 }
+// 사이즈 탭 — All 이면 고른 매체를 이어서, 채널 이름이면 그 채널 것만
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-slot-tab]');
+  if (!t) return;
+  state.slotTab = t.dataset.slotTab;
+  $('#slots').dataset.keys = '';
+  renderSlots();
+});
 // 배너 글꼴·로고가 늦게 읽히면 한 번 더
 Promise.all([document.fonts.load('400 40px "Bodoni Moda"').catch(() => null), document.fonts.load('600 20px "LGEI Headline"'), document.fonts.load('400 20px "LGEI Text"'), document.fonts.load('600 20px "LGEI Text"'), logosReady()]).then(() => renderSlots());
 onIconLoad(() => renderSlots());
