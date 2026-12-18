@@ -1,0 +1,29 @@
+/* 홈 화면 (블프 빌더 ContentBuilderHome 형식) */
+.home-main { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 72px 32px 40px; background: var(--page); }
+.home-title { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.home-title h1 { margin: 0; font-size: 38px; line-height: 48px; font-weight: 700; color: var(--gray-900); }
+.home-title p { margin: 0; font-size: 17px; line-height: 24px; color: var(--gray-500); }
+
+.home-cards { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; }
+.home-card {
+  width: 345px; display: flex; flex-direction: column; padding: 24px; text-align: left; text-decoration: none; color: inherit;
+  background: #fff; border: 1px solid var(--gray-200); border-radius: 16px; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+}
+.home-card:hover { border-color: var(--brand); box-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1); }
+/* 썸네일 — 우선 회색 (나중에 이미지로 바꾼다) */
+.home-thumb { height: 235px; margin-bottom: 16px; border-radius: 6px; background: var(--gray-200); }
+.home-card-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.home-card-name { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; color: var(--gray-900); transition: color .2s; }
+.home-card:hover .home-card-name { color: var(--brand); }
+.home-card-desc { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--gray-400); }
+.home-chev { flex-shrink: 0; margin-top: 4px; color: var(--gray-300); transition: color .2s; }
+.home-card:hover .home-chev { color: var(--brand); }
+
+.home-tutorial {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; margin-top: 16px; border-radius: 999px;
+  border: 1px solid var(--gray-300); background: transparent; color: var(--gray-700); font-size: 13px; font-weight: 500; text-decoration: none;
+  transition: background .15s, border-color .15s;
+}
+.home-tutorial:hover { background: rgb(0 0 0 / .04); border-color: var(--gray-400); }
+.home-tutorial[aria-disabled="true"], .tb-rail-row[aria-disabled="true"] { opacity: .5; cursor: default; }
