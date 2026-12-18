@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memberdays 2027 Builder</title>
+  <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="builder.css" />
+  <link rel="stylesheet" href="home.css" />
+</head>
+<body class="tb">
+  <!-- 홈 화면 — 블프 빌더(lg-bf-builder)의 ContentBuilderHome 형식을 그대로 옮겼다.
+       헤더 · 내비 레일 · "Select Content Type" · 카드 · TUTORIAL 알약. 썸네일은 우선 회색 -->
+  <header class="app-header tb-header">
+    <div class="tb-head-left">
+      <div class="brand">
+        <a class="brand-link" href="https://builder-hub.lge-d2c.com" aria-label="Builder Hub" title="Builder Hub"><img src="lg-logo.svg" alt="LG" /></a>
+        <span class="divider"></span>
+        <span class="title">Memberdays 2027</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="tb-body">
+    <nav class="tb-rail" aria-label="Builders">
+      <div class="tb-rail-inner">
+        <a class="tb-rail-row active" href="home.html">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>Home</span>
+        </a>
+        <a class="tb-rail-row" href="builder.html" data-kind="static">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></svg>
+          <span>Content Banner Builder</span>
+        </a>
+        <a class="tb-rail-row" href="builder.html" data-kind="video">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>
+          <span>Dynamic Assets Builder</span>
+        </a>
+        <a class="tb-rail-row" aria-disabled="true" title="Link coming soon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>
+          <span>Tutorial</span>
+        </a>
+      </div>
+    </nav>
+
+    <main class="home-main">
+      <div class="home-title">
+        <h1>Select Content Type</h1>
+        <p>Choose the type of content you want to create.</p>
+      </div>
+
+      <div class="home-cards">
+        <a class="home-card" href="builder.html" data-kind="static">
+          <div class="home-thumb" role="img" aria-label="Content Banner Builder preview"></div>
+          <div class="home-card-row">
+            <div>
+              <p class="home-card-name">Content Banner Builder</p>
+              <p class="home-card-desc">Create a Memberdays promotion banner using key visuals, assets and deal types.</p>
+            </div>
+            <svg class="home-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </a>
+
+        <a class="home-card" href="builder.html" data-kind="video">
+          <div class="home-thumb" role="img" aria-label="Dynamic Assets Builder preview"></div>
+          <div class="home-card-row">
+            <div>
+              <p class="home-card-name">Dynamic Assets Builder</p>
+              <p class="home-card-desc">Build Memberdays motion assets and videos from the dynamic asset library.</p>
+            </div>
+            <svg class="home-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </a>
+      </div>
+
+      <a class="home-tutorial" aria-disabled="true" title="Link coming soon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>
+        TUTORIAL
+      </a>
+    </main>
+  </div>
+
+  <script>
+    // 카드(·레일)를 누르면 빌더로 — 영상 카드는 빌더가 Video 쪽으로 열리도록 표시해 둔다
+    document.querySelectorAll('[data-kind]').forEach(a => a.addEventListener('click', () => {
+      try { localStorage.setItem('md-visual-kind', a.dataset.kind); } catch {}
+    }));
+  </script>
+</body>
+</html>

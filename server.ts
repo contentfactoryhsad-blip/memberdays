@@ -157,7 +157,9 @@ app.post('/api/video/render', express.json({ limit: '80mb' }), async (req, res) 
 // 첫 화면 = Memberdays 2027 Builder (/builder 도 같은 페이지).
 // 예전 테스트 페이지(제품 합성·인필·스튜디오)는 archive/lab-pages/ 에 보관 — 서빙하지 않는다.
 const sendBuilder = (_req: express.Request, res: express.Response) => res.sendFile(path.join(__dirname, 'public', 'builder.html'));
-app.get('/', sendBuilder);
+// 첫 화면은 홈 (블프 빌더처럼 Select Content Type) — 카드를 누르면 /builder 로
+const sendHome = (_req: express.Request, res: express.Response) => res.sendFile(path.join(__dirname, 'public', 'home.html'));
+app.get('/', sendHome);
 app.get('/builder', sendBuilder);
 
 app.use(express.static(path.join(__dirname, 'public')));
