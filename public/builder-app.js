@@ -389,25 +389,32 @@ function libraryNav(d) {
 
 /** 라이브러리 창을 열어 그 칸의 에셋을 (다시) 고른다 — 왼쪽 칸 · Edit panel 의 Change 가 같이 쓴다 */
 /** 경고 팝업 — "다른 이미지를 수정할까요?" 예(Yes)면 true, 아니오·Esc·바깥 클릭이면 false */
-function confirmSwitch() {
+/**
+ * 경고 팝업 — 돌려주는 값: 'save' (지금 것을 저장해 두고 넘어간다) · 'reset' (저장 없이 리셋하고 넘어간다) · false (취소·Esc·바깥 클릭)
+ * opts.canSave 가 false 면 저장 버튼이 없다 (같은 묶음을 다시 열 때처럼 저장할 자리가 겹칠 때)
+ */
+function confirmSwitch(opts = {}) {
+  const { canSave = true, title = 'Edit a different image?', text = 'The image you were editing will be reset.', yes = 'Edit another image' } = opts;
   return new Promise(resolve => {
     const root = document.createElement('div');
     root.className = 'al-backdrop';
     root.innerHTML = `
       <div class="tb-warn" role="alertdialog" aria-modal="true" aria-labelledby="warnTitle">
         <p class="tb-warn-icon" aria-hidden="true">!</p>
-        <p class="tb-warn-title" id="warnTitle">Edit a different image?</p>
-        <p class="tb-warn-text">The image you were editing will be reset.</p>
-        <div class="tb-warn-actions">
+        <p class="tb-warn-title" id="warnTitle">${esc(title)}</p>
+        <p class="tb-warn-text">${esc(text)}${canSave ? ' Save it first to pick it up again later.' : ''}</p>
+        <div class="tb-warn-actions${canSave ? ' three' : ''}">
           <button type="button" class="tb-warn-no">Cancel</button>
-          <button type="button" class="tb-warn-yes">Edit another image</button>
+          <button type="button" class="tb-warn-${canSave ? 'reset' : 'yes'}">${canSave ? 'Reset' : esc(yes)}</button>
+          ${canSave ? '<button type="button" class="tb-warn-yes tb-warn-save">Save &amp; continue</button>' : ''}
         </div>
       </div>`;
     const done = v => { document.removeEventListener('keydown', onKey, true); root.remove(); document.body.classList.remove('al-open'); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     root.addEventListener('click', e => { if (e.target === root) done(false); });
     root.querySelector('.tb-warn-no').addEventListener('click', () => done(false));
-    root.querySelector('.tb-warn-yes').addEventListener('click', () => done(true));
+    root.querySelector('.tb-warn-reset')?.addEventListener('click', () => done('reset'));
+    root.querySelector('.tb-warn-yes').addEventListener('click', () => done(canSave ? 'save' : 'reset'));
     document.addEventListener('keydown', onKey, true);
     document.body.classList.add('al-open');
     document.body.appendChild(root);
@@ -415,6 +422,92 @@ function confirmSwitch() {
   });
 }
 /** 지금 고치던 이미지(라이브러리 칸)를 처음 상태로 — 고른 에셋·Copy·Design·매체를 비우고 빈 화면으로 */
+/**
+ * 고치던 것 저장 (2026-12-18) — 다른 묶음(KV Content · Model & Product · Benefit Graphics)으로 넘어가기 전에 지금 상태를 묶음마다 한 자리씩 보관한다.
+ * 에셋 목록·Final·보던 자리·고른 매체·Copy/Design 값·단계까지 담고, 아래 Saved work 칩을 누르면 그 상태에서 다시 이어 고친다. 새로고침해도 남는다(localStorage)
+ */
+const SAVED_KEY = 'md-saved-work-v1';
+let savedWork = {};
+try {
+  const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
+  if (raw && typeof raw === 'object') savedWork = raw;
+} catch { savedWork = {}; }
+const persistSaved = () => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedWork)); } catch { /* 저장 공간이 없으면 이번 화면에서만 */ } };
+/** 지금 고치던 묶음을 저장 — 라이브러리 칸에서 에셋을 골라 둔 상태일 때만. 같은 묶음에 먼저 저장해 둔 것은 덮어쓴다 */
+function saveWork() {
+  const hit = findAsset(state.selectedId), a = hit?.asset;
+  if (!a?.library || !libPicks(a.id).length) return false;
+  const key = libKey(a.id);
+  savedWork[key] = JSON.parse(JSON.stringify({
+    key, label: a.label, group: hit.group.label, cellId: a.id, picks: libPicks(a.id), idx: libIndex(a.id), final: libFinal(a.id),
+    channelMap: state.libraryChannel?.[key] || {}, channels: state.channels, step: state.step, copy: state.copy, savedAt: Date.now(),
+  }));
+  persistSaved();
+  renderSavedDock();
+  return true;
+}
+/** 저장해 둔 것을 지금 화면으로 — 칩에서는 지운다 (이제 고치는 중이니까) */
+function restoreWork(key) {
+  const w = savedWork[key];
+  if (!w || !findAsset(w.cellId)) { delete savedWork[key]; persistSaved(); renderSavedDock(); return; }
+  setPicks(w.cellId, w.picks);
+  setIdx(w.cellId, w.idx);
+  setLibFinal(w.cellId, w.final);
+  state.libraryChannel = { ...state.libraryChannel, [key]: w.channelMap };
+  state.copy = w.copy;
+  state.channels = [...w.channels];
+  delete savedWork[key];
+  persistSaved();
+  selectAsset(w.cellId);
+  state.step = w.step; // selectAsset 은 1 단계로 두니, 저장할 때 단계로
+  state.slotTab = 'all';
+  renderCanvas(); renderEdit(); renderSteps(); renderPalette(); update();
+  renderSavedDock();
+}
+/** 칩을 눌렀을 때 — 지금 고치던 것이 있으면 먼저 묻는다 (다른 묶음이면 저장하고 열 수도 있다) */
+function openSavedWork(key) {
+  const w = savedWork[key];
+  if (!w) return;
+  const editing = findAsset(state.selectedId)?.asset;
+  if (!editing?.library || !libPicks(editing.id).length) { restoreWork(key); return; }
+  const sameKey = libKey(editing.id) === key;
+  void confirmSwitch({
+    canSave: !sameKey,
+    title: 'Open saved work?',
+    text: sameKey ? 'The work you are editing in this category will be replaced.' : 'The work you are editing will be reset.',
+    yes: 'Replace',
+  }).then(choice => {
+    if (!choice) return;
+    if (choice === 'save') saveWork();
+    resetEditing();
+    restoreWork(key);
+  });
+}
+function renderSavedDock() {
+  let dock = $('#savedDock');
+  if (!dock) {
+    dock = document.createElement('div');
+    dock.id = 'savedDock';
+    dock.className = 'tb-saved';
+    document.body.appendChild(dock);
+    dock.addEventListener('click', e => {
+      const del = e.target.closest('[data-saved-del]');
+      if (del) { e.stopPropagation(); delete savedWork[del.dataset.savedDel]; persistSaved(); renderSavedDock(); return; }
+      const chip = e.target.closest('[data-saved]');
+      if (chip) openSavedWork(chip.dataset.saved);
+    });
+  }
+  const list = Object.values(savedWork).filter(w => findAsset(w.cellId));
+  document.body.classList.toggle('has-saved', list.length > 0);
+  dock.hidden = !list.length;
+  dock.innerHTML = list.length ? `<span class="tb-saved-title">Saved work</span>${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
+    const n = w.picks.length, f = w.final.length;
+    return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
+      <span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span>
+      <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
+    </div>`;
+  }).join('')}` : '';
+}
 function resetEditing() {
   const prev = findAsset(state.selectedId)?.asset;
   if (prev?.library) {
@@ -2727,8 +2820,9 @@ $('#palette').addEventListener('click', e => {
   const sameGroup = !!editingHit && editingHit.group.key === findAsset(cell.dataset.id)?.group.key;
   if (editing?.library && libPicks(editing.id).length && cell.dataset.id !== editing.id && !sameGroup && !cell.disabled) {
     const nextId = cell.dataset.id;
-    void confirmSwitch().then(ok => {
-      if (!ok) return;
+    void confirmSwitch({ canSave: true }).then(choice => {
+      if (!choice) return;
+      if (choice === 'save') saveWork();
       resetEditing();
       // 비워 둔 상태에서 눌렀던 칸을 다시 누른다 — 이번엔 묻지 않는다 (팔레트를 다시 그렸으니 id 로 새로 찾는다)
       $(`#palette .tb-cell[data-id="${nextId}"]`)?.click();
@@ -3540,6 +3634,7 @@ dragWidth($('#rightPanel'), $('#rightDrag'), 'tib.rightW', 384, 300, 640, 'right
 
 renderEdition();
 selectAsset(null);
+renderSavedDock();
 
 // 구워 둔 에셋 목록을 읽고 팔레트를 다시 그린다 (스크립트를 다시 돌린 뒤 새로고침하면 반영)
 fetch(`${ASSET_DIR}/manifest.json`, { cache: 'no-cache' })

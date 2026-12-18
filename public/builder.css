@@ -1086,3 +1086,18 @@ body.al-open { overflow: hidden; }
 .tb-slot-tab:hover .tb-slot-x { display: inline-flex; }
 .tb-slot-x:hover { opacity: 1; background: rgb(0 0 0 / .12); }
 .tb-slot-tab.on .tb-slot-x:hover { background: rgb(255 255 255 / .25); }
+/* 고치던 것 저장 — 다른 묶음으로 넘어가도 아래 칩으로 그대로 다시 연다 */
+.tb-warn-actions.three button { height: 44px; font-size: 14px; padding: 0 12px; white-space: nowrap; }
+.tb-warn-actions.three .tb-warn-yes { flex: 1.6; }
+.tb-warn-reset { border: 1px solid var(--gray-200, #e5e5e5); background: #fff; color: var(--gray-900, #171717); }
+.tb-warn-reset:hover { background: var(--gray-50, #fafafa); }
+.tb-saved { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 8px; max-width: min(760px, calc(100vw - 800px)); padding: 8px 10px 8px 14px; border: 1px solid var(--gray-200, #e5e5e5); border-radius: 999px; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / .14); overflow-x: auto; }
+.tb-saved[hidden] { display: none; }
+.tb-saved-title { flex: none; font-size: 12px; font-weight: 600; color: var(--gray-500, #737373); }
+.tb-saved-chip { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border: 1px solid var(--gray-300); border-radius: 999px; background: var(--gray-50, #fafafa); font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.tb-saved-chip:hover { border-color: var(--brand); background: rgb(253 49 46 / .06); }
+.tb-saved-name { font-weight: 600; color: var(--gray-900, #171717); }
+.tb-saved-meta { color: var(--gray-500, #737373); }
+.tb-saved-del { width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: var(--gray-500, #737373); font-size: 14px; line-height: 1; cursor: pointer; }
+.tb-saved-del:hover { background: rgb(0 0 0 / .1); color: var(--gray-900, #171717); }
+body.has-saved .tb-canvas { padding-bottom: 88px; }
