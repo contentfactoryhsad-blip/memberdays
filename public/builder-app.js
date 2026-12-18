@@ -485,6 +485,12 @@ function openSavedWork(key) {
     restoreWork(key);
   });
 }
+/** 배너는 가운데 캔버스의 왼쪽 아래 모서리에 — 왼쪽 패널 오른쪽 끝에 맞춘다 */
+function placeSavedDock() {
+  const dock = $('#savedDock'), canvas = $('#canvas');
+  if (dock && canvas) dock.style.left = `${Math.round(canvas.getBoundingClientRect().left) + 16}px`;
+}
+window.addEventListener('resize', placeSavedDock);
 function renderSavedDock() {
   let dock = $('#savedDock');
   if (!dock) {
@@ -504,6 +510,7 @@ function renderSavedDock() {
   document.body.classList.toggle('has-saved', list.length > 0);
   dock.hidden = !list.length;
   dock.classList.toggle('open', savedOpen);
+  placeSavedDock();
   dock.innerHTML = list.length ? `<button type="button" class="tb-saved-head" data-saved-toggle aria-expanded="${savedOpen}">
       <span class="tb-saved-title">Saved work</span><span class="tb-saved-count">${list.length}</span>
       <svg class="tb-saved-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
