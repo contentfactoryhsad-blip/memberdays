@@ -1074,3 +1074,15 @@ body.al-open { overflow: hidden; }
 .tb-lib-src { display: block; margin-top: 1px; font-size: 11px; color: var(--gray-400, #a3a3a3); }
 .al-notice { z-index: 210; }
 .al-card[data-full] { opacity: .6; }
+/* 매체를 둘 이상 고르면 사이즈 위에 탭 — 길면 옆으로 밀어서 넘긴다 */
+.tb-slot-tabs { flex-basis: 100%; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 4px; justify-content: safe center; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.tb-slot-tab { flex: none; scroll-snap-align: center; padding: 7px 14px; border: 1px solid var(--gray-300); border-radius: 999px; background: #fff; font: inherit; font-size: 12px; font-weight: 500; color: var(--gray-600); cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s, background .15s; }
+.tb-slot-tab:hover { border-color: var(--gray-400); }
+.tb-slot-tab.on { border-color: var(--gray-900, #171717); background: var(--gray-900, #171717); color: #fff; }
+.tb-slot-tab i { font-style: normal; opacity: .6; margin-left: 2px; }
+.tb-slot-ph { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--gray-400, #a8a29e); background: rgb(255 255 255 / .55); font-size: 11px; color: #8A8078; }
+/* 탭에 마우스를 올리면 × — 누르면 그 매체를 뺀다 */
+.tb-slot-x { display: none; align-items: center; justify-content: center; width: 16px; height: 16px; margin: -2px -6px -2px 6px; border-radius: 50%; font-size: 13px; line-height: 1; opacity: .7; }
+.tb-slot-tab:hover .tb-slot-x { display: inline-flex; }
+.tb-slot-x:hover { opacity: 1; background: rgb(0 0 0 / .12); }
+.tb-slot-tab.on .tb-slot-x:hover { background: rgb(255 255 255 / .25); }
