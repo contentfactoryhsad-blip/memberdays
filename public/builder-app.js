@@ -3722,6 +3722,11 @@ dragWidth($('#rightPanel'), $('#rightDrag'), 'tib.rightW', 384, 300, 640, 'right
 renderEdition();
 selectAsset(null);
 renderSavedDock();
+// 홈 화면에서 저장된 작업을 눌러 들어왔으면 그 상태로 바로 이어서 연다
+try {
+  const openKey = localStorage.getItem('md-open-saved');
+  if (openKey) { localStorage.removeItem('md-open-saved'); if (savedWork[openKey]) restoreWork(openKey); }
+} catch { /* 저장소를 못 읽으면 그냥 빌더만 */ }
 
 // 구워 둔 에셋 목록을 읽고 팔레트를 다시 그린다 (스크립트를 다시 돌린 뒤 새로고침하면 반영)
 fetch(`${ASSET_DIR}/manifest.json`, { cache: 'no-cache' })

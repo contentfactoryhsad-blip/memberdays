@@ -74,6 +74,30 @@
         </a>
       </div>
 
+      <!-- 진행 상황 · 저장된 작업 — 빌더에서 Save 해 둔 작업(localStorage)을 여기서 이어 연다 -->
+      <section class="home-work" aria-label="Progress and saved work">
+        <div class="home-next">
+          <div>
+            <p class="home-next-title" id="nextTitle">Next step · Start a banner</p>
+            <p class="home-next-desc" id="nextDesc">Pick a content type above, or open saved work to pick it up where you left off.</p>
+          </div>
+          <a class="home-next-btn" id="nextBtn" href="builder.html" data-kind="static">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="nextBtnLabel">Open builder</span>
+          </a>
+        </div>
+        <div class="home-work-grid">
+          <div class="home-panel">
+            <div class="home-panel-head"><h2>Saved work</h2><span class="home-count" id="savedCount">0</span></div>
+            <ul class="home-saved" id="savedList"></ul>
+          </div>
+          <div class="home-panel">
+            <div class="home-panel-head"><h2>Progress</h2></div>
+            <div id="progressBody"></div>
+          </div>
+        </div>
+      </section>
+
       <a class="home-tutorial" aria-disabled="true" title="Link coming soon">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>
         TUTORIAL
@@ -82,9 +106,49 @@
   </div>
 
   <script>
-    // 카드(·레일)를 누르면 빌더로 — 영상 카드는 빌더가 Video 쪽으로 열리도록 표시해 둔다
-    document.querySelectorAll('[data-kind]').forEach(a => a.addEventListener('click', () => {
-      try { localStorage.setItem('md-visual-kind', a.dataset.kind); } catch {}
+    const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const fmt = t => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+    const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel'];
+    let saved = {};
+    try { const r = JSON.parse(localStorage.getItem('md-saved-work-v1') || '{}'); if (r && typeof r === 'object') saved = r; } catch {}
+    const items = Object.values(saved).filter(w => w && w.key).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+
+    // 저장된 작업 목록 — 누르면 빌더가 열리면서 그 상태 그대로 이어진다
+    const list = document.getElementById('savedList');
+    document.getElementById('savedCount').textContent = items.length;
+    list.innerHTML = items.length ? items.map(w => {
+      const sel = (w.picks || []).length, fin = (w.final || []).length;
+      return `<li><a class="home-saved-row" href="builder.html" data-open="${esc(w.key)}">
+        <span class="home-saved-thumb"></span>
+        <span class="home-saved-info"><b>${esc(w.group || w.label)}</b><small>${esc(w.label)} · Selected ${sel} · Final ${fin}</small></span>
+        <span class="home-saved-meta"><em>${esc(STEPS[w.step] || '')}</em><small>${esc(fmt(w.savedAt))}</small></span>
+      </a></li>`;
+    }).join('') : '<li class="home-empty">No saved work yet. Use “Save &amp; continue” in the builder to keep your progress here.</li>';
+
+    // 진행 상황 — 저장된 작업 전체의 Selected → Final 비율
+    const tot = items.reduce((n, w) => n + (w.picks || []).length, 0), done = items.reduce((n, w) => n + (w.final || []).length, 0);
+    const pct = tot ? Math.round(done / tot * 100) : 0;
+    document.getElementById('progressBody').innerHTML = items.length
+      ? `<p class="home-prog-num">${done}<span> / ${tot} Final</span></p>
+         <div class="home-bar"><i style="width:${pct}%"></i></div>
+         <p class="home-prog-note">${items.length} saved ${items.length > 1 ? 'categories' : 'category'} · ${pct}% of selected assets are Final. Saved work stays in this browser.</p>`
+      : '<p class="home-prog-note">Nothing in progress. Start a banner to see your progress here.</p>';
+
+    // 맨 위 "다음 할 일" 띠 — 가장 최근에 저장한 작업을 이어서
+    if (items.length) {
+      const w = items[0];
+      document.getElementById('nextTitle').textContent = 'Next step · Continue ' + (w.group || w.label);
+      document.getElementById('nextDesc').textContent = (STEPS[w.step] || 'Edit') + ' · last edited ' + fmt(w.savedAt) + '. Final ' + (w.final || []).length + ' of ' + (w.picks || []).length + ' assets.';
+      document.getElementById('nextBtnLabel').textContent = 'Continue';
+      const b = document.getElementById('nextBtn'); b.dataset.open = w.key;
+    }
+
+    // 카드(·레일)를 누르면 빌더로 — 영상 카드는 Video 쪽으로, 저장된 작업은 그 상태로 이어서 연다
+    document.querySelectorAll('[data-kind],[data-open]').forEach(a => a.addEventListener('click', () => {
+      try {
+        if (a.dataset.kind) localStorage.setItem('md-visual-kind', a.dataset.kind);
+        if (a.dataset.open) localStorage.setItem('md-open-saved', a.dataset.open); else localStorage.removeItem('md-open-saved');
+      } catch {}
     }));
   </script>
 </body>
