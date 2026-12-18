@@ -265,7 +265,7 @@ const CHANNEL_ROWS = [
 const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣는다
 
 /** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
-const STEPS = ['Select Visual Type', 'Image Edit', 'Select Channel & Edit Copy'];
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel'];
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.
@@ -3261,7 +3261,7 @@ canvasEl.addEventListener('click', e => {
   state.channels = state.channels.includes(k) ? state.channels.filter(x => x !== k)
     : k === 'all' ? ['all'] : [...state.channels.filter(x => x !== 'all'), k];
   canvasEl.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
-  // 고르든 풀든 3 (Select Channel & Edit Copy) 에 머문다
+  // 고르든 풀든 3 (Select Channel) 에 머문다
   state.step = 2;
   renderSteps();
   renderEdit();
