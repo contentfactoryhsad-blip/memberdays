@@ -1178,7 +1178,7 @@ function slotGroups(board) {
 }
 const slotTabsHtml = groups => `<div class="tb-slot-tabs" role="tablist">
   <button type="button" class="tb-slot-tab${state.slotTab === 'all' ? ' on' : ''}" role="tab" data-slot-tab="all">All <i>${groups.length}</i></button>
-  ${groups.map(g => `<button type="button" class="tb-slot-tab${state.slotTab === g.k ? ' on' : ''}" role="tab" data-slot-tab="${g.k}">${esc(g.label)}</button>`).join('')}
+  ${groups.map(g => `<button type="button" class="tb-slot-tab${state.slotTab === g.k ? ' on' : ''}" role="tab" data-slot-tab="${g.k}">${esc(g.label)}${chKeys()[0] === 'all' ? '' : `<span class="tb-slot-x" data-channel="${g.k}" role="button" aria-label="Remove ${esc(g.label)}" title="Remove">×</span>`}</button>`).join('')}
 </div>`;
 let slotsQueued = false;
 function renderSlots() {
@@ -1253,7 +1253,7 @@ function renderSlots() {
 // 사이즈 탭 — All 이면 고른 매체를 이어서, 채널 이름이면 그 채널 것만
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-slot-tab]');
-  if (!t) return;
+  if (!t || e.target.closest('.tb-slot-x')) return; // × 는 매체를 빼는 것 — 매체 알약 핸들러가 처리한다
   state.slotTab = t.dataset.slotTab;
   $('#slots').dataset.keys = '';
   renderSlots();
