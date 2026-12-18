@@ -80,13 +80,15 @@ function widestLinePx(text) {
 }
 const fitsLabelCap = text => widestLinePx(text) <= widestLinePx(LABEL_CAP) + 0.5;
 
-const flagsFor = channelKey => {
-  const lgcom = channelKey === 'lg-com';
-  const all = channelKey === 'all';
+const flagsFor = keys => {
+  const ks = [].concat(keys); // 매체를 여러 개 고를 수 있다 — 하나라도 해당하면 켠다
+  const all = ks.includes('all');
+  const lgcom = ks.includes('lg-com');
+  const other = all || ks.some(k => k !== 'lg-com');
   return {
     lgcomActive: lgcom || all,
-    mediaActive: !lgcom,
-    logo: !lgcom,
+    mediaActive: other,
+    logo: other,
     indicator: lgcom || all,
     icons: lgcom || all,
   };
@@ -103,7 +105,7 @@ const GROUP_OPEN = { copy: false, design: false }; // 처음엔 둘 다 접어 �
 
 /** designTop — Design 박스 맨 위에 넣을 칸 (키비 Image Position, lib/kvAdjust.js) */
 export function renderCopyPanel(cs, channel, designTop = '') {
-  const f = flagsFor(channel.key);
+  const f = flagsFor(channel.keys || channel.key);
   const touched = copyTouched(cs);
   const check = (name, on) => `<input type="checkbox" class="cc-check" data-cc-show="${name}"${on ? ' checked' : ''} />`;
   const style = iconStyle(cs);

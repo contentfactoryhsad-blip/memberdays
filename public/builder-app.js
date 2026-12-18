@@ -330,16 +330,16 @@ function syncViewedAsset(cellId) {
   const now = libraryNow(cellId);
   if (!now) return;
   if (libFinal(cellId).includes(now.id)) {
-    state.channel = state.libraryChannel?.[libKey(cellId)]?.[now.id] ?? state.channel;
+    state.channels = state.libraryChannel?.[libKey(cellId)]?.[now.id] ?? state.channels;
     state.step = 2;
   } else {
-    state.channel = null;
+    state.channels = [];
     state.step = 1;
   }
-  $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', b.dataset.channel === state.channel));
+  $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
 }
 /** Final 로 보낼 때 그 에셋의 매체를 기억해 둔다 */
-const rememberChannel = (cellId, pickId) => { const k = libKey(cellId); state.libraryChannel = { ...state.libraryChannel, [k]: { ...state.libraryChannel?.[k], [pickId]: state.channel } }; };
+const rememberChannel = (cellId, pickId) => { const k = libKey(cellId); state.libraryChannel = { ...state.libraryChannel, [k]: { ...state.libraryChannel?.[k], [pickId]: [...state.channels] } }; };
 /** 지금 미리보기에 보이는 에셋이 파이널인가 (라이브러리 칸이 아니면 false) */
 function nowIsFinal() {
   const a = findAsset(state.selectedId)?.asset;
@@ -423,7 +423,7 @@ function resetEditing() {
     setLibFinal(prev.id, []);
   }
   state.copy = newCopyState();
-  state.channel = null;
+  state.channels = [];
   selectAsset(null);
 }
 
@@ -660,7 +660,7 @@ const newSlot = (i, kind = 'product') => ({
 const state = {
   edition: editionOf(new URLSearchParams(location.search).get('edition')).key, // EDITIONS key — 주소 ?edition=lunar 로 바로 열 수 있다
   selectedId: null,
-  channel: null, // 고른 매체 key (CHANNEL_ROWS) — 한 번 더 누르면 해제
+  channels: [], // 고른 매체 key 들 (CHANNEL_ROWS) — 여러 개를 고를 수 있다. 한 번 더 누르면 그 매체만 해제. ALL 은 다른 매체와 같이 고르지 않는다
   step: 0, // 상단 스텝 (0 부터) — 에셋을 고르면 1, 매체를 고르면 2
   copy: newCopyState(), // 매체를 고르면 Edit panel 에 뜨는 Copy 값 (lib/channelCopy.js) — 매체를 바꿔도 이어진다
   open: new Set(),
@@ -688,6 +688,15 @@ const state = {
   draftObjects: [], // 시안(objects: true)에서 고른 오브젝트 id — 고른 순서대로, 같은 것을 여러 번 놓을 수 있다
 };
 
+/** 고른 매체 — ALL 이 있으면 ALL 하나로 본다 */
+const chKeys = () => (state.channels.includes('all') ? ['all'] : state.channels);
+/** Copy 패널·안내 문구에 쓰는 고른 매체 정보 { key, keys, label } — 하나도 안 골랐으면 null */
+function channelInfo() {
+  const keys = chKeys();
+  if (!keys.length) return null;
+  const labels = keys.map(k => CHANNEL_ROWS.flat().find(c => c.key === k)?.label || k);
+  return { key: keys.length === 1 ? keys[0] : 'multi', keys, label: labels.length > 3 ? `${labels.length} channels` : labels.join(' · ') };
+}
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -745,8 +754,8 @@ function renderSteps() {
   if (ok) {
     const isLib = !!findAsset(state.selectedId)?.asset.library, fin = nowIsFinal();
     ok.hidden = !isLib;
-    ok.disabled = !state.channel || fin;
-    ok.title = !state.channel ? 'Pick a channel first' : '';
+    ok.disabled = !state.channels.length || fin;
+    ok.title = !state.channels.length ? 'Pick a channel first' : '';
     ok.classList.toggle('done', fin);
     ok.textContent = fin ? 'Final ✓' : 'OK';
   }
@@ -1135,7 +1144,7 @@ function channelPicker() {
       <div class="tb-channels-list">
         ${CHANNEL_ROWS.map(row => `
           <div class="tb-channels-row">
-            ${row.map(c => `<button type="button" class="tb-channel${state.channel === c.key ? ' on' : ''}" data-channel="${c.key}">${esc(c.label)}</button>`).join('')}
+            ${row.map(c => `<button type="button" class="tb-channel${state.channels.includes(c.key) ? ' on' : ''}" data-channel="${c.key}">${esc(c.label)}</button>`).join('')}
           </div>`).join('')}
       </div>
       <button type="button" class="btn tb-channel-ok" data-act="confirm-channel" disabled>OK</button>
@@ -1167,7 +1176,7 @@ function renderSlots() {
     const box = $('#slots');
     if (!box) return;
     const hit = findAsset(state.selectedId);
-    const on = SHOW_SLOTS && state.step >= 2 && state.channel && hit && (hit.asset.banner || hit.asset.art || (hit.asset.library && libPicks(hit.asset.id).length));
+    const on = SHOW_SLOTS && state.step >= 2 && state.channels.length && hit && (hit.asset.banner || hit.asset.art || (hit.asset.library && libPicks(hit.asset.id).length));
     const pattern = hit?.asset.pattern ? { seed: state.copy.patternSeed } : null;
     box.hidden = !on;
     if (!on) return;
@@ -1179,9 +1188,9 @@ function renderSlots() {
       return;
     }
     const board = hit.asset.banner || pattern ? 'main' : 'product';
-    const slots = state.channel === 'all'
-      ? [...PUBLIC_SLOTS].flatMap(k => heroFirst(slotsForChannel(k, board)))
-      : PUBLIC_SLOTS.has(state.channel) ? heroFirst(slotsForChannel(state.channel, board)) : [];
+    // 고른 매체마다 사이즈를 이어 붙인다 (ALL 은 모든 매체)
+    const slotKeys = chKeys()[0] === 'all' ? [...PUBLIC_SLOTS] : chKeys().filter(k => PUBLIC_SLOTS.has(k));
+    const slots = slotKeys.flatMap(k => heroFirst(slotsForChannel(k, board)));
     if (!slots.length) {
       box.innerHTML = '<p class="tb-slots-empty">Sizes for this channel are coming soon.</p>';
       box.dataset.keys = '';
@@ -1197,7 +1206,7 @@ function renderSlots() {
       box.innerHTML = slots.map((sl, i) => {
         const hero = sl.key === HERO_PC || sl.key === HERO_MO;
         const k = hero ? heroH / sl.h : Math.min(1, 360 / Math.max(sl.w, sl.h));
-        const head = state.channel === 'all' && sl.label !== slots[i - 1]?.label ? `<p class="tb-slots-group">${esc(sl.label)}</p>` : '';
+        const head = slotKeys.length > 1 && sl.label !== slots[i - 1]?.label ? `<p class="tb-slots-group">${esc(sl.label)}</p>` : '';
         return `${head}
         <figure class="tb-slot">
           <canvas width="${Math.round(sl.w * k * dpr)}" height="${Math.round(sl.h * k * dpr)}" data-slot="${sl.key}" style="width:${sl.w * k}px"></canvas>
@@ -1242,16 +1251,16 @@ function renderEdit() {
   // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 Select Channel 을 눌러야 매체가 나온다.
   // 매체를 고른 뒤에는 그 매체 이름으로 "Applies to every ○○ size" 만 바뀌고 목록·카드는 그대로
   if (hit.asset.library) {
-    const ch = (state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel)) || { key: 'all', label: '' };
+    const ch = (state.step >= 2 && channelInfo()) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
     // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
     // 매체를 고르면(사이즈가 보이는 3 단계) Copy · Design 은 읽기만 — 매체를 풀거나 Back to image edit 으로 가면 풀린다. Final 에셋도 잠긴다
     if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
-    else if (state.step >= 2 && state.channel) lockCopyPanel($('#editBody'), 'Channel selected');
+    else if (state.step >= 2 && state.channels.length) lockCopyPanel($('#editBody'), 'Channel selected');
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
-  const channel = state.step >= 2 && CHANNEL_ROWS.flat().find(c => c.key === state.channel);
+  const channel = state.step >= 2 && channelInfo();
   if (channel) {
     $('#editBody').innerHTML = renderCopyPanel(state.copy, channel);
     return;
@@ -1588,7 +1597,7 @@ function commitSelect(id, bg) {
   const nextEdition = findAsset(id)?.asset.edition;
   if (nextEdition && nextEdition !== state.edition) { state.edition = nextEdition; renderEdition(); }
   if (bg) applyStage(bg);
-  state.step = state.channel && sameType ? Math.max(state.step, 1) : 1;
+  state.step = state.channels.length && sameType ? Math.max(state.step, 1) : 1;
   state.erasing = false;
   state.sampling = false;
   state.picking = null;
@@ -1673,9 +1682,9 @@ function update() {
   if (videoActive()) return; // 영상 모드 — 다운로드 버튼은 videoMode 가 맞춘다
   const isPattern = !!findAsset(state.selectedId)?.asset.pattern;
   const isDraft = findAsset(state.selectedId)?.asset.draft !== undefined;
-  $('#download').disabled = exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channel) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
+  $('#download').disabled = exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channels.length) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
   // 3 단계에서 매체를 고르면 사이즈 묶음(ZIP), 아니면 원본 한 장(PNG) — 받는 중에는 몇 장째인지 (블프 빌더와 같다)
-  if (!exporting) $('#downloadLabel').textContent = state.step >= 2 && state.channel && SHOW_SLOTS ? 'Download ZIP' : 'Download PNG';
+  if (!exporting) $('#downloadLabel').textContent = state.step >= 2 && state.channels.length && SHOW_SLOTS ? 'Download ZIP' : 'Download PNG';
   syncText();
   syncHandles();
   syncProductList();
@@ -3082,7 +3091,7 @@ canvasEl.addEventListener('click', e => {
   if (e.target.closest('[data-act="open-channels"]')) goStep(2);
   if (e.target.closest('[data-act="confirm-channel"]')) {
     const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
-    if (!state.channel || !now || libFinal(a.id).includes(now.id)) return;
+    if (!state.channels.length || !now || libFinal(a.id).includes(now.id)) return;
     // 지금 보던 에셋을 Final 로 — 다음 고칠 에셋이 남아 있으면 그쪽을 보여 준다
     setLibFinal(a.id, [...libFinal(a.id), now.id]);
     rememberChannel(a.id, now.id);
@@ -3105,8 +3114,11 @@ canvasEl.addEventListener('click', e => {
 canvasEl.addEventListener('click', e => {
   const btn = e.target.closest('[data-channel]');
   if (!btn) return;
-  state.channel = state.channel === btn.dataset.channel ? null : btn.dataset.channel;
-  canvasEl.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', b.dataset.channel === state.channel));
+  // 매체는 여러 개를 고를 수 있다 — 누르면 더하고, 한 번 더 누르면 그 매체만 뺀다. ALL 을 누르면 ALL 만, 다른 매체를 누르면 ALL 은 빠진다
+  const k = btn.dataset.channel;
+  state.channels = state.channels.includes(k) ? state.channels.filter(x => x !== k)
+    : k === 'all' ? ['all'] : [...state.channels.filter(x => x !== 'all'), k];
+  canvasEl.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
   // 고르든 풀든 3 (Select Channel & Edit Copy) 에 머문다
   state.step = 2;
   renderSteps();
@@ -3396,7 +3408,7 @@ async function downloadSlots() {
   const pattern = hit.asset.pattern ? { seed: state.copy.patternSeed } : null;
   const board = hit.asset.banner || pattern ? 'main' : 'product';
   const art = pattern ? null : hit.asset.banner ? $('#bannerComp') : $('#comp');
-  const keys = state.channel === 'all' ? [...PUBLIC_SLOTS] : [state.channel];
+  const keys = chKeys()[0] === 'all' ? [...PUBLIC_SLOTS] : chKeys();
   const zip = new JSZip();
   const btn = $('#download');
   const label = $('#downloadLabel');
@@ -3420,8 +3432,9 @@ async function downloadSlots() {
         label.textContent = `${++done} / ${total}`;
       }
     }
-    saveBlob(await zip.generateAsync({ type: 'blob' }), `${fileStem()}-${state.channel}.zip`);
-    void recordDownload(state.channel, pngs);
+    const tag = chKeys()[0] === 'all' ? 'all' : chKeys().join('+');
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `${fileStem()}-${tag}.zip`);
+    void recordDownload(tag, pngs);
   } finally {
     exporting = false;
     btn.disabled = false;
@@ -3431,7 +3444,7 @@ async function downloadSlots() {
 
 $('#download').addEventListener('click', async () => {
   if (videoActive()) { void downloadVideo(); return; }
-  if (state.step >= 2 && state.channel && SHOW_SLOTS && window.JSZip) { void downloadSlots(); return; }
+  if (state.step >= 2 && state.channels.length && SHOW_SLOTS && window.JSZip) { void downloadSlots(); return; }
   if (findAsset(state.selectedId)?.asset.pattern) return; // Pattern 은 매체 사이즈 묶음으로만 받는다
   const isBanner = activeText() && state.banner?.assetId === state.selectedId;
   if (!isBanner && (!$('#comp') || !state.bg)) return;
