@@ -907,12 +907,10 @@ function renderSteps() {
   }
   $('#stepBack').disabled = active === 0;
   syncReadyButtons();
-  // 맨 위 진행 표시 — 눌러도 아무 일도 없다 (보기만). 동그라미를 선으로 이어, 지나온 단계는 체크, 지금 단계는 번호 + 위에 작은 ⌄
+  // 맨 위 진행 표시 — 눌러도 아무 일도 없다 (보기만). 동그라미를 선으로 이어, 지나온 단계는 체크, 지금 단계는 번호
   const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  const CARET = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   $('#steps').innerHTML = `<ol class="tb-step-row">${STEPS.map((label, i) => `
     <li class="tb-step${i < active ? ' done' : ''}${i === active ? ' active' : ''}"${i === active ? ' aria-current="step"' : ''}>
-      <span class="tb-step-caret" aria-hidden="true">${CARET}</span>
       <span class="tb-step-num">${i < active ? CHECK : i + 1}</span>
       <span class="tb-step-label">${esc(label)}</span>
     </li>`).join('')}</ol>`;

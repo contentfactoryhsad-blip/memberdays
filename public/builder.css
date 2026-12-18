@@ -40,10 +40,8 @@ a.tb-pill:not(.outline-brand):hover { border-color: var(--gray-400); }
 .tb-step-row { display: flex; margin: 0; padding: 0; list-style: none; }
 /* 동그라미를 선으로 이어 — 선은 동그라미 가운데에서 다음 동그라미 가운데까지, 지나온 구간은 진하게 */
 .tb-step { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.tb-step:not(:last-child)::after { content: ''; position: absolute; top: 19px; left: 50%; width: 100%; height: 2px; background: var(--gray-200, #e5e5e5); z-index: 0; }
+.tb-step:not(:last-child)::after { content: ''; position: absolute; top: 9px; left: 50%; width: 100%; height: 2px; background: var(--gray-200, #e5e5e5); z-index: 0; }
 .tb-step.done:not(:last-child)::after { background: var(--gray-900, #171717); }
-.tb-step-caret { height: 10px; margin-bottom: 0; display: flex; align-items: center; justify-content: center; color: var(--gray-900, #171717); visibility: hidden; }
-.tb-step.active .tb-step-caret { visibility: visible; }
 .tb-step-num {
   position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
