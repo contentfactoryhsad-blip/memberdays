@@ -861,6 +861,36 @@ function previewWindow() {
 
 // ── 렌더 (에셋을 고를 때 화면 뼈대를 다시 만든다) ─────────────────
 
+/**
+ * 모든 에셋이 Final 인가 (2026-12-18) — 고른 에셋이 하나 이상 있고, 어느 묶음에도 아직 고치는 중인(Selected) 에셋이 없을 때.
+ * 이때 맨 위 Working Files · Download ZIP 이 켜진다
+ */
+function allFinal() {
+  let n = 0;
+  for (const [k, picks] of Object.entries(state.libraryPick || {})) {
+    if (!picks.length) continue;
+    const fin = state.libraryFinal?.[k] || [];
+    if (!picks.every(pk => fin.includes(pk.id))) return false;
+    n += picks.length;
+  }
+  return n > 0;
+}
+/** 맨 위 두 버튼 — 모두 Final 이면 켠다. 풀리면 원래 규칙(update)대로 되돌린다 */
+function syncReadyButtons() {
+  if (videoActive()) return;
+  const ready = allFinal(), dl = $('#download'), wf = $('#workingFiles');
+  if (!dl || !wf) return;
+  if (ready) wf.removeAttribute('aria-disabled'); else if (!WORKING_FILES_URL) wf.setAttribute('aria-disabled', 'true');
+  if (ready) {
+    dl.disabled = exporting;
+    if (!exporting) $('#downloadLabel').textContent = 'Download ZIP';
+  } else if (dl.dataset.ready) {
+    delete dl.dataset.ready;
+    update();
+    return;
+  }
+  dl.dataset.ready = ready ? '1' : '';
+}
 function renderSteps() {
   const active = state.selectedId ? state.step : 0;
   $('#bannerOverlay')?.classList.toggle('locked', state.step !== 1);
@@ -879,6 +909,7 @@ function renderSteps() {
     ok.textContent = fin ? 'Final ✓' : 'OK';
   }
   $('#stepBack').disabled = active === 0;
+  syncReadyButtons();
   $('#steps').innerHTML = STEPS.map((label, i) => {
     // 에셋을 고르기 전에는 1 만 누를 수 있다
     const why = !STEP_READY[i] ? 'Coming soon' : i > 0 && !state.selectedId ? 'Pick a visual type first' : '';
@@ -1833,9 +1864,9 @@ function update() {
   if (videoActive()) return; // 영상 모드 — 다운로드 버튼은 videoMode 가 맞춘다
   const isPattern = !!findAsset(state.selectedId)?.asset.pattern;
   const isDraft = findAsset(state.selectedId)?.asset.draft !== undefined;
-  $('#download').disabled = exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channels.length) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
+  $('#download').disabled = allFinal() ? exporting : exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channels.length) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
   // 3 단계에서 매체를 고르면 사이즈 묶음(ZIP), 아니면 원본 한 장(PNG) — 받는 중에는 몇 장째인지 (블프 빌더와 같다)
-  if (!exporting) $('#downloadLabel').textContent = state.step >= 2 && state.channels.length && SHOW_SLOTS ? 'Download ZIP' : 'Download PNG';
+  if (!exporting) $('#downloadLabel').textContent = allFinal() || (state.step >= 2 && state.channels.length && SHOW_SLOTS) ? 'Download ZIP' : 'Download PNG';
   syncText();
   syncHandles();
   syncProductList();
@@ -3555,6 +3586,46 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/**
+ * 모두 Final 일 때의 Download ZIP — 묶음 › 에셋 › 매체 › 사이즈.png 로 담는다.
+ * 매체는 각 에셋을 Final 로 보낼 때 고른 것. 에셋 이미지(thumb)가 아직 없으니 사이즈 틀에 Copy 값만 그린다 (이미지가 오면 art 자리에 넘긴다)
+ */
+async function downloadFinalZip() {
+  const safe = t => String(t).replace(/[\\/:*?"<>|]/g, '-').trim() || 'untitled';
+  const zip = new JSZip(), btn = $('#download'), label = $('#downloadLabel');
+  const jobs = [];
+  for (const [key, picks] of Object.entries(state.libraryPick || {})) {
+    const group = ASSET_GROUPS.find(g => g.key === key);
+    for (const pk of picks) {
+      const chans = state.libraryChannel?.[key]?.[pk.id] || [];
+      const keys = chans[0] === 'all' ? [...PUBLIC_SLOTS] : chans.filter(k => PUBLIC_SLOTS.has(k));
+      for (const ck of keys) for (const sl of slotsForChannel(ck, 'main')) jobs.push({ group: group?.label || key, pk, ck, sl });
+    }
+  }
+  if (!jobs.length) return;
+  let done = 0;
+  exporting = true;
+  btn.disabled = true;
+  label.textContent = `0 / ${jobs.length}`;
+  try {
+    for (const { group, pk, ck, sl } of jobs) {
+      const c = document.createElement('canvas');
+      c.width = sl.w;
+      c.height = sl.h;
+      drawSlot(c.getContext('2d'), sl, null, state.copy, 'light', { imageOnly: ck === 'lg-com' });
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      const ch = CHANNEL_ROWS.flat().find(x => x.key === ck)?.label || ck;
+      zip.file(`${safe(group)}/${safe(pk.name)}/${safe(ch)}/${sl.key}.png`, blob);
+      label.textContent = `${++done} / ${jobs.length}`;
+    }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `memberdays-final-${new Date().toISOString().slice(0, 10)}.zip`);
+  } finally {
+    exporting = false;
+    btn.disabled = false;
+    update();
+  }
+}
+
 async function downloadSlots() {
   const hit = findAsset(state.selectedId);
   const pattern = hit.asset.pattern ? { seed: state.copy.patternSeed } : null;
@@ -3596,6 +3667,7 @@ async function downloadSlots() {
 
 $('#download').addEventListener('click', async () => {
   if (videoActive()) { void downloadVideo(); return; }
+  if (allFinal() && window.JSZip) { void downloadFinalZip(); return; }
   if (state.step >= 2 && state.channels.length && SHOW_SLOTS && window.JSZip) { void downloadSlots(); return; }
   if (findAsset(state.selectedId)?.asset.pattern) return; // Pattern 은 매체 사이즈 묶음으로만 받는다
   const isBanner = activeText() && state.banner?.assetId === state.selectedId;
