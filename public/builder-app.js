@@ -394,7 +394,7 @@ function libraryNav(d) {
  * opts.canSave 가 false 면 저장 버튼이 없다 (같은 묶음을 다시 열 때처럼 저장할 자리가 겹칠 때)
  */
 function confirmSwitch(opts = {}) {
-  const { canSave = true, title = 'Edit a different image?', text = 'The image you were editing will be reset.', yes = 'Edit another image' } = opts;
+  const { canSave = true, title = 'Edit a different category?', text = 'Only assets from the same category can be added together. The image you were editing will be reset.', yes = 'Edit another image' } = opts;
   return new Promise(resolve => {
     const root = document.createElement('div');
     root.className = 'al-backdrop';
@@ -428,6 +428,7 @@ function confirmSwitch(opts = {}) {
  */
 const SAVED_KEY = 'md-saved-work-v1';
 let savedWork = {};
+let savedOpen = false; // 왼쪽 아래 Saved work 배너를 펼쳐 뒀나 — 저장하면 펼쳐서 보여 준다
 try {
   const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
   if (raw && typeof raw === 'object') savedWork = raw;
@@ -443,6 +444,7 @@ function saveWork() {
     channelMap: state.libraryChannel?.[key] || {}, channels: state.channels, step: state.step, copy: state.copy, savedAt: Date.now(),
   }));
   persistSaved();
+  savedOpen = true;
   renderSavedDock();
   return true;
 }
@@ -483,6 +485,19 @@ function openSavedWork(key) {
     restoreWork(key);
   });
 }
+/** 배너는 가운데 캔버스의 왼쪽 아래 모서리에 — 왼쪽 패널 오른쪽 끝에 맞춘다 */
+function placeSavedDock() {
+  const dock = $('#savedDock'), canvas = $('#canvas');
+  if (dock && canvas) dock.style.left = `${Math.round(canvas.getBoundingClientRect().left) + 16}px`;
+}
+window.addEventListener('resize', placeSavedDock);
+/** 저장한 때 — "Dec 18 · 2:41 PM" (올해가 아니면 연도도) */
+function savedTime(t) {
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return `${day} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
 function renderSavedDock() {
   let dock = $('#savedDock');
   if (!dock) {
@@ -491,6 +506,7 @@ function renderSavedDock() {
     dock.className = 'tb-saved';
     document.body.appendChild(dock);
     dock.addEventListener('click', e => {
+      if (e.target.closest('[data-saved-toggle]')) { savedOpen = !savedOpen; renderSavedDock(); return; }
       const del = e.target.closest('[data-saved-del]');
       if (del) { e.stopPropagation(); delete savedWork[del.dataset.savedDel]; persistSaved(); renderSavedDock(); return; }
       const chip = e.target.closest('[data-saved]');
@@ -500,13 +516,22 @@ function renderSavedDock() {
   const list = Object.values(savedWork).filter(w => findAsset(w.cellId));
   document.body.classList.toggle('has-saved', list.length > 0);
   dock.hidden = !list.length;
-  dock.innerHTML = list.length ? `<span class="tb-saved-title">Saved work</span>${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
-    const n = w.picks.length, f = w.final.length;
-    return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
-      <span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span>
-      <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
-    </div>`;
-  }).join('')}` : '';
+  dock.classList.toggle('open', savedOpen);
+  placeSavedDock();
+  dock.innerHTML = list.length ? `<button type="button" class="tb-saved-head" data-saved-toggle aria-expanded="${savedOpen}">
+      <span class="tb-saved-title">Saved work</span><span class="tb-saved-count">${list.length}</span>
+      <svg class="tb-saved-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+    </button>
+    <div class="tb-saved-list">${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
+      const n = w.picks.length, f = w.final.length;
+      return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
+        <span class="tb-saved-text">
+          <span class="tb-saved-line"><span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span></span>
+          <span class="tb-saved-time">Last edited ${esc(savedTime(w.savedAt))}</span>
+        </span>
+        <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
+      </div>`;
+    }).join('')}</div>` : '';
 }
 function resetEditing() {
   const prev = findAsset(state.selectedId)?.asset;
