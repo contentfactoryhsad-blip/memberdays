@@ -264,11 +264,8 @@ const CHANNEL_ROWS = [
 // 헤더 Working Files 버튼 링크 — 비어 있으면 흐린 채로 눌리지 않는다
 const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣는다
 
-/** 상단 스텝 — 누르면 그 화면으로 간다. 3 은 매체 고르기와 카피 편집을 같이 한다 */
-const STEPS = ['Select Visual Type', 'Image Edit', 'Select Channel & Edit Copy'];
-const STEP_READY = [true, true, true];
-// 스텝 이름 아래 작은 안내
-const STEP_HINTS = ['Pick an image on the left.', 'Edit the text and image on the right.', 'Pick your channels.'];
+/** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel'];
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.
@@ -910,16 +907,13 @@ function renderSteps() {
   }
   $('#stepBack').disabled = active === 0;
   syncReadyButtons();
-  $('#steps').innerHTML = STEPS.map((label, i) => {
-    // 에셋을 고르기 전에는 1 만 누를 수 있다
-    const why = !STEP_READY[i] ? 'Coming soon' : i > 0 && !state.selectedId ? 'Pick a visual type first' : '';
-    return `
-    ${i > 0 ? '<div class="tb-step-line"></div>' : ''}
-    <button type="button" class="tb-step${i === active ? ' active' : ''}" data-step="${i}"${why ? ` disabled title="${why}"` : ''}>
+  // 맨 위 진행 표시 — 눌러도 아무 일도 없다 (보기만). 지금 단계까지 동그라미가 차고, 아래 막대가 그만큼 찬다
+  $('#steps').innerHTML = `<ol class="tb-step-row">${STEPS.map((label, i) => `
+    <li class="tb-step${i < active ? ' done' : ''}${i === active ? ' active' : ''}"${i === active ? ' aria-current="step"' : ''}>
       <span class="tb-step-num">${i + 1}</span>
-      <span class="tb-step-text"><span class="tb-step-label">${esc(label)}</span><span class="tb-step-hint">${esc(STEP_HINTS[i])}</span></span>
-    </button>`;
-  }).join('');
+      <span class="tb-step-label">${esc(label)}</span>
+    </li>`).join('')}</ol>
+    <div class="tb-step-track" role="presentation"><div class="tb-step-fill" style="width:${((active + 1) / STEPS.length) * 100}%"></div></div>`;
 }
 
 /** 스텝을 누르면 그 화면으로 — 1 팔레트, 2 Edit panel 의 편집 박스, 3 미리보기 아래 매체 */
@@ -953,10 +947,6 @@ if (WORKING_FILES_URL) {
   wf.removeAttribute('aria-disabled');
 }
 $('#stepBack').addEventListener('click', () => { if (state.selectedId && state.step > 0) goStep(state.step - 1); });
-$('#steps').addEventListener('click', e => {
-  const btn = e.target.closest('[data-step]');
-  if (btn && !btn.disabled) goStep(Number(btn.dataset.step));
-});
 
 /** 에디션 — 탭은 없앴다 (2026-12-01). 고른 칸의 에디션을 body 에만 남긴다 (Lunar 색 등 CSS 가 본다) */
 function renderEdition() {
@@ -3302,7 +3292,7 @@ canvasEl.addEventListener('click', e => {
   state.channels = state.channels.includes(k) ? state.channels.filter(x => x !== k)
     : k === 'all' ? ['all'] : [...state.channels.filter(x => x !== 'all'), k];
   canvasEl.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
-  // 고르든 풀든 3 (Select Channel & Edit Copy) 에 머문다
+  // 고르든 풀든 3 (Select Channel) 에 머문다
   state.step = 2;
   renderSteps();
   renderEdit();
