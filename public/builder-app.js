@@ -24,7 +24,7 @@
 import { blobToDataUrl, loadImage, trimTransparent } from './lib/productApi.js';
 import { importFromUrl, importFromFile, editProduct } from './lib/productImportFlow.js';
 import { DEFAULT_FX, cloneFx, createBackground, drawComposite } from './lib/composite.js';
-import { newCopyState, renderCopyPanel, bindCopyPanel } from './lib/channelCopy.js';
+import { newCopyState, renderCopyPanel, bindCopyPanel, openCopyGroups } from './lib/channelCopy.js';
 import { slotsForChannel, drawSlot, logosReady, onIconLoad } from './lib/channelSlots.js';
 import { openAssetLibrary } from './lib/assetLibrary.js';
 import { VIDEO_TYPES, VIDEO_CATS, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
@@ -266,7 +266,7 @@ const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣�
 
 /** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
 // 4 번째 Final 은 OK 를 눌러 끝냈을 때 — 그 전까지는 매체를 고르는 3 단계에서도 Copy · Design 을 계속 고칠 수 있다 (2026-12-18)
-const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel', 'Final'];
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Edit Image & Copy', 'Final']; // 2·3 단계 이름이 같다 — 3 단계에서도 Copy · Design 을 계속 고친다 (2026-12-18)
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.
@@ -1286,8 +1286,8 @@ function channelPicker() {
     <div class="tb-channels">
       <p class="tb-channels-label">Channel</p>
       <div class="tb-channel-gate" id="channelGate">
-        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press Select Channel to go on. You can come back with Back to image edit.</p>
-        <button type="button" class="btn tb-channel-open" data-act="open-channels">Select Channel</button>
+        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press the button below to pick channels. You can come back with Back to image edit.</p>
+        <button type="button" class="btn tb-channel-open" data-act="open-channels">Edit Image &amp; Copy</button>
       </div>
       <div class="tb-channels-body" id="channelBody">
       <button type="button" class="tb-channel-back" data-act="back-to-edit">${LIB_ARROW(-1)}<span>Back to image edit</span></button>
@@ -3271,7 +3271,7 @@ let gesture = null; // { kind: 'move', i, from, dx, dy } | { kind: 'erase', last
 const canvasEl = $('#canvas');
 // Channel List 버튼 — 이미지 편집을 마치고 누르면 3 단계(Select Channel)로 넘어가 매체 목록이 열린다
 canvasEl.addEventListener('click', e => {
-  if (e.target.closest('[data-act="open-channels"]')) goStep(2);
+  if (e.target.closest('[data-act="open-channels"]')) { goStep(2); openCopyGroups($('#editBody')); } // 우측 패널(Copy · Design)이 펼쳐진다
   if (e.target.closest('[data-act="confirm-channel"]')) {
     const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
     if (!state.channels.length || !now || libFinal(a.id).includes(now.id)) return;

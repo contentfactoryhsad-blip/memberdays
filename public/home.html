@@ -108,7 +108,7 @@
   <script>
     const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const fmt = t => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
-    const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel'];
+    const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Edit Image & Copy'];
     let saved = {};
     try { const r = JSON.parse(localStorage.getItem('md-saved-work-v1') || '{}'); if (r && typeof r === 'object') saved = r; } catch {}
     const items = Object.values(saved).filter(w => w && w.key).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
