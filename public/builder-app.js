@@ -324,16 +324,27 @@ const pruneFinal = id => setLibFinal(id, libFinal(id).filter(x => libPicks(id).s
  *  - 아직 고치는 중인 에셋 → Select Channel 단계 앞으로 (매체는 비우고, 버튼 "Select Channel" 부터 다시)
  *  - Final 에셋 → OK 를 눌렀을 때 고른 매체와 함께 매체 단계로
  */
+// OK 를 누르기 전에도 에셋마다 고른 매체·단계를 기억한다 — 다른 에셋을 눌렀다가 돌아오면 그 상태 그대로 (2026-12-18)
+const viewDraft = {};
+let lastViewed = null; // { k: '묶음:에셋id', libKey, id } — 직전에 보던 에셋
 function syncViewedAsset(cellId) {
   const now = libraryNow(cellId);
   if (!now) return;
+  const k = `${libKey(cellId)}:${now.id}`;
+  // 떠나는 에셋이 아직 Final 이 아니면 그 에셋의 매체·단계를 적어 둔다 (Final 은 libraryChannel 에 따로 남는다)
+  if (lastViewed && lastViewed.k !== k && !(state.libraryFinal?.[lastViewed.libKey] || []).includes(lastViewed.id)) {
+    viewDraft[lastViewed.k] = { channels: [...state.channels], step: state.step };
+  }
   if (libFinal(cellId).includes(now.id)) {
     state.channels = state.libraryChannel?.[libKey(cellId)]?.[now.id] ?? state.channels;
     state.step = 2;
+    delete viewDraft[k];
   } else {
-    state.channels = [];
-    state.step = 1;
+    const d = viewDraft[k];
+    state.channels = d ? [...d.channels] : [];
+    state.step = d ? d.step : 1;
   }
+  lastViewed = { k, libKey: libKey(cellId), id: now.id };
   $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
 }
 /** Final 로 보낼 때 그 에셋의 매체를 기억해 둔다 */
@@ -1286,11 +1297,10 @@ function channelPicker() {
     <div class="tb-channels">
       <p class="tb-channels-label">Channel</p>
       <div class="tb-channel-gate" id="channelGate">
-        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press the button below to pick channels. You can come back with Back to image edit.</p>
+        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press the button below to pick channels.</p>
         <button type="button" class="btn tb-channel-open" data-act="open-channels">Edit Image &amp; Copy</button>
       </div>
       <div class="tb-channels-body" id="channelBody">
-      <button type="button" class="tb-channel-back" data-act="back-to-edit">${LIB_ARROW(-1)}<span>Back to image edit</span></button>
       <div class="tb-channels-list">
         ${CHANNEL_ROWS.map(row => `
           <div class="tb-channels-row">
@@ -1420,7 +1430,7 @@ function lockCopyPanel(root, why = 'Final') {
   const note = document.createElement('p');
   note.className = 'cc-locked-note';
   note.textContent = why === 'Final'
-    ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.'
+    ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets to change them.'
     : 'Copy and Design are locked.';
   groups[0].before(note);
 }
@@ -1434,10 +1444,13 @@ function renderEdit() {
   // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 Select Channel 을 눌러야 매체가 나온다.
   // 매체를 고른 뒤에는 그 매체 이름으로 "Applies to every ○○ size" 만 바뀌고 목록·카드는 그대로
   if (hit.asset.library) {
+    // 지금 보는 에셋을 적어 둔다 — 다른 에셋으로 옮길 때 이 에셋의 매체·단계를 기억하려고 (syncViewedAsset)
+    const viewing = libraryNow(hit.asset.id);
+    if (viewing) lastViewed = { k: `${libKey(hit.asset.id)}:${viewing.id}`, libKey: libKey(hit.asset.id), id: viewing.id };
     const ch = (state.step >= 2 && channelInfo()) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
     // 매체를 고른 뒤에도 Copy · Design 은 계속 고칠 수 있다 — 사이즈들을 보면서 다듬고, 마지막에 OK. OK 를 누른 뒤(Final)는 최종 이미지 확인이라 읽기만 된다
-    // (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가거나 Selected assets 로 되돌리면 다시 고칠 수 있다
+    // (펼쳐서 보는 건 가능). Selected assets 로 되돌리면 다시 고칠 수 있다
     if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
     return;
   }
@@ -3284,13 +3297,6 @@ canvasEl.addEventListener('click', e => {
     refreshLibrary();
     return;
   }
-  if (e.target.closest('[data-act="back-to-edit"]')) {
-    // 보던 에셋이 Final 이면 Selected 로 되돌려 다시 고칠 수 있게
-    const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
-    if (now && libFinal(a.id).includes(now.id)) setLibFinal(a.id, libFinal(a.id).filter(x => x !== now.id));
-    goStep(1);
-    if (a?.library) { renderSteps(); renderEdit(); }
-  } // OK 뒤 — 이미지 편집 단계로 돌아간다 (고른 매체는 그대로 둔다)
 });
 
 // 매체 알약 — 하나만 고른다, 한 번 더 누르면 해제
