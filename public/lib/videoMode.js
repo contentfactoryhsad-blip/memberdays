@@ -79,7 +79,7 @@ const viewT = video => {
   const s = sizeData();
   return Math.max(0, (s.dur || video.duration || 0) - 1 / (s.fps || 30));
 };
-const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {}, stickerDel: {}, stickerScale: {}, stickerOff: {} });
+const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {}, stickerDel: {}, stickerScale: {}, stickerOff: {}, stickerSwap: {} });
 
 /**
  * 그리드 슬롯 (Promotion 9칸) — data.json sizes[size].slots (scripts/video/promo-slots.py 가 AE 에서 뽑음)
@@ -199,10 +199,61 @@ function clipVideo(n, it) {
  * 바꾼 스티커가 보이는 프레임엔 그 자리를 스티커 없는 바탕(empty-<size>.mp4)으로 덮고, 그 자리에 걸친 스티커를 모두 다시 그린다
  */
 const stickersOf = () => sizeData().stickers || [];
-const stickerFrame = (st, t) => { const f = st.frames[Math.round(t * sizeData().fps) - st.f0]; return f || null; };
+const frameIdx = t => Math.floor(t * sizeData().fps + 1e-3);
+const stkHidden = f => f && f[6] === -1; // 원래 영상에선 위 레이어에 가려 안 보이는 프레임
+const stickerFrame = (st, t) => { const f = st.frames[frameIdx(t) - st.f0]; return f && !stkHidden(f) ? f : null; };
+/**
+ * 화면 가장자리에 걸려 잘린 프레임 → 잘리지 않은 모습으로 — 가장 가까운 안 잘린 프레임 그림을, 잘린 쪽 반대편 가장자리에 맞춰 놓는다.
+ * 스티커는 카메라가 움직이며 화면 밖으로 나가 잘렸을 뿐이라, 옮기면 잘린 자국이 화면 가운데까지 따라왔다. 안 옮긴 것은 화면 끝이 자연스럽게 자른다
+ */
+function fullFrames(st) {
+  if (st._full) return st._full;
+  const { w: W, h: H } = sizeData();
+  const edge = f => f && (f[4] <= 1 || f[5] <= 1 || f[4] + f[2] >= W - 1 || f[5] + f[3] >= H - 1);
+  return (st._full = st.frames.map((f, i) => {
+    if (!edge(f)) return f;
+    let g = null;
+    for (let d = 1; d < st.frames.length && !g; d++) for (const j of [i - d, i + d]) { const q = st.frames[j]; if (q && !edge(q) && !stkHidden(q)) { g = q; break; } }
+    if (!g) return f;
+    const [, , w, h, x, y] = f, gw = g[2], gh = g[3];
+    const L = x <= 1, R = x + w >= W - 1, T = y <= 1, B = y + h >= H - 1;
+    const nx = L && !R ? x + w - gw : !L && R ? x : x + (w - gw) / 2;
+    const ny = T && !B ? y + h - gh : !T && B ? y : y + (h - gh) / 2;
+    return [g[0], g[1], gw, gh, nx, ny];
+  }));
+}
+/** 그릴 프레임 — 바꾼 스티커는 잘리지 않은 모습 */
+const stkFrame = (st, t) => { const i = frameIdx(t) - st.f0, f = st.frames[i]; return f && !stkHidden(f) ? (stkChanged(st) ? fullFrames(st)[i] : f) : null; };
 const stkScale = id => cur.edits.stickerScale?.[id] ?? 100;
 const stkOff = id => cur.edits.stickerOff?.[cur.size]?.[id] || [0, 0];
-const stkChanged = st => !!cur.edits.stickerDel?.[st.id] || stkScale(st.id) !== 100 || stkOff(st.id).some(Boolean);
+const stkSwap = id => cur.edits.stickerSwap?.[id] || null; // 바꿔 넣은 스티커 종류 (stem — 'sticker12')
+const stkChanged = st => !!cur.edits.stickerDel?.[st.id] || stkScale(st.id) !== 100 || stkOff(st.id).some(Boolean) || !!stkSwap(st.id);
+const stkStem = st => st.id.split('#')[0];
+/** 스티커 종류마다 대표 모습 (가장 크게 보이는 프레임) — 교체 목록·썸네일 */
+function stkBest(st) { return st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m)); }
+function stkKinds() {
+  const m = new Map();
+  for (const st of stickersOf()) {
+    const k = stkStem(st), b = stkBest(st), o = m.get(k);
+    if (!o || b[2] * b[3] > o.fr[2] * o.fr[3]) m.set(k, { stem: k, st, fr: b });
+  }
+  return [...m.values()];
+}
+/** 스티커 한 프레임 그리기 — 바꿔 넣었으면 그 종류의 대표 모습을 원래 자리 안에 비율 맞춰 */
+function drawSticker(ctx, st, fr, r, ox = 0, oy = 0) {
+  const sw = stkSwap(st.id), kind = sw && stkKinds().find(k => k.stem === sw);
+  if (kind) {
+    const im = stkImg(kind.st); if (!im) return;
+    const f = kind.fr, k = Math.min(r[2] / f[2], r[3] / f[3]), w = f[2] * k, h = f[3] * k;
+    ctx.drawImage(im, f[0], f[1], f[2], f[3], r[0] + (r[2] - w) / 2 - ox, r[1] + (r[3] - h) / 2 - oy, w, h);
+    return;
+  }
+  if (fr.length >= 8 && st.occ && !stkChanged(st)) { // 일부 가린 모습 (안 바꾼 것만 — 옮긴 것은 온전히)
+    const om = stkImg(st, st.occ); if (om) { ctx.drawImage(om, fr[6], fr[7], fr[2], fr[3], r[0] - ox, r[1] - oy, r[2], r[3]); return; }
+  }
+  const im = stkImg(st); if (!im) return;
+  ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], r[0] - ox, r[1] - oy, r[2], r[3]);
+}
 const anyStickerChanged = () => stickersOf().some(stkChanged);
 /** 프레임 f 의 그릴 자리 [x, y, w, h] — 그 프레임 스티커 가운데를 기준으로 키우고 옮긴다 */
 function stkRect(st, fr) {
@@ -210,15 +261,15 @@ function stkRect(st, fr) {
   const [, , w, h, x, y] = fr, cx = x + w / 2 + ox, cy = y + h / 2 + oy;
   return [cx - w * k / 2, cy - h * k / 2, w * k, h * k];
 }
-function stkImg(st) {
+function stkImg(st, sheet = st.sheet) {
   cur.stkImgs ||= new Map();
-  let im = cur.stkImgs.get(st.sheet);
-  if (!im) { im = new Image(); im.src = `${DIR}/${cur.type.key}/${st.sheet}`; cur.stkImgs.set(st.sheet, im); }
+  let im = cur.stkImgs.get(sheet);
+  if (!im) { im = new Image(); im.src = `${DIR}/${cur.type.key}/${sheet}`; cur.stkImgs.set(sheet, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
 /** 시각 t 에 보이는 (지우지 않은) 스티커 — 위에 있는 것부터 */
 function liveStickers(t) {
-  return stickersOf().map(st => ({ st, fr: stickerFrame(st, t) })).filter(o => o.fr && !cur.edits.stickerDel?.[o.st.id]).sort((a, b) => a.st.z - b.st.z);
+  return stickersOf().map(st => ({ st, fr: stkFrame(st, t) })).filter(o => o.fr && !cur.edits.stickerDel?.[o.st.id]).sort((a, b) => a.st.z - b.st.z);
 }
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 /**
@@ -240,20 +291,23 @@ function paintStickers(ctx, empty, t) {
     if (cur.edits.stickerDel?.[st.id]) continue;
     const changed = stkChanged(st), [, , w, h, x, y] = fr;
     if (!changed && !covers.some(c => overlap(c, [x, y, w, h]))) continue;
-    const im = stkImg(st);
-    if (!im) continue;
-    const r = changed ? stkRect(st, fr) : [x, y, w, h];
+    const ff = changed ? stkFrame(st, t) : fr, r = changed ? stkRect(st, ff) : [x, y, w, h];
     if (!changed) { // 안 바꾼 것은 덮은 자리 안만 (밖은 바탕에 이미 있다 — 두 번 그리면 반투명 가장자리가 짙어진다)
       ctx.save(); ctx.beginPath(); for (const [cx, cy, cw, ch] of covers) ctx.rect(cx, cy, cw, ch); ctx.clip();
-      ctx.drawImage(im, fr[0], fr[1], w, h, ...r); ctx.restore();
-    } else ctx.drawImage(im, fr[0], fr[1], w, h, ...r);
+      drawSticker(ctx, st, fr, r); ctx.restore();
+    } else drawSticker(ctx, st, ff, r);
   }
+}
+/** 스티커 없는 영상 위에 스티커 전부 — 아래 레이어부터, 바꾼 것은 옮기고 키운 자리에 */
+function paintAllStickers(ctx, t) {
+  const all = stickersOf().map(st => ({ st, fr: stkFrame(st, t) })).filter(o => o.fr && !cur.edits.stickerDel?.[o.st.id]);
+  for (const { st, fr } of all.sort((a, b) => b.st.z - a.st.z)) drawSticker(ctx, st, fr, stkChanged(st) ? stkRect(st, fr) : fr.slice(4, 6).concat(fr.slice(2, 4)));
 }
 /** 고른 스티커 가이드 — 점선 상자 + 네 모서리 + 오른쪽 위 지우기(×) */
 const STK_X = 15; // × 반지름 (화면 px)
 function stickerGuide(t) {
   if (!cur.stickerSel || cur.guideOff) return null;
-  const st = stickersOf().find(q => q.id === cur.stickerSel), fr = st && !cur.edits.stickerDel?.[st.id] && stickerFrame(st, t);
+  const st = stickersOf().find(q => q.id === cur.stickerSel), fr = st && !cur.edits.stickerDel?.[st.id] && stkFrame(st, t);
   return fr ? { st, fr, r: stkRect(st, fr) } : null;
 }
 function paintStickerGuide(ctx, g, unit) {
@@ -1056,9 +1110,41 @@ function paintBehind(ctx, b, L, t, matte, ox = 0, oy = 0) {
  * 곁 영상(앞 레이어·제품 뺀 영상)을 바탕 영상 시간에 맞춰 따라가게 — 재생 중엔 다시 찾지 않고 속도를 살짝 조절 (찾는 동안 빈 프레임 → 깜빡임).
  * 마지막으로 제대로 나온 프레임을 cur[cacheKey] 캔버스에 붙잡아 두고 그걸 돌려준다 (준비 안 된 프레임에 빠지지 않게)
  */
+/**
+ * 덮개(스티커·제품 뺀 영상)가 화면 영상과 정말 같은 프레임인가 — 작게 줄여 스티커가 없는 칸끼리 비교한다.
+ * 브라우저·디코더에 따라 시각은 같아도 덮개가 한 프레임 늦게 나올 때가 있어, 그 프레임으로 덮으면 덮은 자리만 어긋나 네모가 드러났다
+ */
+const AG_W = 54;
+function framesAgree(video, empty, t) {
+  const s = sizeData(), gw = AG_W, gh = Math.round(AG_W * s.h / s.w), k = gw / s.w;
+  const c = cur.agreeCv ||= document.createElement('canvas');
+  c.width = gw; c.height = gh * 2;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(video, 0, 0, gw, gh); x.drawImage(empty, 0, gh, gw, gh);
+  const d = x.getImageData(0, 0, gw, gh * 2).data;
+  // 스티커가 걸친 칸은 빼고 (두 영상이 원래 다른 곳)
+  const skip = new Uint8Array(gw * gh);
+  for (const st of stickersOf()) {
+    const fr = stickerFrame(st, t); if (!fr) continue;
+    const x0 = Math.max(0, Math.floor((fr[4] - 8) * k)), y0 = Math.max(0, Math.floor((fr[5] - 8) * k));
+    const x1 = Math.min(gw, Math.ceil((fr[4] + fr[2] + 8) * k)), y1 = Math.min(gh, Math.ceil((fr[5] + fr[3] + 8) * k));
+    for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) skip[yy * gw + xx] = 1;
+  }
+  let sum = 0, n = 0;
+  for (let i = 0; i < gw * gh; i++) {
+    if (skip[i]) continue;
+    const a = i * 4, b = (i + gw * gh) * 4;
+    sum += Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]); n += 3;
+  }
+  return !n || sum / n < 6;
+}
 function followVideo(mv, video, t, cacheKey) {
   const d = t - mv.currentTime;
-  if (video.paused) { if (!mv.paused) mv.pause(); if (Math.abs(d) > 0.01 && !mv.seeking) mv.currentTime = t; }
+  if (video.paused) {
+    if (!mv.paused) mv.pause();
+    const c = (frameIdx(t) + 0.5) / sizeData().fps; // 프레임 가운데 — 경계에 걸치면 두 영상이 서로 다른 프레임을 보인다
+    if (Math.abs(c - mv.currentTime) > 0.004 && !mv.seeking) mv.currentTime = c;
+  }
   else {
     if (mv.paused) void mv.play().catch(() => {});
     if (Math.abs(d) > 0.4 && !mv.seeking) mv.currentTime = t; // 잘라낸 구간 건너뛰기 등 크게 어긋날 때만
@@ -1088,31 +1174,55 @@ function frame() {
   const clips = anyClip();
   // 붙잡아 둔 프레임이 지금 시각과 멀면(찾는 중·막 옮긴 뒤) 쓰지 않는다 — 이전 장면이 칸에 남는다. 그땐 paintSlot 이 깨끗한 빈 칸으로 덮는다
   let empty = follow ? followVideo(ev, video, t, 'emptyCache') : null;
-  if (empty && Math.abs(empty.t - t) > (video.paused ? 0.02 : 0.1)) empty = null;
+  const emptyRaw = empty;
+  // 스티커를 바꿨으면 — 스티커 없는 영상을 통째로 깔고 스티커를 전부 그 위에 얹는다 (덮개를 맞춰 덮지 않으니 어긋날 데가 없다)
+  const stkMode = !!(emptyRaw && stickersOf().length && anyStickerChanged() && !cur.posterOn && stickersOf().every(st => stkImg(st) && (!st.occ || stkImg(st, st.occ))) && stkKinds().every(k => stkImg(k.st)));
+  if (empty && (video.paused ? frameIdx(empty.t) !== frameIdx(t) : Math.abs(empty.t - t) > 0.1)) empty = null;
+  // 멈춰 있으면 화면 영상도 프레임 가운데로 — 프레임 경계에 멈추면 두 영상이 서로 다른 프레임을 보여 덮은 자리가 어긋났다
+  if (follow && video.paused && !video.seeking && !cur.posterOn) {
+    const c = (frameIdx(t) + 0.5) / sizeData().fps;
+    if (Math.abs(c - video.currentTime) > 0.004) video.currentTime = c;
+  }
   if (ev && !follow && !ev.paused) ev.pause();
   // 바꾼 칸이 있으면 바탕 영상도 캔버스에 그린다 — 화면의 <video> 는 맥 영상 레이어가 색을 보정해 그리고 캔버스는 그러지 않아,
   // 캔버스로 그린 칸만 몇 단계 어둡게 보였다 (영상 파일은 같은 색, 내보내기는 ffmpeg 라 상관없다). 같은 길로 그리면 색이 맞는다.
   // 프레임을 끌어 넘길 때는 덮개 영상이 한 박자 늦게 따라온다 — 그동안 다른 시각 프레임으로 칸을 덮으면 바탕 조명이 달라 칸이 드러났다.
   // 두 영상이 맞았던 마지막 화면(바탕+덮개 짝)을 붙잡아 두고, 덮개가 따라올 때까지 그 짝을 그린다 (칸만 어긋나는 대신 화면 전체가 잠깐 늦다)
   let slotT = t, slotList = slotSegs;
-  if (follow && !cur.posterOn && video.readyState >= 2) {
-    const s = sizeData();
-    const snap = (k) => { let c = cur[k]; if (!c || c.width !== s.w || c.height !== s.h) { c = cur[k] = document.createElement('canvas'); c.width = s.w; c.height = s.h; } return c; };
-    if (empty) {
-      ctx.drawImage(video, 0, 0, cv.width, cv.height);
-      if (video.paused || !cur.syncAt || performance.now() - cur.syncAt > 250) { // 재생 중엔 가끔만 붙잡는다
-        snap('plateSnap').getContext('2d').drawImage(video, 0, 0, s.w, s.h);
-        snap('emptySnap').getContext('2d').drawImage(empty, 0, 0);
-        cur.snapT = t; cur.snapSize = cur.size; cur.syncAt = performance.now();
+  if (stkMode) {
+    ctx.drawImage(emptyRaw, 0, 0, cv.width, cv.height);
+    slotT = emptyRaw.t; slotList = liveSlotSegs(slotT); empty = emptyRaw;
+  } else if (follow && !cur.posterOn && video.paused) {
+    // 멈춰 있을 때 — 같은 프레임의 바탕·덮개 짝을 한 번 붙잡아 두고 그 짝만 그린다.
+    // 살아 있는 두 영상을 매번 그리면 덮개가 한 박자 늦거나 다시 찾는 동안 덮었다 말았다 해서 깜빡이고, 끄는 중에 바꾼 게 안 보였다
+    const s = sizeData(), idx = frameIdx(t);
+    const mk = () => { const c = document.createElement('canvas'); c.width = s.w; c.height = s.h; return c; };
+    let pr = cur.pair;
+    if (!pr || pr.w !== s.w || pr.h !== s.h) pr = cur.pair = { w: s.w, h: s.h, plate: mk(), empty: mk(), idx: -1, size: '' };
+    const want = pr.idx !== idx || pr.size !== cur.size;
+    if (want && ev && video.readyState >= 2 && ev.readyState >= 2 && !video.seeking && !ev.seeking
+        && frameIdx(video.currentTime) === idx && frameIdx(ev.currentTime) === idx) {
+      const tries = cur.pairTry?.idx === idx ? cur.pairTry.n : 0;
+      if (tries < 3 && stickersOf().length && !framesAgree(video, ev, t)) {
+        cur.pairTry = { idx, n: tries + 1 }; // 덮개가 다른 프레임을 내놨다 — 살짝 옮겨 다시 찾게
+        const c = (idx + 0.5) / s.fps; ev.currentTime = c + (tries % 2 ? -0.003 : 0.003);
+      } else {
+        pr.plate.getContext('2d').drawImage(video, 0, 0, s.w, s.h);
+        pr.empty.getContext('2d').drawImage(ev, 0, 0, s.w, s.h);
+        pr.idx = idx; pr.size = cur.size; pr.t = (idx + 0.5) / s.fps; cur.pairTry = null;
       }
-    } else if (cur.plateSnap && cur.snapSize === cur.size && video.paused) {
-      ctx.drawImage(cur.plateSnap, 0, 0, cv.width, cv.height);
-      empty = cur.emptySnap; slotT = cur.snapT; slotList = liveSlotSegs(slotT);
-    } else ctx.drawImage(video, 0, 0, cv.width, cv.height);
+    }
+    if (pr.idx >= 0 && pr.size === cur.size) {
+      ctx.drawImage(pr.plate, 0, 0, cv.width, cv.height);
+      empty = pr.empty; slotT = pr.t; slotList = liveSlotSegs(slotT);
+    } else { ctx.drawImage(video, 0, 0, cv.width, cv.height); empty = null; }
+  } else if (follow && !cur.posterOn && video.readyState >= 2) {
+    ctx.drawImage(video, 0, 0, cv.width, cv.height); // 재생 중 — 덮개가 같은 시각일 때만 쓴다 (위에서 걸렀다)
   }
   if (clips) paintClips(ctx, video, slotT);
   for (const it of slotList) paintSlot(ctx, it, empty, slotT);
-  if (stickersOf().length && empty) paintStickers(ctx, empty, slotT); // 덮개가 같은 시각일 때만 — 아니면 옮긴 스티커가 두 군데 보인다
+  if (stkMode) paintAllStickers(ctx, slotT);
+  else if (stickersOf().length && empty) paintStickers(ctx, empty, slotT); // 덮개가 같은 시각일 때만 — 아니면 옮긴 스티커가 두 군데 보인다
   const sg = video.paused && stickerGuide(slotT);
   if (sg) paintStickerGuide(ctx, sg, cv.width / cv.getBoundingClientRect().width);
   const selSlot = cur.slotSel && !cur.guideOff && slotsOf().find(sl => sl.n === cur.slotSel);
@@ -1620,7 +1730,7 @@ function bindCanvas() {
       const tol = 12 * unit;
       for (const [m, [hx, hy]] of Object.entries(slotHandles(sg.r))) if (Math.abs(x - hx) <= tol && Math.abs(y - hy) <= tol) {
         cv.setPointerCapture(e.pointerId);
-        cur.stkDrag = { id: sg.st.id, mode: m, r: sg.r, scale: stkScale(sg.st.id), anchor: [sg.r[0] + sg.r[2] / 2, sg.r[1] + sg.r[3] / 2] };
+        cur.stkDrag = { id: sg.st.id, mode: m, r: sg.r, scale: stkScale(sg.st.id), anchor: [sg.r[0] + sg.r[2] / 2, sg.r[1] + sg.r[3] / 2], corner: [hx, hy] };
         return;
       }
     }
@@ -1681,9 +1791,11 @@ function bindCanvas() {
         cur.edits.stickerOff ||= {};
         (cur.edits.stickerOff[cur.size] ||= {})[d.id] = [Math.round(d.off[0] + x - d.start[0]), Math.round(d.off[1] + y - d.start[1])];
       } else { // 크기 — 가운데 고정, 가운데에서 끈 거리만큼 (제품 칸과 같다)
-        const [ax, ay] = d.anchor, k = Math.max(Math.abs(x - ax) / (d.r[2] / 2), Math.abs(y - ay) / (d.r[3] / 2));
+        // 가운데→모서리 대각선 위로 내린 거리 비율 — 가로나 세로로만 끌어도 줄고 커진다 (전엔 큰 쪽만 봐서 안쪽으로 끌어도 잘 안 줄었다)
+        const [ax, ay] = d.anchor, vx = d.corner[0] - ax, vy = d.corner[1] - ay;
+        const k = Math.max(0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1));
         cur.edits.stickerScale ||= {};
-        cur.edits.stickerScale[d.id] = Math.round(Math.max(20, Math.min(400, d.scale * k)));
+        cur.edits.stickerScale[d.id] = Math.round(Math.max(10, Math.min(400, d.scale * k)));
       }
       return;
     }
@@ -1883,48 +1995,85 @@ function segRowHtml(sl, g, k) {
     </div>`;
 }
 
-/** 스티커 목록 — 미리보기에서 누르면 고르고(가이드·×·모서리), 여기선 찾아가기·되살리기·되돌리기 */
+/** 스티커 — 작은 썸네일 판 + 고른 스티커 한 장만 자세히 (교체 드롭다운 · 지우기 · 되돌리기) */
 function stickersHtml() {
   const sts = stickersOf();
   if (!sts.length) return '';
-  const fps = sizeData().fps;
-  const rows = sts.map(st => {
-    const del = !!cur.edits.stickerDel?.[st.id], ch = !del && stkChanged(st);
-    const a = st.f0 / fps, z = (st.f0 + st.frames.length) / fps;
-    return `
-      <div class="vd-stk${del ? ' del' : ''}${ch ? ' changed' : ''}${cur.stickerSel === st.id ? ' sel' : ''}" data-vd-stk="${esc(st.id)}">
-        <button type="button" class="vd-stk-thumb" data-vd-stk-jump="${esc(st.id)}" title="Show this sticker"><canvas width="96" height="96" data-vd-stk-thumb="${esc(st.id)}"></canvas></button>
-        <div class="vd-stk-info">
-          <p class="vd-seg-name">Sticker ${st.n}${st.name ? ` · ${esc(st.name)}` : ''}${del ? '<span class="vd-seg-badge">Deleted</span>' : ch ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
-          <p class="muted">${fmt(a)} – ${fmt(z)}${ch ? ` · ${stkScale(st.id)}%` : ''}</p>
-        </div>
-        ${del ? `<button type="button" class="btn ghost vd-stk-act" data-vd-stk-restore="${esc(st.id)}">Restore</button>`
-          : ch ? `<button type="button" class="btn ghost vd-stk-act" data-vd-stk-reset="${esc(st.id)}">Reset</button>`
-          : `<button type="button" class="btn ghost vd-stk-act" data-vd-stk-del="${esc(st.id)}">Delete</button>`}
-      </div>`;
-  }).join('');
   return `
     <p class="vd-section-label">Stickers</p>
-    <div class="vd-note"><p>Click a sticker on the preview — drag it to move, pull a corner to resize, <b>×</b> to delete. Size applies to every video size; position is set per size.</p></div>
-    <div class="vd-stks">${rows}</div>`;
+    <div class="vd-stk-wrap">${stickerBodyHtml()}</div>`;
 }
-/** 목록 상태·썸네일만 다시 (끌 때마다 패널 전체를 다시 그리지 않게) */
+function stickerBodyHtml() {
+  const sts = stickersOf(), fps = sizeData().fps;
+  const tiles = sts.map(st => {
+    const del = !!cur.edits.stickerDel?.[st.id], ch = !del && stkChanged(st);
+    // 번호·나오는 시각 + 바뀐 것 표시 (지움 / 교체 / 수정)
+    const tag = del ? 'Deleted' : stkSwap(st.id) ? 'Replaced' : ch ? 'Edited' : '';
+    return `<button type="button" class="vd-stk-tile${del ? ' del' : ''}${ch ? ' changed' : ''}${cur.stickerSel === st.id ? ' sel' : ''}" data-vd-stk-jump="${esc(st.id)}" title="Sticker ${st.n} · ${fmt(st.f0 / fps)}">
+      <span class="vd-stk-thumb"><canvas width="80" height="80" data-vd-stk-thumb="${esc(st.id)}"></canvas>${tag ? `<em class="vd-stk-tag">${tag}</em>` : ''}</span>
+      <span class="vd-stk-cap"><b>#${st.n}</b> · ${fmt(st.f0 / fps)}</span></button>`;
+  }).join('');
+  const st = sts.find(q => q.id === cur.stickerSel) || sts.find(q => q.id === cur.stkLast && cur.edits.stickerDel?.[q.id]);
+  let card = '<p class="hint vd-stk-hint">Click a sticker on the preview (or above) — drag to move, pull a corner to resize, <b>×</b> to delete.</p>';
+  if (st) {
+    const del = !!cur.edits.stickerDel?.[st.id], ch = !del && stkChanged(st), sw = stkSwap(st.id);
+    const a = st.f0 / fps, z = (st.f0 + st.frames.length) / fps;
+    const kinds = stkKinds();
+    card = `
+      <div class="vd-stk-card${del ? ' del' : ''}">
+        <div class="vd-stk-head">
+          <p class="vd-seg-name">Sticker ${st.n}${del ? '<span class="vd-seg-badge">Deleted</span>' : ch ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
+          <p class="muted">${fmt(a)} – ${fmt(z)}${!del && stkScale(st.id) !== 100 ? ` · ${stkScale(st.id)}%` : ''}</p>
+        </div>
+        ${del ? '' : `
+        <div class="vd-stk-dd">
+          <button type="button" class="vd-stk-ddbtn" data-vd-stk-ddopen aria-expanded="${!!cur.stkDdOpen}">
+            <canvas width="64" height="64" data-vd-stk-kind="${esc(sw || stkStem(st))}"></canvas>
+            <span>${sw ? 'Replaced sticker' : 'Original sticker'}</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          ${cur.stkDdOpen ? `
+          <div class="vd-stk-menu" role="listbox">
+            ${kinds.map(k => {
+              const on = (sw || stkStem(st)) === k.stem;
+              return `<button type="button" class="vd-stk-opt${on ? ' on' : ''}" data-vd-stk-swap="${esc(k.stem === stkStem(st) ? '' : k.stem)}" title="${k.stem === stkStem(st) ? 'Original' : esc(k.stem)}"><canvas width="64" height="64" data-vd-stk-kind="${esc(k.stem)}"></canvas></button>`;
+            }).join('')}
+          </div>` : ''}
+        </div>`}
+        <div class="vd-stk-acts">
+          ${del ? `<button type="button" class="btn ghost vd-stk-act" data-vd-stk-restore="${esc(st.id)}">Restore</button>`
+            : `${ch ? `<button type="button" class="btn ghost vd-stk-act" data-vd-stk-reset="${esc(st.id)}">Reset</button>` : ''}<button type="button" class="btn ghost vd-stk-act" data-vd-stk-del="${esc(st.id)}">Delete</button>`}
+        </div>
+      </div>`;
+  }
+  return `<div class="vd-stk-grid">${tiles}</div>${card}`;
+}
+/** 썸네일 판·카드만 다시 (끌 때마다 패널 전체를 다시 그리지 않게) */
 function syncStickerList() {
-  const box = document.querySelector('.vd-stks');
+  const box = document.querySelector('.vd-stk-wrap');
   if (!box) return;
-  const html = stickersHtml();
-  const tmp = document.createElement('div'); tmp.innerHTML = html;
-  box.replaceWith(tmp.querySelector('.vd-stks'));
+  if (cur.stickerSel) cur.stkLast = cur.stickerSel;
+  box.innerHTML = stickerBodyHtml();
   drawStickerThumbs();
 }
 function drawStickerThumbs() {
+  document.querySelectorAll('canvas[data-vd-stk-kind]').forEach(cv => {
+    const k = stkKinds().find(q => q.stem === cv.dataset.vdStkKind), im = k && stkImg(k.st);
+    if (!k) return;
+    if (!im) { cur.stkImgs.get(k.st.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    const f = k.fr, ctx = cv.getContext('2d'), s = Math.min(cv.width / f[2], cv.height / f[3]);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(im, f[0], f[1], f[2], f[3], (cv.width - f[2] * s) / 2, (cv.height - f[3] * s) / 2, f[2] * s, f[3] * s);
+  });
   document.querySelectorAll('canvas[data-vd-stk-thumb]').forEach(cv => {
     const st = stickersOf().find(q => q.id === cv.dataset.vdStkThumb);
     if (!st) return;
-    const im = stkImg(st);
-    if (!im) { cur.stkImgs.get(st.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    // 교체했으면 바꾼 스티커 모습으로
+    const kind = stkSwap(st.id) && stkKinds().find(k => k.stem === stkSwap(st.id)), src = kind ? kind.st : st;
+    const im = stkImg(src);
+    if (!im) { cur.stkImgs.get(src.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
     // 가장 크게 보이는 프레임
-    const fr = st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m));
+    const fr = kind ? kind.fr : st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m));
     const ctx = cv.getContext('2d'), k = Math.min(cv.width / fr[2], cv.height / fr[3]);
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], (cv.width - fr[2] * k) / 2, (cv.height - fr[3] * k) / 2, fr[2] * k, fr[3] * k);
@@ -2264,13 +2413,21 @@ function bindEdit() {
     const sj2 = e.target.closest('[data-vd-stk-jump]');
     if (sj2) { jumpSticker(sj2.dataset.vdStkJump); return; }
     const sdl = e.target.closest('[data-vd-stk-del]');
-    if (sdl) { cur.edits.stickerDel ||= {}; cur.edits.stickerDel[sdl.dataset.vdStkDel] = true; if (cur.stickerSel === sdl.dataset.vdStkDel) cur.stickerSel = null; syncStickerList(); commit(); return; }
+    if (sdl) { cur.edits.stickerDel ||= {}; cur.edits.stickerDel[sdl.dataset.vdStkDel] = true; cur.stkLast = sdl.dataset.vdStkDel; cur.stkDdOpen = false; if (cur.stickerSel === sdl.dataset.vdStkDel) cur.stickerSel = null; syncStickerList(); commit(); return; }
     const srs = e.target.closest('[data-vd-stk-restore]');
     if (srs) { delete cur.edits.stickerDel[srs.dataset.vdStkRestore]; jumpSticker(srs.dataset.vdStkRestore); commit(); return; }
+    if (e.target.closest('[data-vd-stk-ddopen]')) { cur.stkDdOpen = !cur.stkDdOpen; syncStickerList(); return; }
+    const ssw = e.target.closest('[data-vd-stk-swap]');
+    if (ssw) {
+      const id = cur.stickerSel || cur.stkLast;
+      if (id) { cur.edits.stickerSwap ||= {}; if (ssw.dataset.vdStkSwap) cur.edits.stickerSwap[id] = ssw.dataset.vdStkSwap; else delete cur.edits.stickerSwap[id]; }
+      cur.stkDdOpen = false; syncStickerList(); commit(); return;
+    }
     const srt = e.target.closest('[data-vd-stk-reset]');
     if (srt) {
       const id = srt.dataset.vdStkReset;
       delete cur.edits.stickerScale?.[id];
+      delete cur.edits.stickerSwap?.[id];
       for (const sz of Object.keys(cur.edits.stickerOff || {})) delete cur.edits.stickerOff[sz][id];
       syncStickerList(); commit(); return;
     }
@@ -2334,7 +2491,7 @@ function bindEdit() {
     }
     if (e.target.closest('[data-vd-reset-all]')) { // 문구만 — 바꾼 칸 제품은 그대로
       cur.edits = { ...blankEdits(), slot: cur.edits.slot, slotScale: cur.edits.slotScale, slotFx: cur.edits.slotFx, slotOff: cur.edits.slotOff, clip: cur.edits.clip,
-        stickerDel: cur.edits.stickerDel, stickerScale: cur.edits.stickerScale, stickerOff: cur.edits.stickerOff };
+        stickerDel: cur.edits.stickerDel, stickerScale: cur.edits.stickerScale, stickerOff: cur.edits.stickerOff, stickerSwap: cur.edits.stickerSwap };
       renderEditArea();
       commit();
       return;
@@ -2598,7 +2755,7 @@ export async function downloadVideo() {
     // 바꾼 스티커 — 시간이 겹치는 것끼리 묶어, 묶음마다 한 자리(U)를 덮개로 덮고 그 안의 스티커를 프레임마다 다시 그린 PNG 들 (cell + seq)
     const stks = stickersOf();
     if (stks.some(stkChanged)) {
-      await Promise.all(stks.map(st => new Promise(ok => { const im = stkImg(st); if (im) ok(); else cur.stkImgs.get(st.sheet).addEventListener('load', ok, { once: true }); })));
+      await Promise.all([...stks.map(st => [st, st.sheet]), ...stks.filter(st => st.occ).map(st => [st, st.occ]), ...stkKinds().map(k => [k.st, k.st.sheet])].map(([st, sh]) => new Promise(ok => { const im = stkImg(st, sh); if (im) ok(); else cur.stkImgs.get(sh).addEventListener('load', ok, { once: true }); })));
       const groups = [];
       for (const st of stks.filter(stkChanged).sort((a, b) => a.f0 - b.f0)) {
         const a = st.f0, z = st.f0 + st.frames.length - 1, g = groups.at(-1);
@@ -2607,7 +2764,7 @@ export async function downloadVideo() {
       groups.forEach((g, gi) => {
         let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0;
         const grow = ([x, y, w, h]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-        for (const st of g.list) st.frames.forEach(fr => { if (!fr) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!cur.edits.stickerDel?.[st.id]) grow(stkRect(st, fr)); });
+        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!cur.edits.stickerDel?.[st.id]) grow(stkRect(st, fullFrames(st)[i])); });
         x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(s.w, Math.ceil(x1)); y1 = Math.min(s.h, Math.ceil(y1));
         if (x1 - x0 < 2 || y1 - y0 < 2) return;
         const seq = [];
@@ -2617,9 +2774,9 @@ export async function downloadVideo() {
           const cx = c.getContext('2d');
           for (const st of [...stks].sort((p, q) => q.z - p.z)) {
             const fr = st.frames[f - st.f0];
-            if (!fr || cur.edits.stickerDel?.[st.id]) continue;
-            const [rx, ry, rw, rh] = stkChanged(st) ? stkRect(st, fr) : [fr[4], fr[5], fr[2], fr[3]];
-            cx.drawImage(stkImg(st), fr[0], fr[1], fr[2], fr[3], rx - x0, ry - y0, rw, rh);
+            if (!fr || stkHidden(fr) || cur.edits.stickerDel?.[st.id]) continue;
+            const ff = stkChanged(st) ? fullFrames(st)[f - st.f0] : fr;
+            drawSticker(cx, st, ff, stkChanged(st) ? stkRect(st, ff) : [fr[4], fr[5], fr[2], fr[3]], x0, y0);
           }
           seq.push(c.toDataURL('image/png'));
         }
