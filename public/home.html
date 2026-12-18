@@ -120,8 +120,8 @@
       const sel = (w.picks || []).length, fin = (w.final || []).length;
       return `<li><a class="home-saved-row" href="builder.html" data-open="${esc(w.key)}">
         <span class="home-saved-thumb"></span>
-        <span class="home-saved-info"><b>${esc(w.group || w.label)}</b><small>${esc(w.label)} · Selected ${sel} · Final ${fin}</small></span>
-        <span class="home-saved-meta"><em>${esc(STEPS[w.step] || '')}</em><small>${esc(fmt(w.savedAt))}</small></span>
+        <span class="home-saved-info"><b>${esc(w.label)}</b><small>${esc(w.group || '')} · Selected ${sel} · Final ${fin}</small></span>
+        <span class="home-saved-meta"><em>${esc(STEPS[w.step] || 'Edit Image & Copy')}</em><small>${esc(fmt(w.savedAt))}</small></span>
       </a></li>`;
     }).join('') : '<li class="home-empty">No saved work yet. Use “Save &amp; continue” in the builder to keep your progress here.</li>';
 
