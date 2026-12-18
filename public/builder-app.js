@@ -491,6 +491,13 @@ function placeSavedDock() {
   if (dock && canvas) dock.style.left = `${Math.round(canvas.getBoundingClientRect().left) + 16}px`;
 }
 window.addEventListener('resize', placeSavedDock);
+/** 저장한 때 — "Dec 18 · 2:41 PM" (올해가 아니면 연도도) */
+function savedTime(t) {
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return `${day} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
 function renderSavedDock() {
   let dock = $('#savedDock');
   if (!dock) {
@@ -518,7 +525,10 @@ function renderSavedDock() {
     <div class="tb-saved-list">${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
       const n = w.picks.length, f = w.final.length;
       return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
-        <span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span>
+        <span class="tb-saved-text">
+          <span class="tb-saved-line"><span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span></span>
+          <span class="tb-saved-time">Last edited ${esc(savedTime(w.savedAt))}</span>
+        </span>
         <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
       </div>`;
     }).join('')}</div>` : '';
