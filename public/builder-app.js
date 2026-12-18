@@ -265,7 +265,8 @@ const CHANNEL_ROWS = [
 const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣는다
 
 /** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
-const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel'];
+// 4 번째 Final 은 OK 를 눌러 끝냈을 때 — 그 전까지는 매체를 고르는 3 단계에서도 Copy · Design 을 계속 고칠 수 있다 (2026-12-18)
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel', 'Final'];
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.
@@ -892,7 +893,8 @@ function syncReadyButtons() {
   dl.dataset.ready = ready ? '1' : '';
 }
 function renderSteps() {
-  const active = state.selectedId ? state.step : 0;
+  // 지금 보는 에셋이 Final 이면 진행 표시는 끝까지 (모두 체크)
+  const active = state.selectedId ? (nowIsFinal() ? STEPS.length : state.step) : 0;
   $('#bannerOverlay')?.classList.toggle('locked', state.step !== 1);
   $('#overlay')?.classList.toggle('locked', state.step !== 1);
   // 매체 목록은 3 단계(Select Channel)부터 — 그 전에는 Channel List 버튼만
@@ -1295,6 +1297,7 @@ function channelPicker() {
             ${row.map(c => `<button type="button" class="tb-channel${state.channels.includes(c.key) ? ' on' : ''}" data-channel="${c.key}">${esc(c.label)}</button>`).join('')}
           </div>`).join('')}
       </div>
+      <p class="tb-channels-note tb-channels-ok-note">You can keep editing Copy and Design while you look at the channels. Press OK when it is final.</p>
       <button type="button" class="btn tb-channel-ok" data-act="confirm-channel" disabled>OK</button>
       <p class="tb-channels-note">For LG.com, files are downloaded to match the image upload guide — every size is exported without copy, CTA, and indicators (icons and disclaimer included).</p>
       </div>
@@ -1418,7 +1421,7 @@ function lockCopyPanel(root, why = 'Final') {
   note.className = 'cc-locked-note';
   note.textContent = why === 'Final'
     ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.'
-    : 'Channel selected — Copy and Design are locked. Use Back to image edit (or deselect the channel) to change them.';
+    : 'Copy and Design are locked.';
   groups[0].before(note);
 }
 
@@ -1433,10 +1436,9 @@ function renderEdit() {
   if (hit.asset.library) {
     const ch = (state.step >= 2 && channelInfo()) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
-    // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
-    // 매체를 고르면(사이즈가 보이는 3 단계) Copy · Design 은 읽기만 — 매체를 풀거나 Back to image edit 으로 가면 풀린다. Final 에셋도 잠긴다
+    // 매체를 고른 뒤에도 Copy · Design 은 계속 고칠 수 있다 — 사이즈들을 보면서 다듬고, 마지막에 OK. OK 를 누른 뒤(Final)는 최종 이미지 확인이라 읽기만 된다
+    // (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가거나 Selected assets 로 되돌리면 다시 고칠 수 있다
     if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
-    else if (state.step >= 2 && state.channels.length) lockCopyPanel($('#editBody'), 'Channel selected');
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
