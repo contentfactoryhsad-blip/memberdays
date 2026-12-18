@@ -905,7 +905,6 @@ function renderSteps() {
     ok.classList.toggle('done', fin);
     ok.textContent = fin ? 'Final ✓' : 'OK';
   }
-  $('#stepBack').disabled = active === 0;
   syncReadyButtons();
   // 맨 위 진행 표시 — 눌러도 아무 일도 없다 (보기만). 동그라미를 선으로 이어, 지나온 단계는 체크, 지금 단계는 번호
   const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -946,7 +945,13 @@ if (WORKING_FILES_URL) {
   Object.assign(wf, { href: WORKING_FILES_URL, title: '' });
   wf.removeAttribute('aria-disabled');
 }
-$('#stepBack').addEventListener('click', () => { if (state.selectedId && state.step > 0) goStep(state.step - 1); });
+// Back — 매체 고르기(3 단계)에서는 한 단계 앞으로, 그 앞(에셋 고르기·Edit)에서는 홈으로.
+// 고르던 에셋이 있으면 Saved work 에 먼저 저장해 두니, 홈의 목록에서 그대로 이어 열 수 있다
+$('#stepBack').addEventListener('click', () => {
+  if (state.selectedId && state.step >= 2) { goStep(state.step - 1); return; }
+  try { saveWork(); } catch { /* 저장 못 해도 홈으로는 간다 */ }
+  location.href = 'home.html';
+});
 
 /** 에디션 — 탭은 없앴다 (2026-12-01). 고른 칸의 에디션을 body 에만 남긴다 (Lunar 색 등 CSS 가 본다) */
 function renderEdition() {
