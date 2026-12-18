@@ -521,10 +521,13 @@ function renderSavedDock() {
     </button>
     <div class="tb-saved-list">${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
       const n = w.picks.length, f = w.final.length;
+      // 홈 화면의 Saved work 목록과 같은 모양·글 — 썸네일 · 이름 · "묶음 · Selected N · Final M" · 단계 · 시각
       return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
+        <span class="tb-saved-thumb"></span>
         <span class="tb-saved-text">
-          <span class="tb-saved-line"><span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span></span>
-          <span class="tb-saved-time">Last edited ${esc(savedTime(w.savedAt))}</span>
+          <span class="tb-saved-name">${esc(w.label)}</span>
+          <span class="tb-saved-meta">${esc(w.group || '')} · Selected ${n} · Final ${f}</span>
+          <span class="tb-saved-time">${esc(STEPS[w.step] || 'Edit Image & Copy')} · ${esc(savedTime(w.savedAt))}</span>
         </span>
         <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
       </div>`;

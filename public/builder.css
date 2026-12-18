@@ -1114,7 +1114,7 @@ body.al-open { overflow: hidden; }
 .tb-warn-actions.three .tb-warn-yes { flex: 1.6; }
 .tb-warn-reset { border: 1px solid var(--gray-200, #e5e5e5); background: #fff; color: var(--gray-900, #171717); }
 .tb-warn-reset:hover { background: var(--gray-50, #fafafa); }
-.tb-saved { position: fixed; left: 400px; bottom: 16px; z-index: 40; width: 264px; max-width: calc(100vw - 32px); border: 1px solid var(--gray-200, #e5e5e5); border-radius: 18px; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / .14); overflow: hidden; }
+.tb-saved { position: fixed; left: 400px; bottom: 16px; z-index: 40; width: 320px; max-width: calc(100vw - 32px); border: 1px solid var(--gray-200, #e5e5e5); border-radius: 18px; background: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / .14); overflow: hidden; }
 .tb-saved[hidden] { display: none; }
 .tb-saved:not(.open) { border-radius: 999px; }
 .tb-saved-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; background: transparent; font: inherit; cursor: pointer; text-align: left; }
@@ -1134,3 +1134,11 @@ body.al-open { overflow: hidden; }
 .tb-saved-del { width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--gray-500, #737373); font-size: 15px; line-height: 1; cursor: pointer; }
 .tb-saved-del:hover { background: rgb(0 0 0 / .1); color: var(--gray-900, #171717); }
 body.has-saved .tb-canvas { padding-bottom: 80px; }
+
+/* Saved work 칩 — 홈 화면 목록과 같은 모양 (썸네일 · 이름 · 묶음/개수 · 단계·시각) */
+.tb-saved-thumb { width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; background: var(--gray-200); }
+.tb-saved-chip { gap: 10px; padding: 8px 8px 8px 8px; }
+.tb-saved-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tb-saved-name { font-size: 13px; line-height: 17px; }
+.tb-saved-meta, .tb-saved-time { font-size: 11px; line-height: 15px; color: var(--gray-400); }
+.tb-saved-time { color: var(--gray-500); }
