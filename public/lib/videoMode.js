@@ -75,8 +75,8 @@ async function loadData(type) {
 const sizeData = () => cur.data.sizes[cur.size];
 /** 화면에 보이는 시각 — poster 가 떠 있으면 poster 를 뽑은 시점 (webassets.sh: 마지막 프레임 — 끝까지 로고가 움직이는 영상이 있어 0.3초 전은 덜 그려진 컷이었다) */
 const viewT = video => {
-  if (!cur.posterOn) return video.currentTime;
-  const s = sizeData();
+  const s = sizeData(), last = Math.max(0, (s.dur || video.duration || 0) - 0.5 / (s.fps || 30));
+  if (!cur.posterOn) return Math.min(video.currentTime, last); // 끝까지 재생하면 currentTime 이 영상 길이(소리가 더 길면 그 너머)라 끝까지 나오는 문구·로고가 꺼졌다 — 마지막 프레임 안으로
   return Math.max(0, (s.dur || video.duration || 0) - 1 / (s.fps || 30));
 };
 const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {}, stickerDel: {}, stickerScale: {}, stickerOff: {}, stickerSwap: {}, stickerRot: {} });
@@ -261,8 +261,18 @@ const stkSwap = id => cur.edits.stickerSwap?.[kid(id)] || null; // 바꿔 넣은
 const stkChanged = st => stkDel(st.id) || stkScale(st.id) !== 100 || !!stkRot(st.id) || stkOff(st.id).some(Boolean) || !!stkSwap(st.id);
 const stkStem = st => st.id.split('#')[0];
 /** 스티커 종류마다 대표 모습 (가장 크게 보이는 프레임) — 교체 목록·썸네일 */
+/** 로고가 다 나타난 프레임 — 투명도(op)가 있으면 가장 또렷한 것 (Join Member 첫 로고는 끝에 번지며 밀려 나간다), 없으면 첫 로고는 처음·끝 로고는 마지막 */
+function logoBestIdx(st) {
+  if (st.op) { // 거의 다 또렷한 프레임 중 처음 — 그 뒤에 카메라가 다가가 커지는 프레임(Main KV)이 기준이 되지 않게
+    const m = Math.max(...st.op.filter((v, i) => st.frames[i])), b = st.op.findIndex((v, i) => st.frames[i] && v >= m * 0.97);
+    return Math.max(0, b);
+  }
+  if (st.f0 === 0) return st.frames.findIndex(Boolean);
+  for (let i = st.frames.length - 1; i >= 0; i--) if (st.frames[i]) return i;
+  return 0;
+}
 function stkBest(st) {
-  if (st.logo) return st._last ||= (st.f0 === 0 ? st.frames.find(Boolean) : st.frames.filter(Boolean).at(-1)); // 로고는 다 나타난 모습 — 첫 로고는 처음, 끝 로고는 마지막
+  if (st.logo) return st._last ||= st.frames[logoBestIdx(st)]; // 로고는 다 나타난 모습
   return st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m));
 }
 /**
@@ -280,6 +290,12 @@ function logoKinds(st) {
     return { ...k, st: ls, fr: im ? [0, 0, im.naturalWidth, im.naturalHeight] : [0, 0, 1, 1], country: true };
   })];
 }
+/** 나라 로고 글자 애니메이션 (_logos/anim/anim.json — 로고마다 시트 프레임·여백·배율) */
+let LOGO_ANIM = null, LOGO_ANIM_P = null;
+function logoAnimLoad() {
+  return (LOGO_ANIM_P ||= fetch(`${DIR}/_logos/anim/anim.json`).then(r => r.json()).catch(() => ({})).then(j => (LOGO_ANIM = j)));
+}
+function logoAnim(stem) { logoAnimLoad(); return LOGO_ANIM?.[stem] || null; }
 const logoSticker = () => stickersOf().find(st => st.logo);
 /** 목록·카드 이름 — 로고가 둘 이상이면 Logo 1 (처음) · Logo 2 (끝) */
 const stkName = st => st.logo ? (stickersOf().filter(q => q.logo).length > 1 ? `Logo ${st.dn}` : 'Logo') : `Sticker ${st.dn}`;
@@ -318,10 +334,51 @@ function drawSticker0(ctx, st, fr, r, ox = 0, oy = 0) {
     const R = stkRect(st, stkBest(st)), f = kind.fr, k = Math.min(R[2] / f[2], R[3] / f[3]), w = f[2] * k, h = f[3] * k;
     const fps = sizeData().fps, t = cur.drawT ?? 0;
     // 첫 로고(영상 처음부터 있다가 나가는 것) — 처음부터 보이다 원래 로고가 나갈 때 서서히 사라진다 · 끝 로고 — 서서히 나타난다
-    const a = st.f0 === 0 ? clamp01(((st.f0 + st.frames.length) / fps - t) / LOGO_OUT) : clamp01((t - st.f0 / fps - LOGO_DELAY) / LOGO_FADE);
+    // 원래 로고가 그림 한 장 + 투명도로만 나오는 영상(op) — 프레임마다 그 투명도 그대로
+    const X = R[0] + (R[2] - w) / 2 - ox, Y = R[1] + (R[3] - h) / 2 - oy;
+    // 원래 로고가 글자가 하나씩 솟아오르는 애니메이션이면 (st.anim = 그 시작 프레임) — 나라 로고도 AE 에서 같은 움직임으로 렌더한 것을 (logo_anim.py)
+    const an = st.anim != null && logoAnim(kind.stem), ka = an ? Math.round(t * fps - st.anim) : -1;
+    if (an && ka < an.frames.length) {
+      const fa = ka >= 0 && an.frames[ka], sh = fa && stkImg(kind.st, `../_logos/anim/${kind.stem}.webp`);
+      if (!sh) return;
+      const q = k / an.k; // 렌더 시트 px → 화면 px
+      ctx.drawImage(sh, fa[0], fa[1], fa[2], fa[3], X - an.padX * k + fa[4] * q, Y - an.padTop * k + fa[5] * q, fa[2] * q, fa[3] * q);
+      return;
+    }
+    const a = an ? (st.op ? (st.op[Math.floor(t * fps + 1e-3) - st.f0] ?? 0) / Math.max(...st.op) : 1)
+      : st.op ? (st.op[Math.floor(t * fps + 1e-3) - st.f0] ?? 0)
+      : st.f0 === 0 ? 1 : clamp01((t - st.f0 / fps - LOGO_DELAY) / LOGO_FADE);
     if (a <= 0) return;
+    // 글자 애니메이션 로고가 다 나타난 뒤 — 원래 로고가 커지거나 밀려 나가면 (Main KV 첫 로고 확대, Join Member 첫 로고 옆으로) 그 높이·가운데를 따라간다
+    // 크기는 높이 비율로, 자리는 화면 끝에 잘리지 않은 쪽 끝으로 (Main KV 첫 로고는 커지며 화면 밖으로 잘린다), 커진 만큼 흐리게 (카메라 초점)
+    let [dx, dy, ds, blur] = [X, Y, 1, 0];
+    if (an) {
+      const i = Math.floor(t * fps + 1e-3) - st.f0, cf = st.frames[i], b = stkBest(st);
+      if (cf && !stkHidden(cf) && i > logoBestIdx(st)) {
+        const { w: W, h: H } = sizeData(), [, , fw, fh, fx, fy] = cf;
+        const gs = fh / b[3], gw = b[2] * gs, gh = b[3] * gs;
+        const cL = fx <= 1, cR = fx + fw >= W - 1, cT = fy <= 1, cB = fy + fh >= H - 1;
+        const cx = cL && !cR ? fx + fw - gw / 2 : !cL && cR ? fx + gw / 2 : fx + fw / 2;
+        const cy = cT && !cB ? fy + fh - gh / 2 : !cT && cB ? fy + gh / 2 : fy + fh / 2;
+        const C = stkRect(st, [0, 0, gw, gh, cx - gw / 2, cy - gh / 2]);
+        ds = C[3] / R[3]; dx = C[0] + C[2] / 2 - w * ds / 2 - ox; dy = C[1] + C[3] / 2 - h * ds / 2 - oy;
+        blur = Math.max(0, ds - 1.05) * h * 0.04;
+      }
+    }
+    // 첫 로고(Pre KV) — 원래 로고가 왼쪽으로 밀려 나가는 만큼 (오른쪽 끝을 따라 — 화면 밖은 잘려 왼쪽 끝은 못 믿는다), 움직임만큼 흐리게
+    let vx = 0;
+    if (!an && !st.op && st.f0 === 0) {
+      const i = Math.floor(t * fps + 1e-3) - st.f0, b0 = st.frames[logoBestIdx(st)], right = q => q && !stkHidden(q) ? q[4] + q[2] : null;
+      const r = right(st.frames[i]), rp = right(st.frames[i - 1]);
+      if (r != null && b0) { dx += (r - right(b0)) * (R[2] / b0[2]); if (rp != null) vx = (r - rp) * (R[2] / b0[2]); }
+    }
     ctx.save(); ctx.globalAlpha *= a;
-    ctx.drawImage(im, 0, 0, f[2], f[3], R[0] + (R[2] - w) / 2 - ox, R[1] + (R[3] - h) / 2 - oy, w, h);
+    if (blur > 0.5) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+    if (Math.abs(vx) > 3) {
+      const n = Math.min(12, Math.ceil(Math.abs(vx) / 3));
+      ctx.globalAlpha *= 1.6 / n;
+      for (let j = 0; j < n; j++) ctx.drawImage(im, 0, 0, f[2], f[3], dx - vx * (j / (n - 1) - 0.5), dy, w * ds, h * ds);
+    } else ctx.drawImage(im, 0, 0, f[2], f[3], dx, dy, w * ds, h * ds);
     ctx.restore();
     return;
   }
@@ -846,6 +903,8 @@ function unitsOf(ctx, L, unit) {
 function trackAt(b, t) {
   const tr = b.track;
   if (!tr?.length) return [0, 0];
+  // 영상은 프레임마다 한 칸씩 움직인다 — 그 사이를 이어 그리면 글자가 영상(기본 로고)보다 최대 한 프레임 앞서 갔다. 프레임 시작 시각에 맞춘다
+  const fps = sizeData().fps || 30; t = Math.floor(t * fps + 1e-3) / fps;
   if (t >= tr[tr.length - 1][0]) return [tr[tr.length - 1][1], tr[tr.length - 1][2]]; // 끝 자리 (자리 잡는 경로는 0, 화면 밖으로 나가는 경로는 마지막 값)
   if (t <= tr[0][0]) return [tr[0][1], tr[0][2]];
   const i = tr.findIndex(k => k[0] > t), a = tr[i - 1], z = tr[i], f = (t - a[0]) / (z[0] - a[0]);
@@ -887,8 +946,8 @@ function paintBlock(ctx, b, L, t, ox = 0, oy = 0) {
   if (!visibleAt(b, t)) return false;
   // 모션 블러 — track 으로 빠르게 움직이는 동안 (카메라가 휙 지나갈 때 등) 움직인 방향으로 번지게. 셔터 반 프레임
   if (b.track?.length && !b._still) {
-    const half = 0.5 / sizeData().fps, [ax, ay] = trackAt(b, t - half), [bx, by] = trackAt(b, t);
-    const mx = bx - ax, my = by - ay, len = Math.hypot(mx, my);
+    const [ax, ay] = trackAt(b, t - 1 / sizeData().fps), [bx, by] = trackAt(b, t);
+    const mx = (bx - ax) / 2, my = (by - ay) / 2, len = Math.hypot(mx, my); // 셔터 반 프레임 — 앞 프레임에서 움직인 거리의 반
     if (len > 3) {
       const [x, y, w, h] = reachBox(b, L, t);
       const pad = Math.ceil(len) + 2;
@@ -1281,7 +1340,8 @@ function frame() {
   let empty = follow ? followVideo(ev, video, t, 'emptyCache') : null;
   const emptyRaw = empty;
   // 스티커를 바꿨으면 — 스티커 없는 영상을 통째로 깔고 스티커를 전부 그 위에 얹는다 (덮개를 맞춰 덮지 않으니 어긋날 데가 없다)
-  const stkMode = !!(emptyRaw && stickersOf().length && anyStickerChanged() && !cur.posterOn && stickersOf().every(st => stkImg(st) && (!st.occ || stkImg(st, st.occ))) && allKinds().every(k => stkImg(k.st)));
+  // 제품 칸이 있는 영상(Promotion)은 바탕이 제품까지 뺀 영상이라 통째로 깔면 제품이 사라진다 — 덮개로 스티커 자리만 덮는다
+  const stkMode = !!(emptyRaw && !slotsOf().length && stickersOf().length && anyStickerChanged() && !cur.posterOn && stickersOf().every(st => stkImg(st) && (!st.occ || stkImg(st, st.occ))) && allKinds().every(k => stkImg(k.st)));
   if (empty && (video.paused ? frameIdx(empty.t) !== frameIdx(t) : Math.abs(empty.t - t) > 0.1)) empty = null;
   // 멈춰 있으면 화면 영상도 프레임 가운데로 — 프레임 경계에 멈추면 두 영상이 서로 다른 프레임을 보여 덮은 자리가 어긋났다
   if (follow && video.paused && !video.seeking && !cur.posterOn) {
@@ -2208,7 +2268,7 @@ function jumpSticker(id) {
   // 가장 크게 보이는 프레임으로
   let best = 0;
   st.frames.forEach((f, i) => { if (f && f[2] * f[3] > (st.frames[best]?.[2] || 0) * (st.frames[best]?.[3] || 0)) best = i; });
-  if (st.logo) best = st.f0 === 0 ? 0 : st.frames.length - 1;
+  if (st.logo) best = logoBestIdx(st);
   video.currentTime = (st.f0 + best + 0.5) / sizeData().fps;
   cur.stickerSel = stkDel(id) ? null : id;
   cur.guideOff = false;
@@ -2879,7 +2939,9 @@ export async function downloadVideo() {
     // 바꾼 스티커 — 시간이 겹치는 것끼리 묶어, 묶음마다 한 자리(U)를 덮개로 덮고 그 안의 스티커를 프레임마다 다시 그린 PNG 들 (cell + seq)
     const stks = stickersOf();
     if (stks.some(stkChanged)) {
-      await Promise.all([...stks.map(st => [st, st.sheet]), ...stks.filter(st => st.occ).map(st => [st, st.occ]), ...allKinds().map(k => [k.st, k.st.sheet])].map(([st, sh]) => new Promise(ok => { const im = stkImg(st, sh); if (im) ok(); else cur.stkImgs.get(sh).addEventListener('load', ok, { once: true }); })));
+      if (stks.some(st => st.logo && st.anim != null)) await logoAnimLoad();
+      await Promise.all([...stks.map(st => [st, st.sheet]), ...stks.filter(st => st.occ).map(st => [st, st.occ]), ...allKinds().map(k => [k.st, k.st.sheet]),
+        ...(stks.some(st => st.anim != null) ? allKinds().filter(k => k.country).map(k => [k.st, `../_logos/anim/${k.stem}.webp`]) : [])].map(([st, sh]) => new Promise(ok => { const im = stkImg(st, sh); if (im) ok(); else cur.stkImgs.get(sh).addEventListener('load', ok, { once: true }); })));
       const groups = [];
       for (const st of stks.filter(stkChanged).sort((a, b) => a.f0 - b.f0)) {
         const a = st.f0, z = st.f0 + st.frames.length - 1, g = groups.at(-1);
