@@ -230,18 +230,56 @@ const stkSwap = id => cur.edits.stickerSwap?.[id] || null; // 바꿔 넣은 스�
 const stkChanged = st => !!cur.edits.stickerDel?.[st.id] || stkScale(st.id) !== 100 || stkOff(st.id).some(Boolean) || !!stkSwap(st.id);
 const stkStem = st => st.id.split('#')[0];
 /** 스티커 종류마다 대표 모습 (가장 크게 보이는 프레임) — 교체 목록·썸네일 */
-function stkBest(st) { return st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m)); }
-function stkKinds() {
+function stkBest(st) {
+  if (st.logo) return st._last ||= (st.f0 === 0 ? st.frames.find(Boolean) : st.frames.filter(Boolean).at(-1)); // 로고는 다 나타난 모습 — 첫 로고는 처음, 끝 로고는 마지막
+  return st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m));
+}
+/**
+ * 로고 (scripts/video/logo.py) — 스티커 하나처럼 (id 'logo', logo: true). 바꿔 넣을 수 있는 건 나라별 흰색 로고 (_logos/<stem>.png).
+ * 나라 로고는 원래 로고가 다 나타난 모습(가장 큰 프레임) 자리 안에 비율 맞춰, 원래 로고가 나오는 때부터 서서히 나타난다
+ */
+const LOGO_BG = '#c0272d'; // 썸네일 바탕 (영상 빨강)
+const LOGO_KINDS = [{ stem: 'hu-1', label: 'Hungary 1', name: 'Hungary', sub: 'Version 1' }, { stem: 'hu-2', label: 'Hungary 2', name: 'Hungary', sub: 'Version 2' },
+  { stem: 'th-1', label: 'Thailand 1', name: 'Thailand', sub: 'Version 1' }, { stem: 'th-2', label: 'Thailand 2', name: 'Thailand', sub: 'Version 2' }];
+const LOGO_FADE = 0.6, LOGO_DELAY = 0.35, LOGO_OUT = 0.4; // 초 — 원래 로고가 나오고 조금 뒤(원 전환이 화면을 덮은 뒤)부터 서서히
+function logoKinds(st) {
+  const o = cur.logoSt ||= {};
+  return [{ stem: 'logo', st, fr: stkBest(st), label: 'Default', name: 'Default', sub: 'LG Member Days' }, ...LOGO_KINDS.map(k => {
+    const ls = o[k.stem] ||= { sheet: `../_logos/${k.stem}.png` }, im = stkImg(ls);
+    return { ...k, st: ls, fr: im ? [0, 0, im.naturalWidth, im.naturalHeight] : [0, 0, 1, 1], country: true };
+  })];
+}
+const logoSticker = () => stickersOf().find(st => st.logo);
+/** 목록·카드 이름 — 로고가 둘 이상이면 Logo 1 (처음) · Logo 2 (끝) */
+const stkName = st => st.logo ? (stickersOf().filter(q => q.logo).length > 1 ? `Logo ${st.n}` : 'Logo') : `Sticker ${st.n}`;
+/** 교체 목록 — 로고면 나라 로고들, 아니면 이 영상의 스티커 종류들 */
+function stkKinds(st) {
+  if (st?.logo) return logoKinds(st);
   const m = new Map();
   for (const st of stickersOf()) {
+    if (st.logo) continue;
     const k = stkStem(st), b = stkBest(st), o = m.get(k);
     if (!o || b[2] * b[3] > o.fr[2] * o.fr[3]) m.set(k, { stem: k, st, fr: b });
   }
   return [...m.values()];
 }
+const allKinds = () => { const lg = logoSticker(); return lg ? [...stkKinds(), ...logoKinds(lg)] : stkKinds(); };
+const kindOf = stem => allKinds().find(k => k.stem === stem);
 /** 스티커 한 프레임 그리기 — 바꿔 넣었으면 그 종류의 대표 모습을 원래 자리 안에 비율 맞춰 */
 function drawSticker(ctx, st, fr, r, ox = 0, oy = 0) {
-  const sw = stkSwap(st.id), kind = sw && stkKinds().find(k => k.stem === sw);
+  const sw = stkSwap(st.id), kind = sw && kindOf(sw);
+  if (kind?.country) { // 나라 로고 — 다 나타난 로고 자리 안에, 나오는 때부터 서서히
+    const im = stkImg(kind.st); if (!im) return;
+    const R = stkRect(st, stkBest(st)), f = kind.fr, k = Math.min(R[2] / f[2], R[3] / f[3]), w = f[2] * k, h = f[3] * k;
+    const fps = sizeData().fps, t = cur.drawT ?? 0;
+    // 첫 로고(영상 처음부터 있다가 나가는 것) — 처음부터 보이다 원래 로고가 나갈 때 서서히 사라진다 · 끝 로고 — 서서히 나타난다
+    const a = st.f0 === 0 ? clamp01(((st.f0 + st.frames.length) / fps - t) / LOGO_OUT) : clamp01((t - st.f0 / fps - LOGO_DELAY) / LOGO_FADE);
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha *= a;
+    ctx.drawImage(im, 0, 0, f[2], f[3], R[0] + (R[2] - w) / 2 - ox, R[1] + (R[3] - h) / 2 - oy, w, h);
+    ctx.restore();
+    return;
+  }
   if (kind) {
     const im = stkImg(kind.st); if (!im) return;
     const f = kind.fr, k = Math.min(r[2] / f[2], r[3] / f[3]), w = f[2] * k, h = f[3] * k;
@@ -258,6 +296,7 @@ const anyStickerChanged = () => stickersOf().some(stkChanged);
 /** 프레임 f 의 그릴 자리 [x, y, w, h] — 그 프레임 스티커 가운데를 기준으로 키우고 옮긴다 */
 function stkRect(st, fr) {
   const k = stkScale(st.id) / 100, [ox, oy] = stkOff(st.id);
+  if (st.logo) { const b = stkBest(st), bx = b[4] + b[2] / 2, by = b[5] + b[3] / 2, [, , w, h, x, y] = fr; return [bx + (x - bx) * k + ox, by + (y - by) * k + oy, w * k, h * k]; }
   const [, , w, h, x, y] = fr, cx = x + w / 2 + ox, cy = y + h / 2 + oy;
   return [cx - w * k / 2, cy - h * k / 2, w * k, h * k];
 }
@@ -277,6 +316,7 @@ const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1
  * 덮은 자리에 걸친 스티커들을 아래부터 다시 그린다 (바꾼 것은 옮기고 키운 자리에). empty: 지금 시각 덮개 프레임
  */
 function paintStickers(ctx, empty, t) {
+  cur.drawT = t;
   const all = stickersOf().map(st => ({ st, fr: stickerFrame(st, t) })).filter(o => o.fr);
   const covers = all.filter(o => stkChanged(o.st)).map(o => { const [, , w, h, x, y] = o.fr; return [x - 2, y - 2, w + 4, h + 4]; });
   if (!covers.length) return;
@@ -300,6 +340,7 @@ function paintStickers(ctx, empty, t) {
 }
 /** 스티커 없는 영상 위에 스티커 전부 — 아래 레이어부터, 바꾼 것은 옮기고 키운 자리에 */
 function paintAllStickers(ctx, t) {
+  cur.drawT = t;
   const all = stickersOf().map(st => ({ st, fr: stkFrame(st, t) })).filter(o => o.fr && !cur.edits.stickerDel?.[o.st.id]);
   for (const { st, fr } of all.sort((a, b) => b.st.z - a.st.z)) drawSticker(ctx, st, fr, stkChanged(st) ? stkRect(st, fr) : fr.slice(4, 6).concat(fr.slice(2, 4)));
 }
@@ -308,7 +349,7 @@ const STK_X = 15; // × 반지름 (화면 px)
 function stickerGuide(t) {
   if (!cur.stickerSel || cur.guideOff) return null;
   const st = stickersOf().find(q => q.id === cur.stickerSel), fr = st && !cur.edits.stickerDel?.[st.id] && stkFrame(st, t);
-  return fr ? { st, fr, r: stkRect(st, fr) } : null;
+  return fr ? { st, fr, r: stkRect(st, st.logo ? stkBest(st) : fr) } : null;
 }
 function paintStickerGuide(ctx, g, unit) {
   const [x, y, w, h] = g.r, lw = 2 * unit, hs = 9 * unit;
@@ -1176,7 +1217,7 @@ function frame() {
   let empty = follow ? followVideo(ev, video, t, 'emptyCache') : null;
   const emptyRaw = empty;
   // 스티커를 바꿨으면 — 스티커 없는 영상을 통째로 깔고 스티커를 전부 그 위에 얹는다 (덮개를 맞춰 덮지 않으니 어긋날 데가 없다)
-  const stkMode = !!(emptyRaw && stickersOf().length && anyStickerChanged() && !cur.posterOn && stickersOf().every(st => stkImg(st) && (!st.occ || stkImg(st, st.occ))) && stkKinds().every(k => stkImg(k.st)));
+  const stkMode = !!(emptyRaw && stickersOf().length && anyStickerChanged() && !cur.posterOn && stickersOf().every(st => stkImg(st) && (!st.occ || stkImg(st, st.occ))) && allKinds().every(k => stkImg(k.st)));
   if (empty && (video.paused ? frameIdx(empty.t) !== frameIdx(t) : Math.abs(empty.t - t) > 0.1)) empty = null;
   // 멈춰 있으면 화면 영상도 프레임 가운데로 — 프레임 경계에 멈추면 두 영상이 서로 다른 프레임을 보여 덮은 자리가 어긋났다
   if (follow && video.paused && !video.seeking && !cur.posterOn) {
@@ -2000,7 +2041,7 @@ function stickersHtml() {
   const sts = stickersOf();
   if (!sts.length) return '';
   return `
-    <p class="vd-section-label">Stickers</p>
+    <p class="vd-section-label">${sts.every(st => st.logo) ? 'Logo' : sts.some(st => st.logo) ? 'Logo & Stickers' : 'Stickers'}</p>
     <div class="vd-stk-wrap">${stickerBodyHtml()}</div>`;
 }
 function stickerBodyHtml() {
@@ -2009,34 +2050,34 @@ function stickerBodyHtml() {
     const del = !!cur.edits.stickerDel?.[st.id], ch = !del && stkChanged(st);
     // 번호·나오는 시각 + 바뀐 것 표시 (지움 / 교체 / 수정)
     const tag = del ? 'Deleted' : stkSwap(st.id) ? 'Replaced' : ch ? 'Edited' : '';
-    return `<button type="button" class="vd-stk-tile${del ? ' del' : ''}${ch ? ' changed' : ''}${cur.stickerSel === st.id ? ' sel' : ''}" data-vd-stk-jump="${esc(st.id)}" title="Sticker ${st.n} · ${fmt(st.f0 / fps)}">
+    return `<button type="button" class="vd-stk-tile${del ? ' del' : ''}${ch ? ' changed' : ''}${cur.stickerSel === st.id ? ' sel' : ''}" data-vd-stk-jump="${esc(st.id)}" title="${stkName(st)} · ${fmt(st.f0 / fps)}">
       <span class="vd-stk-thumb"><canvas width="80" height="80" data-vd-stk-thumb="${esc(st.id)}"></canvas>${tag ? `<em class="vd-stk-tag">${tag}</em>` : ''}</span>
-      <span class="vd-stk-cap"><b>#${st.n}</b> · ${fmt(st.f0 / fps)}</span></button>`;
+      <span class="vd-stk-cap"><b>${st.logo ? stkName(st) : `#${st.n}`}</b> · ${fmt(st.f0 / fps)}</span></button>`;
   }).join('');
   const st = sts.find(q => q.id === cur.stickerSel) || sts.find(q => q.id === cur.stkLast && cur.edits.stickerDel?.[q.id]);
   let card = '<p class="hint vd-stk-hint">Click a sticker on the preview (or above) — drag to move, pull a corner to resize, <b>×</b> to delete.</p>';
   if (st) {
     const del = !!cur.edits.stickerDel?.[st.id], ch = !del && stkChanged(st), sw = stkSwap(st.id);
     const a = st.f0 / fps, z = (st.f0 + st.frames.length) / fps;
-    const kinds = stkKinds();
+    const kinds = stkKinds(st);
     card = `
       <div class="vd-stk-card${del ? ' del' : ''}">
         <div class="vd-stk-head">
-          <p class="vd-seg-name">Sticker ${st.n}${del ? '<span class="vd-seg-badge">Deleted</span>' : ch ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
+          <p class="vd-seg-name">${stkName(st)}${del ? '<span class="vd-seg-badge">Deleted</span>' : ch ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
           <p class="muted">${fmt(a)} – ${fmt(z)}${!del && stkScale(st.id) !== 100 ? ` · ${stkScale(st.id)}%` : ''}</p>
         </div>
         ${del ? '' : `
         <div class="vd-stk-dd">
           <button type="button" class="vd-stk-ddbtn" data-vd-stk-ddopen aria-expanded="${!!cur.stkDdOpen}">
             <canvas width="64" height="64" data-vd-stk-kind="${esc(sw || stkStem(st))}"></canvas>
-            <span>${sw ? 'Replaced sticker' : 'Original sticker'}</span>
+            <span>${st.logo ? esc(kinds.find(k => k.stem === (sw || 'logo'))?.label || 'Logo') : sw ? 'Replaced sticker' : 'Original sticker'}</span>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           ${cur.stkDdOpen ? `
-          <div class="vd-stk-menu" role="listbox">
+          <div class="vd-stk-menu${st.logo ? ' list' : ''}" role="listbox">
             ${kinds.map(k => {
               const on = (sw || stkStem(st)) === k.stem;
-              return `<button type="button" class="vd-stk-opt${on ? ' on' : ''}" data-vd-stk-swap="${esc(k.stem === stkStem(st) ? '' : k.stem)}" title="${k.stem === stkStem(st) ? 'Original' : esc(k.stem)}"><canvas width="64" height="64" data-vd-stk-kind="${esc(k.stem)}"></canvas></button>`;
+              return `<button type="button" class="vd-stk-opt${on ? ' on' : ''}" data-vd-stk-swap="${esc(k.stem === stkStem(st) ? '' : k.stem)}" title="${k.label ? esc(k.label) : k.stem === stkStem(st) ? 'Original' : esc(k.stem)}"><canvas width="64" height="64" data-vd-stk-kind="${esc(k.stem)}"></canvas>${k.name ? `<span class="vd-stk-optname"><b>${esc(k.name)}</b><small>${esc(k.sub)}</small></span>` : ''}</button>`;
             }).join('')}
           </div>` : ''}
         </div>`}
@@ -2058,24 +2099,26 @@ function syncStickerList() {
 }
 function drawStickerThumbs() {
   document.querySelectorAll('canvas[data-vd-stk-kind]').forEach(cv => {
-    const k = stkKinds().find(q => q.stem === cv.dataset.vdStkKind), im = k && stkImg(k.st);
+    const k = kindOf(cv.dataset.vdStkKind), im = k && stkImg(k.st);
     if (!k) return;
     if (!im) { cur.stkImgs.get(k.st.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
-    const f = k.fr, ctx = cv.getContext('2d'), s = Math.min(cv.width / f[2], cv.height / f[3]);
+    const f = k.fr, ctx = cv.getContext('2d'), s = Math.min(cv.width / f[2], cv.height / f[3]) * (k.stem === 'logo' || k.country ? 0.86 : 1);
     ctx.clearRect(0, 0, cv.width, cv.height);
+    if (k.stem === 'logo' || k.country) { ctx.fillStyle = LOGO_BG; ctx.fillRect(0, 0, cv.width, cv.height); } // 흰 로고 — 빨간 바탕에
     ctx.drawImage(im, f[0], f[1], f[2], f[3], (cv.width - f[2] * s) / 2, (cv.height - f[3] * s) / 2, f[2] * s, f[3] * s);
   });
   document.querySelectorAll('canvas[data-vd-stk-thumb]').forEach(cv => {
     const st = stickersOf().find(q => q.id === cv.dataset.vdStkThumb);
     if (!st) return;
     // 교체했으면 바꾼 스티커 모습으로
-    const kind = stkSwap(st.id) && stkKinds().find(k => k.stem === stkSwap(st.id)), src = kind ? kind.st : st;
+    const kind = stkSwap(st.id) && kindOf(stkSwap(st.id)), src = kind ? kind.st : st;
     const im = stkImg(src);
     if (!im) { cur.stkImgs.get(src.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
     // 가장 크게 보이는 프레임
-    const fr = kind ? kind.fr : st.frames.filter(Boolean).reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m));
-    const ctx = cv.getContext('2d'), k = Math.min(cv.width / fr[2], cv.height / fr[3]);
+    const fr = kind ? kind.fr : stkBest(st);
+    const ctx = cv.getContext('2d'), k = Math.min(cv.width / fr[2], cv.height / fr[3]) * (st.logo ? 0.86 : 1);
     ctx.clearRect(0, 0, cv.width, cv.height);
+    if (st.logo) { ctx.fillStyle = LOGO_BG; ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], (cv.width - fr[2] * k) / 2, (cv.height - fr[3] * k) / 2, fr[2] * k, fr[3] * k);
   });
 }
@@ -2086,6 +2129,7 @@ function jumpSticker(id) {
   // 가장 크게 보이는 프레임으로
   let best = 0;
   st.frames.forEach((f, i) => { if (f && f[2] * f[3] > (st.frames[best]?.[2] || 0) * (st.frames[best]?.[3] || 0)) best = i; });
+  if (st.logo) best = st.f0 === 0 ? 0 : st.frames.length - 1;
   video.currentTime = (st.f0 + best + 0.5) / sizeData().fps;
   cur.stickerSel = cur.edits.stickerDel?.[id] ? null : id;
   cur.guideOff = false;
@@ -2755,7 +2799,7 @@ export async function downloadVideo() {
     // 바꾼 스티커 — 시간이 겹치는 것끼리 묶어, 묶음마다 한 자리(U)를 덮개로 덮고 그 안의 스티커를 프레임마다 다시 그린 PNG 들 (cell + seq)
     const stks = stickersOf();
     if (stks.some(stkChanged)) {
-      await Promise.all([...stks.map(st => [st, st.sheet]), ...stks.filter(st => st.occ).map(st => [st, st.occ]), ...stkKinds().map(k => [k.st, k.st.sheet])].map(([st, sh]) => new Promise(ok => { const im = stkImg(st, sh); if (im) ok(); else cur.stkImgs.get(sh).addEventListener('load', ok, { once: true }); })));
+      await Promise.all([...stks.map(st => [st, st.sheet]), ...stks.filter(st => st.occ).map(st => [st, st.occ]), ...allKinds().map(k => [k.st, k.st.sheet])].map(([st, sh]) => new Promise(ok => { const im = stkImg(st, sh); if (im) ok(); else cur.stkImgs.get(sh).addEventListener('load', ok, { once: true }); })));
       const groups = [];
       for (const st of stks.filter(stkChanged).sort((a, b) => a.f0 - b.f0)) {
         const a = st.f0, z = st.f0 + st.frames.length - 1, g = groups.at(-1);
@@ -2764,7 +2808,7 @@ export async function downloadVideo() {
       groups.forEach((g, gi) => {
         let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0;
         const grow = ([x, y, w, h]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!cur.edits.stickerDel?.[st.id]) grow(stkRect(st, fullFrames(st)[i])); });
+        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!cur.edits.stickerDel?.[st.id]) grow(stkRect(st, fullFrames(st)[i])); }); if (st.logo && !cur.edits.stickerDel?.[st.id]) grow(stkRect(st, stkBest(st)));
         x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(s.w, Math.ceil(x1)); y1 = Math.min(s.h, Math.ceil(y1));
         if (x1 - x0 < 2 || y1 - y0 < 2) return;
         const seq = [];
@@ -2772,6 +2816,7 @@ export async function downloadVideo() {
           const c = document.createElement('canvas');
           c.width = x1 - x0; c.height = y1 - y0;
           const cx = c.getContext('2d');
+          cur.drawT = f / fps;
           for (const st of [...stks].sort((p, q) => q.z - p.z)) {
             const fr = st.frames[f - st.f0];
             if (!fr || stkHidden(fr) || cur.edits.stickerDel?.[st.id]) continue;

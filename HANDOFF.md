@@ -38,6 +38,10 @@
 8. **Benefits A/B 스티커 편집** — 미리보기에서 스티커 클릭 → 점선 가이드·×(삭제)·모서리(크기)·끌기(위치), 오른쪽 Stickers 목록에서 Restore/Reset
    - AE 복사본 `builder-sticker-ae27.aep` (`scripts/video/ae/sticker-prep.jsx`) → 스티커별 알파 mov + 스티커 뺀 `empty-<size>.mp4`
    - `python3 scripts/video/stickers.py [benefits benefits-b]` → `stickers/<size>-<k>.webp` 판 + data.json `stickers`·`empty`
+10. **Pre KV 로고 → 나라 로고 바꾸기** — 스티커처럼 로고를 골라 Default / Hungary 1·2 / Thailand 1·2 중에서 바꿈 (목록에 그림 + 이름)
+   - AE 복사본 `logo-work-ae27.aep` → 로고만 켠 알파 mov + 로고 끈 `nologo-<size>.mp4` → `python3 scripts/video/logo.py`
+   - 결과: `pre-kv/logo/<size>-<k>.webp`, `pre-kv/empty-<size>.mp4`, `_logos/<hu|th>-<n>.png` (흰색으로), data.json `stickers` 에 `logo: true`
+   - 나라 로고는 원래 로고가 다 나타난 자리에 비율 맞춰 서서히 나타남 (첫 로고는 원래 로고가 나갈 때 서서히 사라짐)
 9. 왼쪽 바 Dynamic Assets 탭 숨김 — 영상은 Select Visual Type › Video 에서만 (`SHOW_VIDEO_RAIL`)
 
 ## 남은 것 / 확인할 것
