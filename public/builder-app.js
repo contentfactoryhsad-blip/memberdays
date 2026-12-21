@@ -94,8 +94,18 @@ const DEAL_TYPES = [
   { name: 'BigBig Deal', icon: 'tag' },
   { name: 'Quiz Event', icon: 'person' },
 ];
-/** Static 칸 하나 — 누르면 가운데 라이브러리 창에서 에셋을 고른다 (library 가 비면 빈 칸 10개) */
-const visualTile = (id, label, icon) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [] });
+/**
+ * Static 칸 하나 — 누르면 가운데 라이브러리 창에서 에셋을 고른다 (library 가 비면 빈 칸 10개).
+ * more: { draft, library } — 썸네일(draft)과 라이브러리 에셋이 오면 넣는다
+ */
+const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [], ...more });
+/**
+ * 2026-12-21 Pre KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지의 KV_01 프레임 (4000×4000).
+ * kv/pre-kv-01.jpg: 2000×2000 미리보기, kv/pre-kv-01-thumb.jpg: 왼쪽 칸 16:9 (가운데 기준으로 자름)
+ */
+const PRE_KV_LIBRARY = [
+  { id: 'pre-kv-01', name: 'KV 01', meta: '4000×4000', thumb: 'assets/memberdays/kv/pre-kv-01.jpg' },
+];
 
 const ASSET_GROUPS = [
   // 2026-12-01 시안 교체 중 — 에디션 탭 대신 에디션마다 한 줄 (Main Theme · Product Type).
@@ -108,7 +118,7 @@ const ASSET_GROUPS = [
   // plain: New Year 때의 Frame·Background·Text 고르기를 띄우지 않고 칸 아래 이름도 쓰지 않는다 (이름은 묶음 제목).
   // library: 누르면 가운데 라이브러리 창(lib/assetLibrary.js)에서 에셋을 고른다 — [{ id, name, meta?, thumb? }] (비면 빈 칸 10개). ratio: 칸 비율. wide: 칸이 패널 폭 끝까지
   { key: 'kv-content', label: 'KV CONTENT', edition: 'new-year', section: true, assets: [
-    visualTile('pre-kv', 'Pre KV', 'bag'),
+    visualTile('pre-kv', 'Pre KV', 'bag', { draft: { src: 'kv/pre-kv-01-thumb.jpg', w: 640, h: 360 }, library: PRE_KV_LIBRARY }),
     visualTile('main-kv', 'Main KV', 'bag'),
   ] },
   { key: 'model-product', label: 'MODEL & PRODUCT', edition: 'new-year', section: true, assets: [
