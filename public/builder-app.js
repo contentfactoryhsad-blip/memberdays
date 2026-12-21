@@ -24,7 +24,7 @@
 import { blobToDataUrl, loadImage, trimTransparent } from './lib/productApi.js';
 import { importFromUrl, importFromFile, editProduct } from './lib/productImportFlow.js';
 import { DEFAULT_FX, cloneFx, createBackground, drawComposite } from './lib/composite.js';
-import { newCopyState, renderCopyPanel, bindCopyPanel } from './lib/channelCopy.js';
+import { newCopyState, renderCopyPanel, bindCopyPanel, openCopyGroups } from './lib/channelCopy.js';
 import { slotsForChannel, drawSlot, logosReady, onIconLoad } from './lib/channelSlots.js';
 import { openAssetLibrary } from './lib/assetLibrary.js';
 import { VIDEO_TYPES, VIDEO_CATS, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
@@ -264,11 +264,9 @@ const CHANNEL_ROWS = [
 // 헤더 Working Files 버튼 링크 — 비어 있으면 흐린 채로 눌리지 않는다
 const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣는다
 
-/** 상단 스텝 — 누르면 그 화면으로 간다. 3 은 매체 고르기와 카피 편집을 같이 한다 */
-const STEPS = ['Select Visual Type', 'Image Edit', 'Select Channel & Edit Copy'];
-const STEP_READY = [true, true, true];
-// 스텝 이름 아래 작은 안내
-const STEP_HINTS = ['Pick an image on the left.', 'Edit the text and image on the right.', 'Pick your channels.'];
+/** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
+// 4 번째 Final 은 OK 를 눌러 끝냈을 때 — 그 전까지는 매체를 고르는 3 단계에서도 Copy · Design 을 계속 고칠 수 있다 (2026-12-18)
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Edit Image & Copy', 'Final']; // 2·3 단계 이름이 같다 — 3 단계에서도 Copy · Design 을 계속 고친다 (2026-12-18)
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.
@@ -326,16 +324,27 @@ const pruneFinal = id => setLibFinal(id, libFinal(id).filter(x => libPicks(id).s
  *  - 아직 고치는 중인 에셋 → Select Channel 단계 앞으로 (매체는 비우고, 버튼 "Select Channel" 부터 다시)
  *  - Final 에셋 → OK 를 눌렀을 때 고른 매체와 함께 매체 단계로
  */
+// OK 를 누르기 전에도 에셋마다 고른 매체·단계를 기억한다 — 다른 에셋을 눌렀다가 돌아오면 그 상태 그대로 (2026-12-18)
+const viewDraft = {};
+let lastViewed = null; // { k: '묶음:에셋id', libKey, id } — 직전에 보던 에셋
 function syncViewedAsset(cellId) {
   const now = libraryNow(cellId);
   if (!now) return;
+  const k = `${libKey(cellId)}:${now.id}`;
+  // 떠나는 에셋이 아직 Final 이 아니면 그 에셋의 매체·단계를 적어 둔다 (Final 은 libraryChannel 에 따로 남는다)
+  if (lastViewed && lastViewed.k !== k && !(state.libraryFinal?.[lastViewed.libKey] || []).includes(lastViewed.id)) {
+    viewDraft[lastViewed.k] = { channels: [...state.channels], step: state.step };
+  }
   if (libFinal(cellId).includes(now.id)) {
     state.channels = state.libraryChannel?.[libKey(cellId)]?.[now.id] ?? state.channels;
     state.step = 2;
+    delete viewDraft[k];
   } else {
-    state.channels = [];
-    state.step = 1;
+    const d = viewDraft[k];
+    state.channels = d ? [...d.channels] : [];
+    state.step = d ? d.step : 1;
   }
+  lastViewed = { k, libKey: libKey(cellId), id: now.id };
   $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
 }
 /** Final 로 보낼 때 그 에셋의 매체를 기억해 둔다 */
@@ -394,7 +403,7 @@ function libraryNav(d) {
  * opts.canSave 가 false 면 저장 버튼이 없다 (같은 묶음을 다시 열 때처럼 저장할 자리가 겹칠 때)
  */
 function confirmSwitch(opts = {}) {
-  const { canSave = true, title = 'Edit a different image?', text = 'The image you were editing will be reset.', yes = 'Edit another image' } = opts;
+  const { canSave = true, title = 'Edit a different category?', text = 'Only assets from the same category can be added together. The image you were editing will be reset.', yes = 'Edit another image' } = opts;
   return new Promise(resolve => {
     const root = document.createElement('div');
     root.className = 'al-backdrop';
@@ -428,6 +437,7 @@ function confirmSwitch(opts = {}) {
  */
 const SAVED_KEY = 'md-saved-work-v1';
 let savedWork = {};
+let savedOpen = false; // 왼쪽 아래 Saved work 배너를 펼쳐 뒀나 — 저장하면 펼쳐서 보여 준다
 try {
   const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
   if (raw && typeof raw === 'object') savedWork = raw;
@@ -443,6 +453,7 @@ function saveWork() {
     channelMap: state.libraryChannel?.[key] || {}, channels: state.channels, step: state.step, copy: state.copy, savedAt: Date.now(),
   }));
   persistSaved();
+  savedOpen = true;
   renderSavedDock();
   return true;
 }
@@ -483,6 +494,19 @@ function openSavedWork(key) {
     restoreWork(key);
   });
 }
+/** 배너는 가운데 캔버스의 왼쪽 아래 모서리에 — 왼쪽 패널 오른쪽 끝에 맞춘다 */
+function placeSavedDock() {
+  const dock = $('#savedDock'), canvas = $('#canvas');
+  if (dock && canvas) dock.style.left = `${Math.round(canvas.getBoundingClientRect().left) + 16}px`;
+}
+window.addEventListener('resize', placeSavedDock);
+/** 저장한 때 — "Dec 18 · 2:41 PM" (올해가 아니면 연도도) */
+function savedTime(t) {
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return `${day} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
 function renderSavedDock() {
   let dock = $('#savedDock');
   if (!dock) {
@@ -491,6 +515,7 @@ function renderSavedDock() {
     dock.className = 'tb-saved';
     document.body.appendChild(dock);
     dock.addEventListener('click', e => {
+      if (e.target.closest('[data-saved-toggle]')) { savedOpen = !savedOpen; renderSavedDock(); return; }
       const del = e.target.closest('[data-saved-del]');
       if (del) { e.stopPropagation(); delete savedWork[del.dataset.savedDel]; persistSaved(); renderSavedDock(); return; }
       const chip = e.target.closest('[data-saved]');
@@ -500,13 +525,25 @@ function renderSavedDock() {
   const list = Object.values(savedWork).filter(w => findAsset(w.cellId));
   document.body.classList.toggle('has-saved', list.length > 0);
   dock.hidden = !list.length;
-  dock.innerHTML = list.length ? `<span class="tb-saved-title">Saved work</span>${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
-    const n = w.picks.length, f = w.final.length;
-    return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
-      <span class="tb-saved-name">${esc(w.label)}</span><span class="tb-saved-meta">${n} asset${n === 1 ? '' : 's'}${f ? ` · ${f} final` : ''}</span>
-      <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
-    </div>`;
-  }).join('')}` : '';
+  dock.classList.toggle('open', savedOpen);
+  placeSavedDock();
+  dock.innerHTML = list.length ? `<button type="button" class="tb-saved-head" data-saved-toggle aria-expanded="${savedOpen}">
+      <span class="tb-saved-title">Saved work</span><span class="tb-saved-count">${list.length}</span>
+      <svg class="tb-saved-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+    </button>
+    <div class="tb-saved-list">${list.sort((a, b) => b.savedAt - a.savedAt).map(w => {
+      const n = w.picks.length, f = w.final.length;
+      // 홈 화면의 Saved work 목록과 같은 모양·글 — 썸네일 · 이름 · "묶음 · Selected N · Final M" · 단계 · 시각
+      return `<div class="tb-saved-chip" role="button" tabindex="0" data-saved="${esc(w.key)}" title="${esc(w.group || '')} — open and keep editing">
+        <span class="tb-saved-thumb"></span>
+        <span class="tb-saved-text">
+          <span class="tb-saved-name">${esc(w.label)}</span>
+          <span class="tb-saved-meta">${esc(w.group || '')} · Selected ${n} · Final ${f}</span>
+          <span class="tb-saved-time">${esc(STEPS[w.step] || 'Edit Image & Copy')} · ${esc(savedTime(w.savedAt))}</span>
+        </span>
+        <button type="button" class="tb-saved-del" data-saved-del="${esc(w.key)}" aria-label="Delete saved work" title="Delete">×</button>
+      </div>`;
+    }).join('')}</div>` : '';
 }
 function resetEditing() {
   const prev = findAsset(state.selectedId)?.asset;
@@ -836,8 +873,39 @@ function previewWindow() {
 
 // ── 렌더 (에셋을 고를 때 화면 뼈대를 다시 만든다) ─────────────────
 
+/**
+ * 모든 에셋이 Final 인가 (2026-12-18) — 고른 에셋이 하나 이상 있고, 어느 묶음에도 아직 고치는 중인(Selected) 에셋이 없을 때.
+ * 이때 맨 위 Working Files · Download ZIP 이 켜진다
+ */
+function allFinal() {
+  let n = 0;
+  for (const [k, picks] of Object.entries(state.libraryPick || {})) {
+    if (!picks.length) continue;
+    const fin = state.libraryFinal?.[k] || [];
+    if (!picks.every(pk => fin.includes(pk.id))) return false;
+    n += picks.length;
+  }
+  return n > 0;
+}
+/** 맨 위 두 버튼 — 모두 Final 이면 켠다. 풀리면 원래 규칙(update)대로 되돌린다 */
+function syncReadyButtons() {
+  if (videoActive()) return;
+  const ready = allFinal(), dl = $('#download'), wf = $('#workingFiles');
+  if (!dl || !wf) return;
+  if (ready) wf.removeAttribute('aria-disabled'); else if (!WORKING_FILES_URL) wf.setAttribute('aria-disabled', 'true');
+  if (ready) {
+    dl.disabled = exporting;
+    if (!exporting) $('#downloadLabel').textContent = 'Download ZIP';
+  } else if (dl.dataset.ready) {
+    delete dl.dataset.ready;
+    update();
+    return;
+  }
+  dl.dataset.ready = ready ? '1' : '';
+}
 function renderSteps() {
-  const active = state.selectedId ? state.step : 0;
+  // 지금 보는 에셋이 Final 이면 진행 표시는 끝까지 (모두 체크)
+  const active = state.selectedId ? (nowIsFinal() ? STEPS.length : state.step) : 0;
   $('#bannerOverlay')?.classList.toggle('locked', state.step !== 1);
   $('#overlay')?.classList.toggle('locked', state.step !== 1);
   // 매체 목록은 3 단계(Select Channel)부터 — 그 전에는 Channel List 버튼만
@@ -853,17 +921,14 @@ function renderSteps() {
     ok.classList.toggle('done', fin);
     ok.textContent = fin ? 'Final ✓' : 'OK';
   }
-  $('#stepBack').disabled = active === 0;
-  $('#steps').innerHTML = STEPS.map((label, i) => {
-    // 에셋을 고르기 전에는 1 만 누를 수 있다
-    const why = !STEP_READY[i] ? 'Coming soon' : i > 0 && !state.selectedId ? 'Pick a visual type first' : '';
-    return `
-    ${i > 0 ? '<div class="tb-step-line"></div>' : ''}
-    <button type="button" class="tb-step${i === active ? ' active' : ''}" data-step="${i}"${why ? ` disabled title="${why}"` : ''}>
-      <span class="tb-step-num">${i + 1}</span>
-      <span class="tb-step-text"><span class="tb-step-label">${esc(label)}</span><span class="tb-step-hint">${esc(STEP_HINTS[i])}</span></span>
-    </button>`;
-  }).join('');
+  syncReadyButtons();
+  // 맨 위 진행 표시 — 눌러도 아무 일도 없다 (보기만). 동그라미를 선으로 이어, 지나온 단계는 체크, 지금 단계는 번호
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  $('#steps').innerHTML = `<ol class="tb-step-row">${STEPS.map((label, i) => `
+    <li class="tb-step${i < active ? ' done' : ''}${i === active ? ' active' : ''}"${i === active ? ' aria-current="step"' : ''}>
+      <span class="tb-step-num">${i < active ? CHECK : i + 1}</span>
+      <span class="tb-step-label">${esc(label)}</span>
+    </li>`).join('')}</ol>`;
 }
 
 /** 스텝을 누르면 그 화면으로 — 1 팔레트, 2 Edit panel 의 편집 박스, 3 미리보기 아래 매체 */
@@ -896,10 +961,12 @@ if (WORKING_FILES_URL) {
   Object.assign(wf, { href: WORKING_FILES_URL, title: '' });
   wf.removeAttribute('aria-disabled');
 }
-$('#stepBack').addEventListener('click', () => { if (state.selectedId && state.step > 0) goStep(state.step - 1); });
-$('#steps').addEventListener('click', e => {
-  const btn = e.target.closest('[data-step]');
-  if (btn && !btn.disabled) goStep(Number(btn.dataset.step));
+// Back — 매체 고르기(3 단계)에서는 한 단계 앞으로, 그 앞(에셋 고르기·Edit)에서는 홈으로.
+// 고르던 에셋이 있으면 Saved work 에 먼저 저장해 두니, 홈의 목록에서 그대로 이어 열 수 있다
+$('#stepBack').addEventListener('click', () => {
+  if (state.selectedId && state.step >= 2) { goStep(state.step - 1); return; }
+  try { saveWork(); } catch { /* 저장 못 해도 홈으로는 간다 */ }
+  location.href = 'home.html';
 });
 
 /** 에디션 — 탭은 없앴다 (2026-12-01). 고른 칸의 에디션을 body 에만 남긴다 (Lunar 색 등 CSS 가 본다) */
@@ -1230,17 +1297,17 @@ function channelPicker() {
     <div class="tb-channels">
       <p class="tb-channels-label">Channel</p>
       <div class="tb-channel-gate" id="channelGate">
-        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press Select Channel to go on. You can come back with Back to image edit.</p>
-        <button type="button" class="btn tb-channel-open" data-act="open-channels">Select Channel</button>
+        <p class="tb-channels-note">When you finish editing Copy and Design in the Edit panel on the right, press the button below to pick channels.</p>
+        <button type="button" class="btn tb-channel-open" data-act="open-channels">Edit Image &amp; Copy</button>
       </div>
       <div class="tb-channels-body" id="channelBody">
-      <button type="button" class="tb-channel-back" data-act="back-to-edit">${LIB_ARROW(-1)}<span>Back to image edit</span></button>
       <div class="tb-channels-list">
         ${CHANNEL_ROWS.map(row => `
           <div class="tb-channels-row">
             ${row.map(c => `<button type="button" class="tb-channel${state.channels.includes(c.key) ? ' on' : ''}" data-channel="${c.key}">${esc(c.label)}</button>`).join('')}
           </div>`).join('')}
       </div>
+      <p class="tb-channels-note tb-channels-ok-note">You can keep editing Copy and Design while you look at the channels. Press OK when it is final.</p>
       <button type="button" class="btn tb-channel-ok" data-act="confirm-channel" disabled>OK</button>
       <p class="tb-channels-note">For LG.com, files are downloaded to match the image upload guide — every size is exported without copy, CTA, and indicators (icons and disclaimer included).</p>
       </div>
@@ -1363,8 +1430,8 @@ function lockCopyPanel(root, why = 'Final') {
   const note = document.createElement('p');
   note.className = 'cc-locked-note';
   note.textContent = why === 'Final'
-    ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets (or use Back to image edit) to change them.'
-    : 'Channel selected — Copy and Design are locked. Use Back to image edit (or deselect the channel) to change them.';
+    ? 'Final — Copy and Design are locked. Drag this asset back to Selected assets to change them.'
+    : 'Copy and Design are locked.';
   groups[0].before(note);
 }
 
@@ -1377,12 +1444,14 @@ function renderEdit() {
   // 라이브러리 칸 — 에셋을 고르면 바로 목록 + Copy · Design (접힌 채로). 다 고친 뒤 미리보기 아래 Select Channel 을 눌러야 매체가 나온다.
   // 매체를 고른 뒤에는 그 매체 이름으로 "Applies to every ○○ size" 만 바뀌고 목록·카드는 그대로
   if (hit.asset.library) {
+    // 지금 보는 에셋을 적어 둔다 — 다른 에셋으로 옮길 때 이 에셋의 매체·단계를 기억하려고 (syncViewedAsset)
+    const viewing = libraryNow(hit.asset.id);
+    if (viewing) lastViewed = { k: `${libKey(hit.asset.id)}:${viewing.id}`, libKey: libKey(hit.asset.id), id: viewing.id };
     const ch = (state.step >= 2 && channelInfo()) || { key: 'all', label: '' };
     $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
-    // 매체를 고르고 OK 를 누른 뒤는 최종 이미지 확인 — Copy · Design 은 읽기만 된다 (펼쳐서 보는 건 가능). Back to image edit 으로 돌아가면 다시 고칠 수 있다
-    // 매체를 고르면(사이즈가 보이는 3 단계) Copy · Design 은 읽기만 — 매체를 풀거나 Back to image edit 으로 가면 풀린다. Final 에셋도 잠긴다
+    // 매체를 고른 뒤에도 Copy · Design 은 계속 고칠 수 있다 — 사이즈들을 보면서 다듬고, 마지막에 OK. OK 를 누른 뒤(Final)는 최종 이미지 확인이라 읽기만 된다
+    // (펼쳐서 보는 건 가능). Selected assets 로 되돌리면 다시 고칠 수 있다
     if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
-    else if (state.step >= 2 && state.channels.length) lockCopyPanel($('#editBody'), 'Channel selected');
     return;
   }
   // 매체를 골라 3 단계에 있으면 Edit panel 은 그 매체의 Copy 패널 (BF Content Builder 와 같다)
@@ -1808,9 +1877,9 @@ function update() {
   if (videoActive()) return; // 영상 모드 — 다운로드 버튼은 videoMode 가 맞춘다
   const isPattern = !!findAsset(state.selectedId)?.asset.pattern;
   const isDraft = findAsset(state.selectedId)?.asset.draft !== undefined;
-  $('#download').disabled = exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channels.length) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
+  $('#download').disabled = allFinal() ? exporting : exporting || isDraft || (isPattern ? !(state.step >= 2 && state.channels.length) : state.banner?.assetId === state.selectedId ? false : !state.bg || state.bg.assetId !== state.selectedId);
   // 3 단계에서 매체를 고르면 사이즈 묶음(ZIP), 아니면 원본 한 장(PNG) — 받는 중에는 몇 장째인지 (블프 빌더와 같다)
-  if (!exporting) $('#downloadLabel').textContent = state.step >= 2 && state.channels.length && SHOW_SLOTS ? 'Download ZIP' : 'Download PNG';
+  if (!exporting) $('#downloadLabel').textContent = allFinal() || (state.step >= 2 && state.channels.length && SHOW_SLOTS) ? 'Download ZIP' : 'Download PNG';
   syncText();
   syncHandles();
   syncProductList();
@@ -3215,7 +3284,7 @@ let gesture = null; // { kind: 'move', i, from, dx, dy } | { kind: 'erase', last
 const canvasEl = $('#canvas');
 // Channel List 버튼 — 이미지 편집을 마치고 누르면 3 단계(Select Channel)로 넘어가 매체 목록이 열린다
 canvasEl.addEventListener('click', e => {
-  if (e.target.closest('[data-act="open-channels"]')) goStep(2);
+  if (e.target.closest('[data-act="open-channels"]')) { goStep(2); openCopyGroups($('#editBody')); } // 우측 패널(Copy · Design)이 펼쳐진다
   if (e.target.closest('[data-act="confirm-channel"]')) {
     const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
     if (!state.channels.length || !now || libFinal(a.id).includes(now.id)) return;
@@ -3228,13 +3297,6 @@ canvasEl.addEventListener('click', e => {
     refreshLibrary();
     return;
   }
-  if (e.target.closest('[data-act="back-to-edit"]')) {
-    // 보던 에셋이 Final 이면 Selected 로 되돌려 다시 고칠 수 있게
-    const a = findAsset(state.selectedId)?.asset, now = a?.library ? libraryNow(a.id) : null;
-    if (now && libFinal(a.id).includes(now.id)) setLibFinal(a.id, libFinal(a.id).filter(x => x !== now.id));
-    goStep(1);
-    if (a?.library) { renderSteps(); renderEdit(); }
-  } // OK 뒤 — 이미지 편집 단계로 돌아간다 (고른 매체는 그대로 둔다)
 });
 
 // 매체 알약 — 하나만 고른다, 한 번 더 누르면 해제
@@ -3246,7 +3308,7 @@ canvasEl.addEventListener('click', e => {
   state.channels = state.channels.includes(k) ? state.channels.filter(x => x !== k)
     : k === 'all' ? ['all'] : [...state.channels.filter(x => x !== 'all'), k];
   canvasEl.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
-  // 고르든 풀든 3 (Select Channel & Edit Copy) 에 머문다
+  // 고르든 풀든 3 (Select Channel) 에 머문다
   state.step = 2;
   renderSteps();
   renderEdit();
@@ -3530,6 +3592,46 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/**
+ * 모두 Final 일 때의 Download ZIP — 묶음 › 에셋 › 매체 › 사이즈.png 로 담는다.
+ * 매체는 각 에셋을 Final 로 보낼 때 고른 것. 에셋 이미지(thumb)가 아직 없으니 사이즈 틀에 Copy 값만 그린다 (이미지가 오면 art 자리에 넘긴다)
+ */
+async function downloadFinalZip() {
+  const safe = t => String(t).replace(/[\\/:*?"<>|]/g, '-').trim() || 'untitled';
+  const zip = new JSZip(), btn = $('#download'), label = $('#downloadLabel');
+  const jobs = [];
+  for (const [key, picks] of Object.entries(state.libraryPick || {})) {
+    const group = ASSET_GROUPS.find(g => g.key === key);
+    for (const pk of picks) {
+      const chans = state.libraryChannel?.[key]?.[pk.id] || [];
+      const keys = chans[0] === 'all' ? [...PUBLIC_SLOTS] : chans.filter(k => PUBLIC_SLOTS.has(k));
+      for (const ck of keys) for (const sl of slotsForChannel(ck, 'main')) jobs.push({ group: group?.label || key, pk, ck, sl });
+    }
+  }
+  if (!jobs.length) return;
+  let done = 0;
+  exporting = true;
+  btn.disabled = true;
+  label.textContent = `0 / ${jobs.length}`;
+  try {
+    for (const { group, pk, ck, sl } of jobs) {
+      const c = document.createElement('canvas');
+      c.width = sl.w;
+      c.height = sl.h;
+      drawSlot(c.getContext('2d'), sl, null, state.copy, 'light', { imageOnly: ck === 'lg-com' });
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      const ch = CHANNEL_ROWS.flat().find(x => x.key === ck)?.label || ck;
+      zip.file(`${safe(group)}/${safe(pk.name)}/${safe(ch)}/${sl.key}.png`, blob);
+      label.textContent = `${++done} / ${jobs.length}`;
+    }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `memberdays-final-${new Date().toISOString().slice(0, 10)}.zip`);
+  } finally {
+    exporting = false;
+    btn.disabled = false;
+    update();
+  }
+}
+
 async function downloadSlots() {
   const hit = findAsset(state.selectedId);
   const pattern = hit.asset.pattern ? { seed: state.copy.patternSeed } : null;
@@ -3571,6 +3673,7 @@ async function downloadSlots() {
 
 $('#download').addEventListener('click', async () => {
   if (videoActive()) { void downloadVideo(); return; }
+  if (allFinal() && window.JSZip) { void downloadFinalZip(); return; }
   if (state.step >= 2 && state.channels.length && SHOW_SLOTS && window.JSZip) { void downloadSlots(); return; }
   if (findAsset(state.selectedId)?.asset.pattern) return; // Pattern 은 매체 사이즈 묶음으로만 받는다
   const isBanner = activeText() && state.banner?.assetId === state.selectedId;
@@ -3635,6 +3738,11 @@ dragWidth($('#rightPanel'), $('#rightDrag'), 'tib.rightW', 384, 300, 640, 'right
 renderEdition();
 selectAsset(null);
 renderSavedDock();
+// 홈 화면에서 저장된 작업을 눌러 들어왔으면 그 상태로 바로 이어서 연다
+try {
+  const openKey = localStorage.getItem('md-open-saved');
+  if (openKey) { localStorage.removeItem('md-open-saved'); if (savedWork[openKey]) restoreWork(openKey); }
+} catch { /* 저장소를 못 읽으면 그냥 빌더만 */ }
 
 // 구워 둔 에셋 목록을 읽고 팔레트를 다시 그린다 (스크립트를 다시 돌린 뒤 새로고침하면 반영)
 fetch(`${ASSET_DIR}/manifest.json`, { cache: 'no-cache' })

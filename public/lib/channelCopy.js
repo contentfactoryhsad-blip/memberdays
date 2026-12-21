@@ -103,6 +103,12 @@ const iconPreview = (id, style) => `
 /** Copy / Design 접기 상태 — 다시 그려도 유지 */
 const GROUP_OPEN = { copy: false, design: false }; // 처음엔 둘 다 접어 둔다 (2026-12-17) — 누르면 펼친다, 펼친 상태는 기억
 
+/** Copy · Design 을 둘 다 펼친다 — 이미 그려진 패널도 열고, 다시 그려도 펼친 채로 (Edit Image & Copy 버튼을 누르면 우측 패널이 열린다) */
+export function openCopyGroups(root = document) {
+  GROUP_OPEN.copy = GROUP_OPEN.design = true;
+  root.querySelectorAll('details.cc-group').forEach(d => { d.open = true; });
+}
+
 /** designTop — Design 박스 맨 위에 넣을 칸 (키비 Image Position, lib/kvAdjust.js) */
 export function renderCopyPanel(cs, channel, designTop = '') {
   const f = flagsFor(channel.keys || channel.key);
