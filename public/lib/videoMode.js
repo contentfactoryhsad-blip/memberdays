@@ -79,7 +79,7 @@ const viewT = video => {
   const s = sizeData();
   return Math.max(0, (s.dur || video.duration || 0) - 1 / (s.fps || 30));
 };
-const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {}, stickerDel: {}, stickerScale: {}, stickerOff: {}, stickerSwap: {} });
+const blankEdits = () => ({ text: {}, scale: {}, off: {}, slot: {}, slotScale: {}, slotFx: {}, slotOff: {}, clip: {}, stickerDel: {}, stickerScale: {}, stickerOff: {}, stickerSwap: {}, stickerRot: {} });
 
 /**
  * 그리드 슬롯 (Promotion 9칸) — data.json sizes[size].slots (scripts/video/promo-slots.py 가 AE 에서 뽑음)
@@ -247,8 +247,18 @@ function fullFrames(st) {
 const stkFrame = (st, t) => { const i = frameIdx(t) - st.f0, f = st.frames[i]; return f && !stkHidden(f) ? (stkChanged(st) ? fullFrames(st)[i] : f) : null; };
 const stkScale = id => cur.edits.stickerScale?.[kid(id)] ?? 100;
 const stkOff = id => cur.edits.stickerOff?.[cur.size]?.[kid(id)] || [0, 0];
+const stkRot = id => cur.edits.stickerRot?.[kid(id)] || 0; // 회전 (도, 시계 방향 +) — 모든 사이즈 공통
+/** 점 (x, y) 를 (cx, cy) 둘레로 deg 만큼 돌린 자리 */
+const rotPt = (x, y, cx, cy, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
+/** 칸 r 을 가운데 둘레로 deg 돌렸을 때 감싸는 칸 — 다운로드 자리 넓히기 */
+function rotBox(r, deg) {
+  if (!deg) return r;
+  const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, ps = [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0], r[1] + r[3]], [r[0] + r[2], r[1] + r[3]]].map(([x, y]) => rotPt(x, y, cx, cy, deg));
+  const xs = ps.map(q => q[0]), ys = ps.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  return [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0];
+}
 const stkSwap = id => cur.edits.stickerSwap?.[kid(id)] || null; // 바꿔 넣은 스티커 종류 (stem — 'sticker12')
-const stkChanged = st => stkDel(st.id) || stkScale(st.id) !== 100 || stkOff(st.id).some(Boolean) || !!stkSwap(st.id);
+const stkChanged = st => stkDel(st.id) || stkScale(st.id) !== 100 || !!stkRot(st.id) || stkOff(st.id).some(Boolean) || !!stkSwap(st.id);
 const stkStem = st => st.id.split('#')[0];
 /** 스티커 종류마다 대표 모습 (가장 크게 보이는 프레임) — 교체 목록·썸네일 */
 function stkBest(st) {
@@ -287,7 +297,21 @@ function stkKinds(st) {
 const allKinds = () => { const lg = logoSticker(); return lg ? [...stkKinds(), ...logoKinds(lg)] : stkKinds(); };
 const kindOf = stem => allKinds().find(k => k.stem === stem);
 /** 스티커 한 프레임 그리기 — 바꿔 넣었으면 그 종류의 대표 모습을 원래 자리 안에 비율 맞춰 */
+/** 한 스티커(이어진 조각 모두)에서 가장 크게 보이는 프레임 — 바꿔 넣은 스티커 크기의 기준 */
+function groupBest(st) {
+  if (st._gb) return st._gb;
+  const fs = stickersOf().filter(q => q.key === st.key).flatMap(q => fullFrames(q).filter((f, i) => f && !stkHidden(q.frames[i])));
+  return (st._gb = fs.reduce((m, f) => (f[2] * f[3] > m[2] * m[3] ? f : m)));
+}
 function drawSticker(ctx, st, fr, r, ox = 0, oy = 0) {
+  const deg = stkRot(st.id);
+  if (!deg) return drawSticker0(ctx, st, fr, r, ox, oy);
+  const cx = r[0] + r[2] / 2 - ox, cy = r[1] + r[3] / 2 - oy;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(deg * Math.PI / 180); ctx.translate(-cx, -cy);
+  drawSticker0(ctx, st, fr, r, ox, oy);
+  ctx.restore();
+}
+function drawSticker0(ctx, st, fr, r, ox = 0, oy = 0) {
   const sw = stkSwap(st.id), kind = sw && kindOf(sw);
   if (kind?.country) { // 나라 로고 — 다 나타난 로고 자리 안에, 나오는 때부터 서서히
     const im = stkImg(kind.st); if (!im) return;
@@ -302,8 +326,12 @@ function drawSticker(ctx, st, fr, r, ox = 0, oy = 0) {
     return;
   }
   if (kind) {
+    // 바꿔 넣은 스티커 — 크기는 원래 스티커가 가장 크게 보일 때 칸 하나로 고정 (프레임마다 칸에 맞추면 원래 것이 기울어 칸 모양이 바뀔 때마다 꿀렁였다).
+    // 원래 것이 튀어나오며 커지는 동안만 그만큼 작게 (가로·세로 중 더 찬 쪽 비율), 자리는 지금 프레임 가운데
     const im = stkImg(kind.st); if (!im) return;
-    const f = kind.fr, k = Math.min(r[2] / f[2], r[3] / f[3]), w = f[2] * k, h = f[3] * k;
+    const B = groupBest(st), u = stkScale(st.id) / 100, f = kind.fr;
+    const grow = Math.min(1, Math.max(fr[2] / B[2], fr[3] / B[3]));
+    const k = Math.min(B[2] * u / f[2], B[3] * u / f[3]) * grow, w = f[2] * k, h = f[3] * k;
     ctx.drawImage(im, f[0], f[1], f[2], f[3], r[0] + (r[2] - w) / 2 - ox, r[1] + (r[3] - h) / 2 - oy, w, h);
     return;
   }
@@ -370,11 +398,26 @@ const STK_X = 15; // × 반지름 (화면 px)
 function stickerGuide(t) {
   if (!cur.stickerSel || cur.guideOff) return null;
   const segs = stickersOf().filter(q => q.key === cur.stickerSel), st = segs.find(q => stkFrame(q, t)) || segs[0], fr = st && !stkDel(st.id) && stkFrame(st, t);
-  return fr ? { st, fr, r: stkRect(st, st.logo ? stkBest(st) : fr) } : null;
+  return fr ? { st, fr, r: stkRect(st, st.logo ? stkBest(st) : fr), rot: stkRot(st.id) } : null;
 }
+const STK_ROT = 30; // 돌리기 손잡이 — 칸 위 가운데에서 떨어진 거리 (화면 px)
+/** 돌리기 손잡이 자리 (돌리기 전 칸 기준) */
+const stkRotAt = ([x, y, w], unit) => [x + w / 2, y - STK_ROT * unit];
+/** 화면 점 → 고른 스티커 칸의 돌리기 전 자리 (손잡이·× 누름 판정용) */
+const guideLocal = (g, x, y) => rotPt(x, y, g.r[0] + g.r[2] / 2, g.r[1] + g.r[3] / 2, -g.rot);
 function paintStickerGuide(ctx, g, unit) {
   const [x, y, w, h] = g.r, lw = 2 * unit, hs = 9 * unit;
   ctx.save();
+  if (g.rot) { const cx = x + w / 2, cy = y + h / 2; ctx.translate(cx, cy); ctx.rotate(g.rot * Math.PI / 180); ctx.translate(-cx, -cy); }
+  { // 돌리기 손잡이 — 위 가운데 막대 + 동그라미 (안에 둥근 화살표)
+    const [rx, ry] = stkRotAt(g.r, unit), rr = 9 * unit;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * unit; ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3 * unit;
+    ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, ry + rr); ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#FD312E'; ctx.lineWidth = 1.6 * unit; ctx.beginPath(); ctx.arc(rx, ry, rr * 0.5, -Math.PI * 0.9, Math.PI * 0.55); ctx.stroke();
+    const ex = rx + rr * 0.5 * Math.cos(Math.PI * 0.55), ey = ry + rr * 0.5 * Math.sin(Math.PI * 0.55);
+    ctx.beginPath(); ctx.moveTo(ex - 3 * unit, ey - 1 * unit); ctx.lineTo(ex, ey); ctx.lineTo(ex + 0.5 * unit, ey - 3.2 * unit); ctx.stroke();
+  }
   ctx.setLineDash([6 * unit, 4 * unit]); ctx.lineWidth = lw; ctx.strokeStyle = '#fff';
   ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3 * unit;
   ctx.strokeRect(x, y, w, h);
@@ -1373,7 +1416,7 @@ function renderCanvasArea() {
       </div>
       <div class="vd-stage-box">
         <div class="vd-stage">
-          <video id="vdVideo" src="${DIR}/${cur.type.key}/${s.plate}" poster="${DIR}/${cur.type.key}/${s.poster}" playsinline preload="auto" muted></video>
+          <video id="vdVideo" src="${DIR}/${cur.type.key}/${s.plate}" playsinline preload="auto" muted></video>
           <audio id="vdAudio" src="${DIR}/${cur.type.key}/${s.plate}" preload="auto"></audio>
           ${s.matte ? `<video id="vdMatte" src="${DIR}/${cur.type.key}/${s.matte}" playsinline preload="auto" muted hidden></video>` : ''}
           ${s.empty ? `<video id="vdEmpty" src="${DIR}/${cur.type.key}/${s.empty}" playsinline preload="auto" muted hidden></video>` : ''}
@@ -1413,9 +1456,9 @@ function renderCanvasArea() {
     </div>`;
   const video = $('#vdVideo');
   $('#vdAudio').muted = cur.muted !== false; // 사이즈를 바꿔도 소리 설정은 그대로 (영상은 늘 음소거 — 소리는 #vdAudio)
-  if (cur.time) video.currentTime = cur.time; // 처음엔 그대로 — poster(마지막 로고 컷)가 첫 화면으로 보이게
-  // poster 가 보이는 동안(재생·이동 전)은 문구·칸도 poster 시점으로 그린다 — 0초 문구가 로고 컷 위에 겹치지 않게
-  cur.posterOn = !cur.time;
+  // 처음 열면 0초부터 (재생 위치와 보이는 장면이 같게) — 전엔 마지막 장면(poster, 로고 컷)을 첫 화면으로 보이고 재생 위치도 끝에 두었다
+  if (cur.time) video.currentTime = cur.time;
+  cur.posterOn = false;
   const posterOff = () => { cur.posterOn = false; };
   video.addEventListener('play', posterOff, { once: true });
   video.addEventListener('seeking', posterOff, { once: true });
@@ -1782,22 +1825,28 @@ function bindCanvas() {
     const unit = cv.width / cv.getBoundingClientRect().width;
     const sg = video.paused && stickerGuide(t);
     if (sg) {
-      const [xx, xy] = stkXAt(sg.r, unit);
-      if (Math.hypot(x - xx, y - xy) <= (STK_X + 4) * unit) { // 지우기
+      const [lx, ly] = guideLocal(sg, x, y), [xx, xy] = stkXAt(sg.r, unit), [rx, ry] = stkRotAt(sg.r, unit);
+      if (Math.hypot(lx - rx, ly - ry) <= 14 * unit) { // 돌리기 — 가운데 둘레로 끈 각도만큼
+        cv.setPointerCapture(e.pointerId);
+        const cx = sg.r[0] + sg.r[2] / 2, cy = sg.r[1] + sg.r[3] / 2;
+        cur.stkDrag = { id: kid(sg.st.id), mode: 'rot', c: [cx, cy], a0: Math.atan2(y - cy, x - cx), rot: sg.rot };
+        return;
+      }
+      if (Math.hypot(lx - xx, ly - xy) <= (STK_X + 4) * unit) { // 지우기
         cur.edits.stickerDel ||= {};
         cur.edits.stickerDel[kid(sg.st.id)] = true;
         cur.stickerSel = null;
         renderEditArea(); commit(); return;
       }
       const tol = 12 * unit;
-      for (const [m, [hx, hy]] of Object.entries(slotHandles(sg.r))) if (Math.abs(x - hx) <= tol && Math.abs(y - hy) <= tol) {
+      for (const [m, [hx, hy]] of Object.entries(slotHandles(sg.r))) if (Math.abs(lx - hx) <= tol && Math.abs(ly - hy) <= tol) {
         cv.setPointerCapture(e.pointerId);
-        cur.stkDrag = { id: kid(sg.st.id), mode: m, r: sg.r, scale: stkScale(sg.st.id), anchor: [sg.r[0] + sg.r[2] / 2, sg.r[1] + sg.r[3] / 2], corner: [hx, hy] };
+        cur.stkDrag = { id: kid(sg.st.id), mode: m, rot: sg.rot, r: sg.r, scale: stkScale(sg.st.id), anchor: [sg.r[0] + sg.r[2] / 2, sg.r[1] + sg.r[3] / 2], corner: [hx, hy] };
         return;
       }
     }
     if (stickersOf().length) {
-      const hitSt = liveStickers(t).find(({ st, fr }) => { const r = stkRect(st, fr); return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; });
+      const hitSt = liveStickers(t).find(({ st, fr }) => { const r = stkRect(st, fr), [px, py] = rotPt(x, y, r[0] + r[2] / 2, r[1] + r[3] / 2, -stkRot(st.id)); return px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]; });
       if (hitSt) {
         video.pause();
         cur.stickerSel = kid(hitSt.st.id); cur.guideOff = false;
@@ -1849,13 +1898,22 @@ function bindCanvas() {
   cv.addEventListener('pointermove', e => {
     if (cur.stkDrag) {
       const d = cur.stkDrag, [x, y] = toVideo(e);
+      if (d.mode === 'rot') { // 0·45·90… 근처(3도 안)면 딱 맞춘다
+        let deg = d.rot + (Math.atan2(y - d.c[1], x - d.c[0]) - d.a0) * 180 / Math.PI;
+        deg = ((Math.round(deg) % 360) + 540) % 360 - 180;
+        const snap = Math.round(deg / 45) * 45;
+        if (Math.abs(deg - snap) <= 3) deg = snap;
+        cur.edits.stickerRot ||= {};
+        if (deg) cur.edits.stickerRot[d.id] = deg; else delete cur.edits.stickerRot[d.id];
+        return;
+      }
       if (d.mode === 'move') {
         cur.edits.stickerOff ||= {};
         (cur.edits.stickerOff[cur.size] ||= {})[d.id] = [Math.round(d.off[0] + x - d.start[0]), Math.round(d.off[1] + y - d.start[1])];
       } else { // 크기 — 가운데 고정, 가운데에서 끈 거리만큼 (제품 칸과 같다)
         // 가운데→모서리 대각선 위로 내린 거리 비율 — 가로나 세로로만 끌어도 줄고 커진다 (전엔 큰 쪽만 봐서 안쪽으로 끌어도 잘 안 줄었다)
-        const [ax, ay] = d.anchor, vx = d.corner[0] - ax, vy = d.corner[1] - ay;
-        const k = Math.max(0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1));
+        const [ax, ay] = d.anchor, vx = d.corner[0] - ax, vy = d.corner[1] - ay, [qx, qy] = rotPt(x, y, ax, ay, -(d.rot || 0)); // 돌린 칸이면 돌리기 전 자리로
+        const k = Math.max(0, ((qx - ax) * vx + (qy - ay) * vy) / (vx * vx + vy * vy || 1));
         cur.edits.stickerScale ||= {};
         cur.edits.stickerScale[d.id] = Math.round(Math.max(10, Math.min(400, d.scale * k)));
       }
@@ -2076,7 +2134,7 @@ function stickerBodyHtml() {
       <span class="vd-stk-cap"><b>${st.logo ? stkName(st) : `#${st.dn}`}</b> · ${fmt(st.f0 / fps)}</span></button>`;
   }).join('');
   const st = sts.find(q => q.id === cur.stickerSel) || sts.find(q => q.id === cur.stkLast && stkDel(q.id));
-  let card = '<p class="hint vd-stk-hint">Click a sticker on the preview (or above) — drag to move, pull a corner to resize, <b>×</b> to delete.</p>';
+  let card = '<p class="hint vd-stk-hint">Click a sticker on the preview (or above) — drag to move, pull a corner to resize, the top knob to rotate, <b>×</b> to delete.</p>';
   if (st) {
     const del = stkDel(st.id), ch = !del && stkChanged(st), sw = stkSwap(st.id);
     const a = st.f0 / fps, z = st.f1 / fps;
@@ -2085,7 +2143,7 @@ function stickerBodyHtml() {
       <div class="vd-stk-card${del ? ' del' : ''}">
         <div class="vd-stk-head">
           <p class="vd-seg-name">${stkName(st)}${del ? '<span class="vd-seg-badge">Deleted</span>' : ch ? '<span class="vd-seg-badge">Changed</span>' : ''}</p>
-          <p class="muted">${fmt(a)} – ${fmt(z)}${!del && stkScale(st.id) !== 100 ? ` · ${stkScale(st.id)}%` : ''}</p>
+          <p class="muted">${fmt(a)} – ${fmt(z)}${!del && stkScale(st.id) !== 100 ? ` · ${stkScale(st.id)}%` : ''}${!del && stkRot(st.id) ? ` · ${stkRot(st.id)}°` : ''}</p>
         </div>
         ${del ? '' : `
         <div class="vd-stk-dd">
@@ -2493,6 +2551,7 @@ function bindEdit() {
       const id = srt.dataset.vdStkReset;
       delete cur.edits.stickerScale?.[id];
       delete cur.edits.stickerSwap?.[id];
+      delete cur.edits.stickerRot?.[id];
       for (const sz of Object.keys(cur.edits.stickerOff || {})) delete cur.edits.stickerOff[sz][id];
       syncStickerList(); commit(); return;
     }
@@ -2556,7 +2615,7 @@ function bindEdit() {
     }
     if (e.target.closest('[data-vd-reset-all]')) { // 문구만 — 바꾼 칸 제품은 그대로
       cur.edits = { ...blankEdits(), slot: cur.edits.slot, slotScale: cur.edits.slotScale, slotFx: cur.edits.slotFx, slotOff: cur.edits.slotOff, clip: cur.edits.clip,
-        stickerDel: cur.edits.stickerDel, stickerScale: cur.edits.stickerScale, stickerOff: cur.edits.stickerOff, stickerSwap: cur.edits.stickerSwap };
+        stickerDel: cur.edits.stickerDel, stickerScale: cur.edits.stickerScale, stickerOff: cur.edits.stickerOff, stickerSwap: cur.edits.stickerSwap, stickerRot: cur.edits.stickerRot };
       renderEditArea();
       commit();
       return;
@@ -2829,7 +2888,7 @@ export async function downloadVideo() {
       groups.forEach((g, gi) => {
         let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0;
         const grow = ([x, y, w, h]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!stkDel(st.id)) grow(stkRect(st, fullFrames(st)[i])); }); if (st.logo && !stkDel(st.id)) grow(stkRect(st, stkBest(st)));
+        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!stkDel(st.id)) grow(rotBox(stkRect(st, fullFrames(st)[i]), stkRot(st.id))); }); if (st.logo && !stkDel(st.id)) grow(stkRect(st, stkBest(st)));
         x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(s.w, Math.ceil(x1)); y1 = Math.min(s.h, Math.ceil(y1));
         if (x1 - x0 < 2 || y1 - y0 < 2) return;
         const seq = [];

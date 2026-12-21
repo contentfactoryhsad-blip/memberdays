@@ -42,6 +42,8 @@
    - AE 복사본 `logo-work-ae27.aep` → 로고만 켠 알파 mov + 로고 끈 `nologo-<size>.mp4` → `python3 scripts/video/logo.py`
    - 결과: `pre-kv/logo/<size>-<k>.webp`, `pre-kv/empty-<size>.mp4`, `_logos/<hu|th>-<n>.png` (흰색으로), data.json `stickers` 에 `logo: true`
    - 나라 로고는 원래 로고가 다 나타난 자리에 비율 맞춰 서서히 나타남 (첫 로고는 원래 로고가 나갈 때 서서히 사라짐)
+   - 스티커 회전: 가이드 위 가운데 동그라미를 끌어 돌림 (edits.stickerRot, 45° 근처에서 맞춤). AE 에서 두 레이어로 이어진 스티커(화살표 등)는 한 스티커로 묶음
+   - 바꿔 넣은 스티커 크기는 원래 스티커가 가장 크게 보일 때 칸 하나로 고정 (튀어나오며 커지는 동안만 따라감)
 9. 왼쪽 바 Dynamic Assets 탭 숨김 — 영상은 Select Visual Type › Video 에서만 (`SHOW_VIDEO_RAIL`)
 
 ## 남은 것 / 확인할 것
