@@ -155,7 +155,7 @@ export function renderCopyPanel(cs, channel, designTop = '') {
         </label>`).join('')}
     </div>
 
-    <button type="button" class="cc-reset" data-copy-reset${touched ? '' : ' disabled'}>Reset to placeholder</button>
+    <button type="button" class="cc-reset" data-copy-reset${touched ? '' : ' disabled'}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3.2h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset to placeholder</button>
     </div>
     </details>
 

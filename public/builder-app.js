@@ -161,6 +161,7 @@ const KV_LOGO_GROUPS = [
 const KV_LOGO_COLORS = { white: '#FFFFFF', red: '#EA1917' };
 const KV_LOGOS = KV_LOGO_GROUPS.flatMap(g => g.list);
 const KV_LOGO_SIZES = [60, 140]; // Size 칸 범위 (%)
+const KV_LOGO_MOVE = 10; // 위치 옮기기 범위 — KV 한 변의 ±10% (닷컴 배너에서 KV 한 변은 높이의 4.6배라 1% ≈ 33px)
 function kvLogoSt() {
   const st = (state.copy.kvLogo ||= { on: true, id: KV_LOGOS[0].id, color: 'white', size: 100, upload: null });
   // 예전 저장본 — 색이 이름에 붙어 있던 id (md-wide-white 등)
@@ -211,7 +212,9 @@ function drawKvLogo(ctx, kv, logo, [ax, ay, as]) {
   w *= st.size / 100;
   h *= st.size / 100;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(logo, ax + bx + bw / 2 - w / 2, ay + by + bh / 2 - h / 2, w, h);
+  // 위치 옮기기 — KV 정사각 한 변의 % (오른쪽·아래가 +). KV 기준이라 모든 사이즈에서 같은 자리로 옮겨진다
+  const dx = ((st.x || 0) / 100) * as, dy = ((st.y || 0) / 100) * as;
+  ctx.drawImage(logo, ax + bx + bw / 2 - w / 2 + dx, ay + by + bh / 2 - h / 2 + dy, w, h);
 }
 const kvLogoOn = kv => kv.logo && kvLogoSt().on;
 /** 사이즈에 그릴 KV 그림 (로고 없는 것). 아직 안 불러졌으면 null (불러지면 다시 그린다) */
@@ -272,7 +275,14 @@ function kvLogoPanelHtml(kv) {
         <span class="cc-small">Size</span>
         <input type="range" min="${KV_LOGO_SIZES[0]}" max="${KV_LOGO_SIZES[1]}" step="5" value="${st.size}" data-kvlogo-size aria-label="KV logo size" />
         <span class="cc-small" data-kvlogo-size-label>${st.size}%</span>
-      </div>` : ''}
+      </div>
+      ${[['x', 'Left · Right'], ['y', 'Up · Down']].map(([a, t]) => `
+      <div class="cc-inline kvl-size">
+        <span class="cc-small">${t}</span>
+        <input type="range" min="${-KV_LOGO_MOVE}" max="${KV_LOGO_MOVE}" step="0.25" value="${st[a] || 0}" data-kvlogo-pos="${a}" aria-label="KV logo ${t}" />
+        <span class="cc-small" data-kvlogo-pos-label="${a}">${st[a] || 0}</span>
+      </div>`).join('')}
+      <button type="button" class="cc-reset kvl-reset" data-kvlogo-reset${st.size === 100 && !st.x && !st.y ? ' disabled' : ''}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3.2h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset size & position</button>` : ''}
     </div>`;
 }
 /** KV 한 장을 매체 사이즈 하나에 그린다 — 바탕은 KV 가장자리 색, KV 정사각은 Figma 자리(없으면 사이즈 기본 자리) */
@@ -3318,13 +3328,23 @@ editBody.addEventListener('change', e => {
   renderSlots();
 });
 editBody.addEventListener('input', e => {
-  if (!e.target.hasAttribute?.('data-kvlogo-size')) return;
-  kvLogoSt().size = Number(e.target.value);
-  const label = editBody.querySelector('[data-kvlogo-size-label]');
-  if (label) label.textContent = `${e.target.value}%`;
+  const pos = e.target.dataset?.kvlogoPos;
+  if (pos) {
+    kvLogoSt()[pos] = Number(e.target.value);
+    const label = editBody.querySelector(`[data-kvlogo-pos-label="${pos}"]`);
+    if (label) label.textContent = e.target.value;
+  } else if (e.target.hasAttribute?.('data-kvlogo-size')) {
+    kvLogoSt().size = Number(e.target.value);
+    const label = editBody.querySelector('[data-kvlogo-size-label]');
+    if (label) label.textContent = `${e.target.value}%`;
+  } else return;
+  const st = kvLogoSt();
+  const reset = editBody.querySelector('[data-kvlogo-reset]');
+  if (reset) reset.disabled = st.size === 100 && !st.x && !st.y;
   renderSlots();
 });
 editBody.addEventListener('click', e => {
+  if (e.target.closest('[data-kvlogo-reset]')) { Object.assign(kvLogoSt(), { size: 100, x: 0, y: 0 }); renderEdit(); renderSlots(); return; }
   const col = e.target.closest('[data-kvlogo-color]');
   if (col) { kvLogoSt().color = col.dataset.kvlogoColor; renderEdit(); renderSlots(); return; }
   const t = e.target.closest('[data-kvlogo-tab]');
