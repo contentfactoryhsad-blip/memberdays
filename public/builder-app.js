@@ -102,20 +102,39 @@ const DEAL_TYPES = [
 const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [], ...more });
 /**
  * KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지 (4000×4000 프레임).
- *   Pre KV  = KV_01 (2026-12-21) · KV_03 (2026-12-22), Main KV = KV_02 (2026-12-22)
+ *   Pre KV  = KV_01 (2026-12-21) · KV_02 · KV_03 (2026-12-22), Main KV = KV_02 (2026-12-22)
  * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 4:3 (카드 칸 비율),
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
 // ground: KV 가장자리 바탕색 — 매체 판에서 KV 정사각이 다 덮지 못하는 곳(세로로 긴 배너 등)을 이 색으로 채운다
 // logo: KV 그림과 따로 얹는 로고 자리 [x, y, w, h] (4000×4000 KV 기준, Figma KV 프레임의 logo 레이어). 없으면 로고가 그림에 들어 있는 KV
-const kvItem = (id, name, ground, logo = null) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground }, logo });
+// fit: KV 안에서 사람(·제품)이 있는 정사각 [x, y, 한 변] (4000×4000 기준). 매체 판의 Safe Area 에 이 정사각을 꼭 맞춰 깐다 — kvFitArt
+const kvItem = (id, name, ground, logo = null, fit = null) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground }, logo, fit });
+/**
+ * KV 가이드 맞추기 (2026-12-22 요청: 닷컴 배너 Safe Area 기준, KV 마다 너무 위 · 너무 아래에 있던 것).
+ * Figma KV 프레임의 Guide › Safe Area 는 4000×4000 의 [1600, 1600, 800, 800] 이고, 매체 판의 Image 자리(KV_ART)에 KV 를 깔면
+ * 그 Safe Area 가 판의 Safe Area 와 겹친다 (닷컴 1920×720 이면 942, 29, 662). 그런데 KV 마다 사람이 Safe Area 안에 다르게 들어가 있어서,
+ * KV 의 fit 정사각(사람 범위)을 판의 Safe Area 에 꼭 맞도록 KV 를 옮기고 키운다. 로고도 그림과 같이 움직인다
+ */
+const KV_SAFE = [1600, 1600, 800];
+function kvFitArt(kv, art) {
+  if (!kv?.fit || !art) return art;
+  const [ax, ay, as] = art, k = as / 4000;
+  const [sx, sy, ss] = KV_SAFE.map(v => v * k); // 판에서 Safe Area 자리 (x, y 는 판 기준으로 아래서 더함)
+  const [fx, fy, fs] = kv.fit;
+  const ns = (ss * 4000) / fs; // fit 정사각이 Safe Area 한 변이 되는 KV 크기
+  return [ax + sx - (fx / 4000) * ns, ay + sy - (fy / 4000) * ns, ns];
+}
 const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
 // Pre KV — 2026-12-22 Figma 에서 그림(GPT 배경 확장)과 로고가 나뉘었다. 그림은 로고 없이, 로고는 Design 의 KV Logo 에서 고른다
-// KV_03 (2026-12-22) 추가. KV_02 는 Figma PRE KV_02 의 배경 확장이 끝나면 넣는다
+// KV_03 · KV_02 (2026-12-22) 추가 — Figma PRE KV 프레임 KV_01 · KV_02 · KV_03 세 장
 const PRE_KV_LIBRARY = [
-  kvItem('pre-kv-01', 'KV 01', '#c13238', [1634, 2004, 716, 100]),
-  kvItem('pre-kv-03', 'KV 03', '#b73235', [1619, 2094, 782, 109]),
+  kvItem('pre-kv-01', 'KV 01', '#c13238', [1634, 2004, 716, 100], [1624, 1614, 756]),
+  kvItem('pre-kv-02', 'KV 02', '#b72e32', [1619, 2094, 782, 109], [1619, 1763, 782]),
+  kvItem('pre-kv-03', 'KV 03', '#b73235', [1619, 2094, 782, 109], [1619, 1742, 782]),
 ];
+// Pre KV fit = 사람 범위(빨간 바탕이 아닌 곳의 테두리, 2000px 그림에서 잰 것)와 로고 자리를 합친 범위를 정사각으로 (4000 기준)
+// Main KV 는 방 네 칸 틀이 이미 Safe Area 에 맞춰져 있어 fit 없이 그대로 깐다
 const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', '#bc4a4b')];
 // 고른 에셋(저장된 것 포함) → KV 정의. 예전에 저장된 고른 목록에는 banner 가 없을 수 있어 id 로 찾는다
 const KV_BY_ID = new Map([...PRE_KV_LIBRARY, ...MAIN_KV_LIBRARY].map(it => [it.id, it]));
@@ -334,7 +353,7 @@ function kvLogoPanelHtml(kv) {
 function drawKvSlot(ctx, sl, kv, img, opts = {}, logo = kvLogoImage(kv)) {
   const afterArt = logo ? (c, art) => drawKvLogo(c, kv, logo, art) : null;
   // 로고를 켰는데 아직 안 불러졌으면 그림도 그리지 않는다 (로고 없는 KV 가 잠깐 보이지 않게) — 불러지면 다시 그린다
-  drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: KV_ART[sl.key] || sl.art }, logo === null ? null : img, state.copy, 'light', { ...opts, afterArt });
+  drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: kvFitArt(kv, KV_ART[sl.key] || sl.art) }, logo === null ? null : img, state.copy, 'light', { ...opts, afterArt });
 }
 const kvBannerHtml = now => `<canvas id="kvBanner" class="tb-kv-banner" width="1920" height="720" aria-label="${esc(now.name)} — LG.com banner 1920×720"></canvas>`;
 function renderKvBanner() {
