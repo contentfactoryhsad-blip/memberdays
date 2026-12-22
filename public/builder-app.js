@@ -27,6 +27,7 @@ import { DEFAULT_FX, cloneFx, createBackground, drawComposite } from './lib/comp
 import { newCopyState, renderCopyPanel, bindCopyPanel, openCopyGroups } from './lib/channelCopy.js';
 import { slotsForChannel, drawSlot, logosReady, onIconLoad } from './lib/channelSlots.js';
 import { openAssetLibrary } from './lib/assetLibrary.js';
+import { KV_ART } from './lib/kvArt.js';
 import { VIDEO_TYPES, VIDEO_CATS, isVideoId, openVideo, closeVideo, videoActive, currentVideoId, downloadVideo } from './lib/videoMode.js';
 import { captureHubCountry, logUsage, makeThumb, thumbName, newOutputId, uploadOutput } from './lib/usageClient.js';
 
@@ -105,45 +106,49 @@ const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, dra
  * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 4:3 (카드 칸 비율),
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
-// focus: 4000×4000 안에서 그림(인물·방)이 보이는 가운데 x·y 와 높이 — 닷컴 배너 미리보기에서 그림을 이만큼 키워 오른쪽에 놓는다
-const kvItem = (id, name, focus) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { focus } });
+// ground: KV 가장자리 바탕색 — 매체 판에서 KV 정사각이 다 덮지 못하는 곳(세로로 긴 배너 등)을 이 색으로 채운다
+const kvItem = (id, name, ground) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground } });
 const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
-const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01', [2004, 1990, 880])];
-const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', [2000, 2002, 800])];
+const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01', '#c13238')];
+const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', '#bc4a4b')];
+// 고른 에셋(저장된 것 포함) → KV 정의. 예전에 저장된 고른 목록에는 banner 가 없을 수 있어 id 로 찾는다
+const KV_BY_ID = new Map([...PRE_KV_LIBRARY, ...MAIN_KV_LIBRARY].map(it => [it.id, it]));
+const kvOf = pick => (pick && KV_BY_ID.get(pick.srcId || pick.id)) || null; // 고른 에셋 id 는 "칸/에셋", 원래 id 는 srcId
 
 /**
  * KV 미리보기 기본 = 닷컴 메인 배너 PC 1920×720 (2026-12-22).
  * 카피(Eyebrow·Headline·Subcopy·CTA·T&C)는 왼쪽, KV 그림은 오른쪽 — 사이즈 미리보기와 같은 drawSlot 으로 그린다.
- * 그림은 4000×4000 정사각을 배너보다 크게 깔아서 KV 의 레드 바탕이 배너 전체를 덮는다
+ * KV 자리는 매체 사이즈마다 Figma Banner 판의 Image 위치 그대로 (lib/kvArt.js KV_ART)
  */
 const KV_BANNER = 'lgcom-ST0001-pc-1920x720';
-const KV_BANNER_ART = { cx: 1300, h: 620 }; // 그림 가운데 x · 보이는 그림 높이 (배너 1920×720 기준)
 const kvImages = new Map();
-function kvImage(src) {
-  let img = kvImages.get(src);
-  if (!img) {
-    img = new Image();
-    img.onload = () => renderKvBanner();
+function kvLoad(src) {
+  let p = kvImages.get(src);
+  if (!p) {
+    const img = new Image();
+    p = { img, ready: new Promise(r => { img.onload = () => { r(img); renderKvBanner(); renderSlots(); }; img.onerror = () => r(null); }) };
     img.src = src;
-    kvImages.set(src, img);
+    kvImages.set(src, p);
   }
-  return img.complete && img.naturalWidth ? img : null;
+  return p;
+}
+const kvImage = src => { const { img } = kvLoad(src); return img.complete && img.naturalWidth ? img : null; };
+/** KV 한 장을 매체 사이즈 하나에 그린다 — 바탕은 KV 가장자리 색, KV 정사각은 Figma 자리(없으면 사이즈 기본 자리) */
+function drawKvSlot(ctx, sl, kv, img, opts = {}) {
+  drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: KV_ART[sl.key] || sl.art }, img, state.copy, 'light', opts);
 }
 const kvBannerHtml = now => `<canvas id="kvBanner" class="tb-kv-banner" width="1920" height="720" aria-label="${esc(now.name)} — LG.com banner 1920×720"></canvas>`;
 function renderKvBanner() {
   const c = $('#kvBanner');
   const asset = findAsset(state.selectedId)?.asset;
-  const now = asset?.library && libraryNow(asset.id);
-  if (!c || !now?.banner) return;
+  const kv = asset?.library && kvOf(libraryNow(asset.id));
+  if (!c || !kv) return;
   c.parentElement.style.aspectRatio = '1920 / 720';
   const slot = slotsForChannel('lg-com', 'main').find(s => s.key === KV_BANNER);
   if (!slot) return;
-  const [fx, fy, fh] = now.banner.focus;
-  const s = (KV_BANNER_ART.h * 4000) / fh, k = s / 4000;
-  const art = [KV_BANNER_ART.cx - fx * k, slot.h / 2 - fy * k, s];
   const ctx = c.getContext('2d');
   ctx.setTransform(c.width / slot.w, 0, 0, c.height / slot.h, 0, 0);
-  drawSlot(ctx, { ...slot, fades: [], art }, kvImage(now.thumb), state.copy, 'light', {});
+  drawKvSlot(ctx, slot, kv, kvImage(kv.thumb));
 }
 
 const ASSET_GROUPS = [
@@ -420,7 +425,7 @@ function libraryRing(id) {
 }
 function libraryArtHtml(asset) {
   const now = libraryNow(asset.id), { ring, pos } = libraryRing(asset.id), n = ring.length;
-  const art = now?.banner ? kvBannerHtml(now)
+  const art = kvOf(now) ? kvBannerHtml(now)
     : now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
     : `${IMAGE_ICON}<span>${now ? 'Artwork coming soon' : 'Click the box on the left to pick assets'}</span>${now ? `<span class="tb-lib-name">${esc(now.name)}</span>` : ''}`;
   return `${art}
@@ -1408,6 +1413,35 @@ function renderSlots() {
       // 라이브러리 칸 — 위에서 넘겨 보는 에셋(libraryNow)으로 사이즈를 그린다. 에셋 이미지가 오면 여기서 drawSlot 에 넘긴다
       const now = hit.asset.library && libraryNow(hit.asset.id);
       const { groups, tabbed, shown } = slotGroups('main');
+      const kv = kvOf(now);
+      if (kv && groups.length) {
+        // KV — Figma Banner 판처럼 매체 사이즈마다 KV 를 깔고 Copy 를 얹는다 (LG.com 히어로 두 장은 한 줄에 나란히)
+        const slots = shown.flatMap(g => g.list);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const avail = Math.min(1200, box.clientWidth || 900);
+        const heroH = Math.min(720, (avail - 16) / (1920 / 720 + 720 / 960));
+        const keys = `kv|${kv.id}|${dpr}|${Math.round(heroH)}|${state.slotTab}|${groups.map(g => g.k).join()}`;
+        if (box.dataset.keys !== keys) {
+          box.dataset.keys = keys;
+          box.innerHTML = (tabbed ? slotTabsHtml(groups) : '') + slots.map((sl, i) => {
+            const hero = sl.key === HERO_PC || sl.key === HERO_MO;
+            const k = hero ? heroH / sl.h : Math.min(1, 360 / Math.max(sl.w, sl.h));
+            const head = tabbed && state.slotTab === 'all' && sl.label !== slots[i - 1]?.label ? `<p class="tb-slots-group">${esc(sl.label)}</p>` : '';
+            return `${head}
+            <figure class="tb-slot">
+              <canvas width="${Math.round(sl.w * k * dpr)}" height="${Math.round(sl.h * k * dpr)}" data-slot="${sl.key}" style="width:${sl.w * k}px"></canvas>
+              <figcaption>${sl.key}</figcaption>
+            </figure>${sl.key === HERO_MO ? '<div class="tb-slots-break"></div>' : ''}`;
+          }).join('');
+        }
+        const img = kvImage(kv.thumb);
+        slots.forEach(sl => box.querySelectorAll(`[data-slot="${sl.key}"]`).forEach(c => {
+          const ctx = c.getContext('2d');
+          ctx.setTransform(c.width / sl.w, 0, 0, c.height / sl.h, 0, 0);
+          drawKvSlot(ctx, sl, kv, img);
+        }));
+        return;
+      }
       if (!groups.length) {
         box.innerHTML = `<p class="tb-slots-empty">Channel sizes for ${now ? `<b>${esc(now.name)}</b>` : 'this visual'} are coming soon.</p>`;
         box.dataset.keys = '';
@@ -3645,7 +3679,7 @@ function saveBlob(blob, name) {
 
 /**
  * 모두 Final 일 때의 Download ZIP — 묶음 › 에셋 › 매체 › 사이즈.png 로 담는다.
- * 매체는 각 에셋을 Final 로 보낼 때 고른 것. 에셋 이미지(thumb)가 아직 없으니 사이즈 틀에 Copy 값만 그린다 (이미지가 오면 art 자리에 넘긴다)
+ * 매체는 각 에셋을 Final 로 보낼 때 고른 것. KV 는 Figma Banner 판 자리에 KV 를 깔고 (drawKvSlot), 이미지가 아직 없는 에셋은 사이즈 틀에 Copy 값만 그린다
  */
 async function downloadFinalZip() {
   const safe = t => String(t).replace(/[\\/:*?"<>|]/g, '-').trim() || 'untitled';
@@ -3669,7 +3703,9 @@ async function downloadFinalZip() {
       const c = document.createElement('canvas');
       c.width = sl.w;
       c.height = sl.h;
-      drawSlot(c.getContext('2d'), sl, null, state.copy, 'light', { imageOnly: ck === 'lg-com' });
+      const kv = kvOf(pk);
+      if (kv) drawKvSlot(c.getContext('2d'), sl, kv, await kvLoad(kv.thumb).ready, { imageOnly: ck === 'lg-com' });
+      else drawSlot(c.getContext('2d'), sl, null, state.copy, 'light', { imageOnly: ck === 'lg-com' });
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       const ch = CHANNEL_ROWS.flat().find(x => x.key === ck)?.label || ck;
       zip.file(`${safe(group)}/${safe(pk.name)}/${safe(ch)}/${sl.key}.png`, blob);

@@ -54,8 +54,14 @@
    - 라이브러리 항목에 `card` (선택) 추가 — `public/lib/assetLibrary.js` 카드는 `card || thumb`
 13. **KV 미리보기 기본 = 닷컴 메인 배너 PC 1920×720** (2026-12-22) — KV 를 고르면 가운데 미리보기가 정사각 KV 대신
    `lgcom-ST0001-pc-1920x720` 레이아웃 (카피·CTA·T&C 왼쪽, KV 그림 오른쪽). 사이즈 미리보기와 같은 `drawSlot` 으로 그림
-   - 코드: `public/builder-app.js` `renderKvBanner` · `KV_BANNER_ART` (그림 위치·크기). KV 마다 `kvItem(id, name, focus)` 의
-     focus = 4000×4000 안에서 보이는 그림의 가운데 x·y·높이. Copy 패널을 고치면 미리보기도 바로 바뀜
+   - 코드: `public/builder-app.js` `renderKvBanner` · `drawKvSlot`. Copy 패널을 고치면 미리보기도 바로 바뀜
+14. **KV 를 매체 사이즈 전부(209개)에 적용** (2026-12-22) — Figma KV Image 페이지 › Banner › Light mode 판처럼,
+   Select Channel 에서 매체를 고르면 사이즈마다 KV 를 깔고 Copy 를 얹어 보여 주고, Final 다운로드 ZIP 에도 KV 가 들어감
+   - KV 자리: `public/lib/kvArt.js` `KV_ART` — 각 매체 판(`…-light`) 심볼 안 "Image" 인스턴스의 x·y·한 변을 Figma 에서 읽어 옴
+     (빌더 사이즈 key 로 맞춤: Figma `pmaxd2c-…` = 빌더 `pmax-d2c-…`, `ecrm-…-nt` = `ecrm-1200x1200-2`·`ecrm-1200x520`, `thin-` 빠짐 등)
+   - KV 가 다 덮지 못하는 곳은 KV 가장자리 색(`kvItem` 세 번째 값, KV 01 `#c13238` · KV 02 `#bc4a4b`)으로 채움
+   - 글자 배치는 빌더 사이즈 틀 그대로 — Figma 판과 다른 곳: LG.com ST0007(342×228 · 656×436)은 Figma 에 글자가 없는데 빌더 미리보기엔 글자가 얹힘
+     (LG.com 다운로드는 원래 이미지만)
 
 ## 남은 것 / 확인할 것
 
