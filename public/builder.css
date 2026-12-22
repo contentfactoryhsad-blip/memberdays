@@ -191,6 +191,9 @@ button.tb-rail-row { border: 0; background: transparent; font: inherit; text-ali
 .tb-preview-art { position: relative; overflow: hidden; }
 .tb-preview-art:has(img) { background: none; }
 .tb-preview-art img { width: 100%; height: 100%; object-fit: cover; }
+/* KV 미리보기 — 닷컴 메인 배너 PC 1920×720 캔버스 (2026-12-22) */
+.tb-preview-art:has(.tb-kv-banner) { background: none; }
+.tb-kv-banner { display: block; width: 100%; height: 100%; }
 /* 합성 장면 — 바탕 전체 크기로 키워 놓고 미리보기 창만큼 박스 안으로 당겨 넣는다 (left/top/width/height 는 JS) */
 .tb-scene { position: absolute; user-select: none; }
 .tb-scene #comp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
