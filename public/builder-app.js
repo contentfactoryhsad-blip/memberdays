@@ -102,7 +102,7 @@ const DEAL_TYPES = [
 const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [], ...more });
 /**
  * KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지 (4000×4000 프레임).
- *   Pre KV  = KV_01 (2026-12-21) · KV_03 (2026-12-22), Main KV = KV_02 (2026-12-22)
+ *   Pre KV  = KV_01 (2026-12-21) · KV_02 · KV_03 (2026-12-22), Main KV = KV_02 (2026-12-22)
  * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 4:3 (카드 칸 비율),
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
@@ -111,9 +111,10 @@ const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, dra
 const kvItem = (id, name, ground, logo = null) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground }, logo });
 const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
 // Pre KV — 2026-12-22 Figma 에서 그림(GPT 배경 확장)과 로고가 나뉘었다. 그림은 로고 없이, 로고는 Design 의 KV Logo 에서 고른다
-// KV_03 (2026-12-22) 추가. KV_02 는 Figma PRE KV_02 의 배경 확장이 끝나면 넣는다
+// KV_03 · KV_02 (2026-12-22) 추가 — Figma PRE KV 프레임 KV_01 · KV_02 · KV_03 세 장
 const PRE_KV_LIBRARY = [
   kvItem('pre-kv-01', 'KV 01', '#c13238', [1634, 2004, 716, 100]),
+  kvItem('pre-kv-02', 'KV 02', '#b72e32', [1619, 2094, 782, 109]),
   kvItem('pre-kv-03', 'KV 03', '#b73235', [1619, 2094, 782, 109]),
 ];
 const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', '#bc4a4b')];
