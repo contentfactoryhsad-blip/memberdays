@@ -1208,10 +1208,10 @@ body.has-saved .tb-canvas { padding-bottom: 80px; }
 .kvl-scrub-mid { position: absolute; top: 9px; bottom: 9px; width: 1.5px; margin-left: -.75px; background: var(--gray-400); pointer-events: none; }
 .kvl-scrub-label, .kvl-scrub-val { position: relative; pointer-events: none; }
 .kvl-scrub-val { font-variant-numeric: tabular-nums; color: var(--gray-900); font-weight: 500; }
-/* 상하좌우 버튼 — 가운데는 원래 자리로 */
-.kvl-pad { display: grid; grid-template: repeat(3, 32px) / repeat(3, 32px); gap: 2px; flex-shrink: 0; }
+/* 위 · 아래 버튼 — 가운데는 원래 자리로 (좌우는 Left · Right 칸으로 충분해서 버튼 없음) */
+.kvl-pad { display: grid; grid-template: repeat(3, 32px) / 32px; gap: 2px; flex-shrink: 0; }
 .kvl-pad button { display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; color: var(--gray-700); cursor: pointer; }
 .kvl-pad button:hover { border-color: var(--brand); color: var(--brand); }
-.kvl-pad-up { grid-area: 1 / 2; } .kvl-pad-left { grid-area: 2 / 1; } .kvl-pad-center { grid-area: 2 / 2; } .kvl-pad-right { grid-area: 2 / 3; } .kvl-pad-down { grid-area: 3 / 2; }
+.kvl-pad-up { grid-area: 1 / 1; } .kvl-pad-center { grid-area: 2 / 1; } .kvl-pad-down { grid-area: 3 / 1; }
 .kvl-pad-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .kvl-reset { align-self: flex-start; }

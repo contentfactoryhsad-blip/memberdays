@@ -317,7 +317,7 @@ function kvLogoPanelHtml(kv) {
           ${kvScrubHtml('y', 'Up · Down', st.y || 0)}
         </div>
         <div class="kvl-pad" role="group" aria-label="Move KV logo">
-          ${[['up', 0, -1, 'M4 10l4-4 4 4'], ['left', -1, 0, 'M10 4L6 8l4 4'], ['center', 0, 0, ''], ['right', 1, 0, 'M6 4l4 4-4 4'], ['down', 0, 1, 'M4 6l4 4 4-4']].map(([k, dx, dy, d]) => `
+          ${[['up', 0, -1, 'M4 10l4-4 4 4'], ['center', 0, 0, ''], ['down', 0, 1, 'M4 6l4 4 4-4']].map(([k, dx, dy, d]) => `
           <button type="button" class="kvl-pad-${k}" data-kvlogo-nudge="${dx},${dy}" title="${k === 'center' ? 'Back to center' : `Move ${k}`}" aria-label="${k === 'center' ? 'Back to center' : `Move ${k}`}">${d
             ? `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
             : '<span class="kvl-pad-dot"></span>'}</button>`).join('')}
