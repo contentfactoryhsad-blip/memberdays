@@ -358,13 +358,15 @@ function drawSticker0(ctx, st, fr, r, ox = 0, oy = 0) {
     const X = R[0] + (R[2] - w) / 2 - ox, Y = R[1] + (R[3] - h) / 2 - oy;
     // 원래 로고가 글자가 하나씩 솟아오르는 애니메이션이면 (st.anim = 그 시작 프레임) — 나라 로고도 AE 에서 같은 움직임으로 렌더한 것을 (logo_anim.py)
     const an = st.anim != null && logoAnim(kind.stem), ka = an ? Math.round(t * fps - st.anim) : -1;
-    if (an && ka < an.frames.length) {
-      const fa = ka >= 0 && an.frames[ka], sh = fa && stkImg(kind.st, `../_logos/anim/${kind.stem}.webp`);
+    const animFrame = (fa, alpha = 1) => { // 렌더한 글자 애니메이션 한 프레임 — 다 나타난 로고 자리에
+      const sh = fa && stkImg(kind.st, `../_logos/anim/${kind.stem}.webp`);
       if (!sh) return;
       const q = k / an.k; // 렌더 시트 px → 화면 px
+      ctx.save(); ctx.globalAlpha *= alpha;
       ctx.drawImage(sh, fa[0], fa[1], fa[2], fa[3], X - an.padX * k + fa[4] * q, Y - an.padTop * k + fa[5] * q, fa[2] * q, fa[3] * q);
-      return;
-    }
+      ctx.restore();
+    };
+    if (an && ka < an.frames.length) { animFrame(ka >= 0 && an.frames[ka]); return; }
     const a = an ? (st.op ? (st.op[Math.floor(t * fps + 1e-3) - st.f0] ?? 0) / Math.max(...st.op) : 1)
       : st.op ? (st.op[Math.floor(t * fps + 1e-3) - st.f0] ?? 0)
       : st.f0 === 0 ? 1 : clamp01((t - st.f0 / fps - LOGO_DELAY) / LOGO_FADE);
@@ -386,6 +388,10 @@ function drawSticker0(ctx, st, fr, r, ox = 0, oy = 0) {
       }
     }
     // 첫 로고(Pre KV) — 원래 로고가 왼쪽으로 밀려 나가는 만큼 (오른쪽 끝을 따라 — 화면 밖은 잘려 왼쪽 끝은 못 믿는다), 움직임만큼 흐리게
+    // 끝까지 남는 로고(끝 로고)는 애니메이션 마지막 프레임을 그 자리에 그대로 — 원래 로고가 나타나며 살짝 옆으로 가다 멈춰,
+    // 그걸 따라가면 애니메이션이 끝나는 순간 9px 쯤 튀었다 (Main KV 끝 로고). 커지거나 밀려 나가는 첫 로고는 위에서 따라간다
+    const toEnd = st.f0 + st.frames.length >= Math.floor(sizeData().dur * fps) - 1;
+    if (an && toEnd && Math.abs(ds - 1) < 0.005) { animFrame(an.frames.at(-1), a); return; }
     let vx = 0;
     if (!an && !st.op && st.f0 === 0) {
       const i = Math.floor(t * fps + 1e-3) - st.f0, b0 = st.frames[logoBestIdx(st)], right = q => q && !stkHidden(q) ? q[4] + q[2] : null;
@@ -1466,12 +1472,7 @@ function frame() {
   }
   syncAudio(video, t);
   syncHead(t);
-  // 지금 보이는 장면을 Edit panel 에 표시
-  document.querySelectorAll('.vd-scene').forEach(el => {
-    const n = Number(el.dataset.scene);
-    const on = sizeData().blocks.some(b => b.scene === n && alphaAt(b, t) > 0);
-    el.classList.toggle('live', on);
-  });
+  syncSelMarks();
   cur.raf = requestAnimationFrame(frame);
 }
 
@@ -2320,7 +2321,7 @@ function jumpSticker(id) {
   if (st.logo) best = logoBestIdx(st);
   video.currentTime = (st.f0 + best + 0.5) / sizeData().fps;
   cur.stickerSel = stkDel(id) ? null : id;
-  cur.guideOff = false; dropSlotSel();
+  cur.guideOff = false; dropSlotSel(); dropTextSel();
   syncStickerList();
 }
 
@@ -2458,7 +2459,8 @@ function clearGuides() {
 function selectSlot(n, toggle = false) {
   cur.slotSel = toggle && cur.slotSel === n ? null : n;
   cur.guideOff = false;
-  if (cur.slotSel && cur.stickerSel) { cur.stickerSel = null; syncStickerList(); } // 칸과 스티커(로고)를 같이 고르지 않게
+  if (cur.slotSel && cur.stickerSel) { cur.stickerSel = null; syncStickerList(); } // 칸과 스티커(로고)·문구를 같이 고르지 않게
+  if (cur.slotSel) dropTextSel();
   document.querySelectorAll('.vd-slot').forEach(el => {
     const on = Number(el.dataset.slot) === cur.slotSel;
     el.classList.toggle('open', on);
@@ -2467,6 +2469,19 @@ function selectSlot(n, toggle = false) {
   if (cur.slotSel) document.querySelector(`.vd-slot[data-slot="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   drawStrips(document.querySelector(`.vd-slot[data-slot="${n}"]`) || document); // 접혀 있던 칸은 폭이 0 이라 펼칠 때 그린다
 }
+
+/** 오른쪽 패널 빨간 테두리 — 지금 고른 것 하나만 (문구 장면 · 제품 칸 · 로고/스티커). 화면에 보이는 장면이 아니라 고른 것 */
+function syncSelMarks() {
+  const off = cur.guideOff, selScene = cur.sel ? sizeData().blocks.find(b => b.id === cur.sel)?.scene : null;
+  document.querySelectorAll('.vd-scene').forEach(el => {
+    const on = el.classList.contains('vd-slot') ? !off && cur.slotSel === Number(el.dataset.slot) : selScene != null && Number(el.dataset.scene) === selScene;
+    if (el.classList.contains('live') !== on) el.classList.toggle('live', on);
+  });
+  const sk = !off && cur.stickerSel;
+  document.querySelectorAll('.vd-stk-tile').forEach(el => { const on = !!sk && el.dataset.vdStkJump === sk; if (el.classList.contains('sel') !== on) el.classList.toggle('sel', on); });
+  document.querySelectorAll('.vd-stk-card').forEach(el => { if (el.classList.contains('sel') !== !!sk) el.classList.toggle('sel', !!sk); });
+}
+const dropTextSel = () => { if (!cur.sel) return; cur.sel = null; document.querySelectorAll('.vd-block.sel').forEach(el => el.classList.remove('sel')); };
 
 /** 미리보기에서 누른 요소의 옵션을 오른쪽 패널 위쪽으로 — 패널을 내려 찾지 않게 (펼쳐지는 칸이 다 그려진 뒤에) */
 function focusPanel(sel) {

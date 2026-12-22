@@ -1016,6 +1016,7 @@ body.al-open { overflow: hidden; }
 .vd-stk-tile.del { border-style: dashed; }
 .vd-stk-hint { margin: 10px 0 0; }
 .vd-stk-card { margin-top: 10px; padding: 12px; border: 1px solid var(--gray-200); border-radius: 10px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.vd-stk-card.sel { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .vd-stk-card.del { background: var(--gray-50); border-style: dashed; }
 .vd-stk-head .muted { margin: 2px 0 0; }
 .vd-stk-dd { position: relative; }
