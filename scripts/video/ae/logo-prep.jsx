@@ -21,6 +21,7 @@
   var NO_BASE = $.getenv("LOGO_NO_BASE") == "1";     // 바탕 구간은 만들지 않는다 (로고만)
   var SEG = $.getenv("LOGO_SEG") || "nologo";        // 바탕 구간 파일 이름 앞부분
   var SAVE = $.getenv("LOGO_SAVE") || "logo-work-ae27.aep";
+  var DEEP = $.getenv("LOGO_DEEP") == "1"; // 시간을 늘이거나 바꾼 프리컴프 안도 찾는다 (Countdown)
   var log = [];
   function isLogo(L) { return L.enabled && L.source instanceof FootageItem && LOGO_RE.test(L.source.name); }
   function aepIn(dir) { var fs = new Folder(dir + "/AE").getFiles(); for (var i = 0; i < fs.length; i++) if (fs[i] instanceof Folder) { var f = new File(fs[i].fsName + "/" + AEP_NAME); if (f.exists) return f; } return null; }
@@ -40,22 +41,37 @@
       var man = [], offs = [], segs = [];
       for (var k = 0; k < finals.length; k++) {
         var F = finals[k].comp, size = finals[k].size, found = [];
-        (function walk(comp, pth, o, lo, hi) {
+        // o, sc: 이 컴프의 시각 u → 최종 컴프 시각 o + u·sc. sc = null 이면 시간을 바꾼(time remap) 프리컴프 — 그 레이어가 보이는 구간 [lo, hi] 전체로 본다
+        (function walk(comp, pth, o, sc, lo, hi) {
           for (var j = 1; j <= comp.numLayers; j++) {
-            var L = comp.layer(j), a = Math.max(lo, L.inPoint + o), b = Math.min(hi, L.outPoint + o);
+            var L = comp.layer(j), a = sc == null ? lo : Math.max(lo, o + L.inPoint * sc), b = sc == null ? hi : Math.min(hi, o + L.outPoint * sc);
             if (b - a < 0.02) continue;
-            if (isLogo(L)) { found.push({ path: pth.concat([j]), a: a, b: b, comp: comp, idx: j }); continue; }
-            if (L.enabled && L.source instanceof CompItem && !/^card/i.test(L.source.name) && !L.timeRemapEnabled && Math.abs(L.stretch - 100) < 0.01) walk(L.source, pth.concat([j]), o + L.startTime, a, b);
+            if (isLogo(L)) { found.push({ path: pth.concat([j]), paths: [pth.concat([j])], a: a, b: b, comp: comp, idx: j }); continue; }
+            if (!(L.enabled && L.source instanceof CompItem && !/^card/i.test(L.source.name))) continue;
+            var plain = !L.timeRemapEnabled && Math.abs(L.stretch - 100) < 0.01;
+            if (plain) walk(L.source, pth.concat([j]), o + L.startTime * (sc == null ? 1 : sc), sc == null ? null : sc, a, b);
+            else if (DEEP) walk(L.source, pth.concat([j]), sc == null || L.timeRemapEnabled ? 0 : o + L.startTime * sc, sc == null || L.timeRemapEnabled ? null : sc * L.stretch / 100, a, b);
           }
-        })(F, [], 0, finals[k].s, finals[k].s + finals[k].d);
+        })(F, [], 0, 1, finals[k].s, finals[k].s + finals[k].d);
         found.sort(function (x, y) { return x.a - y.a; });
+        // 같은 로고 레이어가 프리컴프 여러 개로 이어 나오면(Countdown B — 같은 프리컴프를 0–4·4–8·8–8.25 초에 세 번) 로고 하나로
+        for (var q = found.length - 1; q > 0; q--) {
+          var P0 = found[q - 1], P1 = found[q];
+          if (P0.comp === P1.comp && P0.idx === P1.idx && P1.a - P0.b < 0.1 && P0.path.length === P1.path.length) { P0.paths = P0.paths.concat(P1.paths); P0.b = Math.max(P0.b, P1.b); found.splice(q, 1); }
+        }
         log.push(OUT.split("/").pop() + " " + size + " final=" + F.name + " logos=" + found.length);
         for (var q = 0; q < found.length; q++) {
-          var I = found[q], C = F.duplicate(), top = C; C.name = "LOGO " + size + " " + q;
+          var I = found[q], C = F.duplicate(), top = C, level = [C]; C.name = "LOGO " + size + " " + q;
           for (var d = 0; d < I.path.length; d++) {
-            for (var j = 1; j <= C.numLayers; j++) if (j != I.path[d] && C.layer(j).enabled && !(C.layer(j) instanceof CameraLayer) && !(C.layer(j) instanceof LightLayer)) C.layer(j).enabled = false; // 카메라는 켜 둔다 (Main KV 첫 로고는 카메라가 다가가며 확대)
+            var keep = {}; for (var pi = 0; pi < I.paths.length; pi++) keep[I.paths[pi][d]] = true;
+            for (var li = 0; li < level.length; li++) { var LC = level[li];
+              for (var j = 1; j <= LC.numLayers; j++) if (!keep[j] && LC.layer(j).enabled && !(LC.layer(j) instanceof CameraLayer) && !(LC.layer(j) instanceof LightLayer)) LC.layer(j).enabled = false; } // 카메라는 켜 둔다 (Main KV 첫 로고는 카메라가 다가가며 확대)
             if (d == I.path.length - 1) break;
-            var lay = C.layer(I.path[d]), sub = lay.source.duplicate(); sub.name = "LOGO " + size + " " + q + " /" + d; lay.replaceSource(sub, false); C = sub;
+            var subs = {}, next = [];
+            for (var li = 0; li < level.length; li++) for (var j in keep) { var lay = level[li].layer(Number(j)), src = lay.source;
+              if (!subs[src.id]) { subs[src.id] = src.duplicate(); subs[src.id].name = "LOGO " + size + " " + q + " /" + d; next.push(subs[src.id]); }
+              lay.replaceSource(subs[src.id], false); }
+            level = next;
           }
           var fps = top.frameRate, a = Math.floor(I.a * fps) / fps, b = Math.ceil(I.b * fps) / fps;
           if (!NO_LOGOS) {

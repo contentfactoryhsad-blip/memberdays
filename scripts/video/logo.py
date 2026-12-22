@@ -43,7 +43,10 @@ DIFF_LOGO = {'joinmember'}  # 로고 투명 영상을 plate − 로고 없는 �
 # Promotion — 제품을 바꾸는 칸이 있어 바탕(empty)이 이미 제품 없는 영상이다. 거기서도 로고를 뺀 구간(ae/logo-prep.jsx, builder-empty-ae27.aep)을 끼운다
 JOBS.append(('03-Shorts/06-promotion', 'promotion'))
 FOLLOW_OPACITY.add('promotion')
-SPLICE = {'promotion': dict(base='empty/empty-{size}.mp4', seg='nologo-empty')}
+# Countdown A·B — Promotion 처럼 제품 칸이 있다. 로고가 시간을 늘이거나 바꾼 프리컴프 안에 있어 ae/logo-prep.jsx 를 LOGO_DEEP=1 로
+JOBS += [('03-Shorts/03-countdown-a', 'countdown-a'), ('03-Shorts/04-countdown-b', 'countdown-b')]
+FOLLOW_OPACITY |= {'countdown-a', 'countdown-b'}
+SPLICE = {k: dict(base='empty/empty-{size}.mp4', seg='nologo-empty') for k in ('promotion', 'countdown-a', 'countdown-b')}
 ZOOM_OP = {'main-kv'}  # 첫 로고 — 3D 카메라가 다가간다 (ae/logo-prep.jsx 가 카메라를 켠 채 렌더)
 LOGOS = [('hu-1', 'hu/hu_logo_01.png'), ('hu-2', 'hu/hu_logo_02.png'), ('th-1', 'th/th_logo_01.png'), ('th-2', 'th/th_logo_02.png')]
 
@@ -152,6 +155,11 @@ def run(folder, key):
         sheet.save(out / 'logo' / f'{size}-{m["k"]}.webp', 'WEBP', quality=85, alpha_quality=90, method=6)
         st = {'id': f'logo#{m["k"]}', 'n': m['k'] + 1, 'z': -1, 'name': 'Logo', 'logo': True, 'f0': f0 + lead, 'sheet': f'logo/{size}-{m["k"]}.webp',
               'frames': [0 if f == 0 else [at[f[0]][0], at[f[0]][1], idx[f[0]].size[0], idx[f[0]].size[1], f[1], f[2]] for f in frames]}
+        # 원래 로고 색 — 흰색이 아니면(Countdown 끝 로고·B 아래 로고는 빨강) 나라 로고(흰색)를 이 색으로 칠한다
+        px = [p for c in idx for p in c.getdata() if p[3] > 200]
+        if px:
+            col = [round(sum(p[i] for p in px) / len(px)) for i in range(3)]
+            if min(col) < 200: st['tint'] = '#%02x%02x%02x' % tuple(col)
         if key in FOLLOW_OPACITY and max(alpha) > 0: st['op'] = [round(min(1, v / max(alpha)), 3) for v in alpha]
         if key in ZOOM_OP and max(alpha) > 0:
             # 카메라가 다가가 로고가 커지고 화면 밖으로 잘리면 알파 합으로는 투명도를 못 잰다 —

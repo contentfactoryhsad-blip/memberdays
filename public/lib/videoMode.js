@@ -327,11 +327,31 @@ function drawSticker(ctx, st, fr, r, ox = 0, oy = 0) {
   drawSticker0(ctx, st, fr, r, ox, oy);
   ctx.restore();
 }
+/** 흰 그림을 한 가지 색으로 — 알파는 그대로 */
+const TINTED = new Map();
+function tinted(im, color) {
+  const key = im.src + color;
+  let c = TINTED.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    TINTED.set(key, c);
+  }
+  return c;
+}
+/** 바꿔 넣은 나라 로고가 놓이는 자리 [x, y, w, h] — 다 나타난 원래 로고 자리 안에 비율 맞춰 가운데. 나라 로고가 아니면 null */
+function logoFit(st) {
+  const sw = st.logo && stkSwap(st.id), kind = sw && kindOf(sw);
+  if (!kind?.country) return null;
+  const R = stkRect(st, stkBest(st)), f = kind.fr, k = Math.min(R[2] / f[2], R[3] / f[3]), w = f[2] * k, h = f[3] * k;
+  return [R[0] + (R[2] - w) / 2, R[1] + (R[3] - h) / 2, w, h];
+}
 function drawSticker0(ctx, st, fr, r, ox = 0, oy = 0) {
   const sw = stkSwap(st.id), kind = sw && kindOf(sw);
   if (kind?.country) { // 나라 로고 — 다 나타난 로고 자리 안에, 나오는 때부터 서서히
-    const im = stkImg(kind.st); if (!im) return;
-    const R = stkRect(st, stkBest(st)), f = kind.fr, k = Math.min(R[2] / f[2], R[3] / f[3]), w = f[2] * k, h = f[3] * k;
+    const im0 = stkImg(kind.st); if (!im0) return;
+    const im = st.tint ? tinted(im0, st.tint) : im0; // 원래 로고가 흰색이 아니면 그 색으로 (Countdown — 빨간 로고)
+    const R = stkRect(st, stkBest(st)), f = kind.fr, [, , w, h] = logoFit(st), k = w / f[2];
     const fps = sizeData().fps, t = cur.drawT ?? 0;
     // 첫 로고(영상 처음부터 있다가 나가는 것) — 처음부터 보이다 원래 로고가 나갈 때 서서히 사라진다 · 끝 로고 — 서서히 나타난다
     // 원래 로고가 그림 한 장 + 투명도로만 나오는 영상(op) — 프레임마다 그 투명도 그대로
@@ -443,6 +463,22 @@ function paintStickers(ctx, empty, t) {
       drawSticker(ctx, st, fr, r); ctx.restore();
     } else drawSticker(ctx, st, ff, r);
   }
+  logoFront(ctx, empty);
+}
+/** 자리(Countdown) — 원본에선 시계바늘이 로고 위를 지나간다. 바꿔 넣은 나라 로고 위로 바늘을 다시 얹는다 (frontPatch 와 같은 방법) */
+function logoFrontRect(st) {
+  const L = isSpots() && !stkDel(st.id) && logoFit(st);
+  if (!L) return null;
+  const { w: W, h: H } = sizeData(), [x, y, w, h] = rotBox(L, stkRot(st.id)), x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
+  const r = [x0, y0, Math.min(W, Math.ceil(x + w)) - x0, Math.min(H, Math.ceil(y + h)) - y0];
+  return r[2] > 1 && r[3] > 1 ? r : null;
+}
+function logoFront(ctx, empty) {
+  if (!empty) return;
+  for (const st of stickersOf()) {
+    const r = stkFrame(st, cur.drawT) && logoFrontRect(st); if (!r) continue;
+    const [x, y, w, h] = r, f = frontPatch(w, h, null, empty, x, y); if (f) ctx.drawImage(f, x, y);
+  }
 }
 /** 스티커 없는 영상 위에 스티커 전부 — 아래 레이어부터, 바꾼 것은 옮기고 키운 자리에 */
 function paintAllStickers(ctx, t) {
@@ -455,7 +491,7 @@ const STK_X = 15; // × 반지름 (화면 px)
 function stickerGuide(t) {
   if (!cur.stickerSel || cur.guideOff) return null;
   const segs = stickersOf().filter(q => q.key === cur.stickerSel), st = segs.find(q => stkFrame(q, t)) || segs[0], fr = st && !stkDel(st.id) && stkFrame(st, t);
-  return fr ? { st, fr, r: stkRect(st, st.logo ? stkBest(st) : fr), rot: stkRot(st.id) } : null;
+  return fr ? { st, fr, r: logoFit(st) || stkRect(st, st.logo ? stkBest(st) : fr), rot: stkRot(st.id) } : null;
 }
 const STK_ROT = 30; // 돌리기 손잡이 — 칸 위 가운데에서 떨어진 거리 (화면 px)
 /** 돌리기 손잡이 자리 (돌리기 전 칸 기준) */
@@ -760,8 +796,7 @@ function coverPatch(sl, key, src, sx, sy, live) {
  * 새 제품 위에 다시 얹는다 (22~42 는 부드럽게). 서버(videoRender.ts front)도 같은 문턱. 자리(Countdown)만
  */
 const frontC = document.createElement('canvas');
-function frontPatch(sl, key, src, sx, sy) {
-  const [, , w, h] = sl.rect;
+function frontPatch(w, h, key, src, sx, sy) {
   if (frontC.width !== w || frontC.height !== h) { frontC.width = w; frontC.height = h; }
   const p = frontC.getContext('2d', { willReadFrequently: true });
   p.globalCompositeOperation = 'copy';
@@ -794,7 +829,7 @@ function paintSlot(ctx, { sl, g, key, P }, empty, t, ox = 0, oy = 0) {
   ctx.translate(x - ox, y - oy);
   if (phase === 'hidden') { ctx.restore(); return; } // 카드가 덮은 동안 — 덮개 영상(카드)만
   const front = () => { // 시계바늘을 다시 위로 (같은 시각의 덮개 프레임이 있을 때만)
-    const f = empty && isSpots() ? frontPatch(sl, key, empty, x, y) : null;
+    const f = empty && isSpots() ? frontPatch(w, h, key, empty, x, y) : null;
     if (f) ctx.drawImage(f, 0, 0);
   };
   if (phase === 'white') { // 차례 전 — 하얀 실루엣 (그림자 없음)
@@ -1906,10 +1941,10 @@ function bindCanvas() {
       }
     }
     if (stickersOf().length) {
-      const hitSt = liveStickers(t).find(({ st, fr }) => { const r = stkRect(st, fr), [px, py] = rotPt(x, y, r[0] + r[2] / 2, r[1] + r[3] / 2, -stkRot(st.id)); return px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]; });
+      const hitSt = liveStickers(t).find(({ st, fr }) => { const r = logoFit(st) || stkRect(st, fr), [px, py] = rotPt(x, y, r[0] + r[2] / 2, r[1] + r[3] / 2, -stkRot(st.id)); return px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]; });
       if (hitSt) {
         video.pause();
-        cur.stickerSel = kid(hitSt.st.id); cur.guideOff = false;
+        cur.stickerSel = kid(hitSt.st.id); cur.guideOff = false; dropSlotSel();
         if (cur.sel) { cur.sel = null; document.querySelectorAll('.vd-block.sel').forEach(el => el.classList.remove('sel')); }
         cv.setPointerCapture(e.pointerId);
         cur.stkDrag = { id: kid(hitSt.st.id), mode: 'move', start: [x, y], off: [...stkOff(hitSt.st.id)] };
@@ -2271,7 +2306,7 @@ function jumpSticker(id) {
   if (st.logo) best = logoBestIdx(st);
   video.currentTime = (st.f0 + best + 0.5) / sizeData().fps;
   cur.stickerSel = stkDel(id) ? null : id;
-  cur.guideOff = false;
+  cur.guideOff = false; dropSlotSel();
   syncStickerList();
 }
 
@@ -2409,6 +2444,7 @@ function clearGuides() {
 function selectSlot(n, toggle = false) {
   cur.slotSel = toggle && cur.slotSel === n ? null : n;
   cur.guideOff = false;
+  if (cur.slotSel && cur.stickerSel) { cur.stickerSel = null; syncStickerList(); } // 칸과 스티커(로고)를 같이 고르지 않게
   document.querySelectorAll('.vd-slot').forEach(el => {
     const on = Number(el.dataset.slot) === cur.slotSel;
     el.classList.toggle('open', on);
@@ -2416,6 +2452,13 @@ function selectSlot(n, toggle = false) {
   });
   if (cur.slotSel) document.querySelector(`.vd-slot[data-slot="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   drawStrips(document.querySelector(`.vd-slot[data-slot="${n}"]`) || document); // 접혀 있던 칸은 폭이 0 이라 펼칠 때 그린다
+}
+
+/** 고른 칸을 푼다 — 스티커(로고)를 고르면 (같이 골라진 채 남지 않게) */
+function dropSlotSel() {
+  if (!cur.slotSel) return;
+  cur.slotSel = null;
+  document.querySelectorAll('.vd-slot.open').forEach(el => { el.classList.remove('open'); el.querySelector('.vd-scene-head')?.setAttribute('aria-expanded', 'false'); });
 }
 
 /** 구간 가운데로 가서 멈춘다 */
@@ -2950,7 +2993,10 @@ export async function downloadVideo() {
       groups.forEach((g, gi) => {
         let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0;
         const grow = ([x, y, w, h]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-        for (const st of g.list) st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!stkDel(st.id)) grow(rotBox(stkRect(st, fullFrames(st)[i]), stkRot(st.id))); }); if (st.logo && !stkDel(st.id)) grow(stkRect(st, stkBest(st)));
+        for (const st of g.list) {
+          st.frames.forEach((fr, i) => { if (!fr || stkHidden(fr)) return; grow([fr[4] - 2, fr[5] - 2, fr[2] + 4, fr[3] + 4]); if (!stkDel(st.id)) grow(rotBox(stkRect(st, fullFrames(st)[i]), stkRot(st.id))); });
+          if (st.logo && !stkDel(st.id)) grow(rotBox(logoFit(st) || stkRect(st, stkBest(st)), stkRot(st.id))); // 로고는 다 나타난 자리 (바꿔 넣은 나라 로고는 그 자리)
+        }
         x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(s.w, Math.ceil(x1)); y1 = Math.min(s.h, Math.ceil(y1));
         if (x1 - x0 < 2 || y1 - y0 < 2) return;
         const seq = [];
@@ -2969,6 +3015,11 @@ export async function downloadVideo() {
         }
         overlays.push({ id: `stickers-${gi}`, cell: true, seq, x: x0, y: y0, w: x1 - x0, h: y1 - y0, tIn: g.a / fps, tOut: (g.z + 1) / fps });
       });
+      // 자리(Countdown) — 바꿔 넣은 나라 로고 위로 시계바늘 (서버 front — 제품 뺀 영상에서 어두운 픽셀만)
+      for (const st of stks) {
+        const r = logoFrontRect(st); if (!r) continue;
+        const [x, y, w, h] = r; overlays.push({ id: `front-${st.id}`, front: true, x, y, w, h, tIn: st.f0 / fps, tOut: (st.f0 + st.frames.length) / fps });
+      }
     }
     for (const b of s.blocks) {
       if (!textOf(b).trim()) continue;
