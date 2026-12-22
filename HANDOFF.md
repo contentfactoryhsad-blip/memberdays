@@ -79,6 +79,7 @@
    - Reset 버튼(`.cc-reset` — Reset to placeholder, Reset size & position)을 테두리·아이콘 있는 작은 버튼으로. 쓸 수 없을 땐 회색 바탕
    - **Text mode**(Light · Dark)를 Design 에서 **Copy 그룹 맨 위**로 옮김 (글자색이라 문구와 같이)
    - 3 단계 이름 `Edit Image & Copy` → **`Select Channel`** (`builder-app.js` `STEPS`, `home.html` 저장 목록)
+   - Pre KV 라이브러리에 **KV_03** 추가 (Figma PRE KV / KV_03 의 `PRE KV_03 · GPT 배경 확장` 100:14032, 로고 자리 [1619,2094,782,109], 바탕색 #b73235). `kv/pre-kv-03.jpg`(2000²) · `pre-kv-03-card.jpg`(기본 로고 얹어 자름). **남은 것: KV_02** — Figma PRE KV_02 는 아직 배경 확장 전(흰 바탕, 그림 1153×649 만)이라 끝나면 같은 방법으로 넣는다
 
 ## 남은 것 / 확인할 것
 
