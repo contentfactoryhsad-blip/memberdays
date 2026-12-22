@@ -612,9 +612,10 @@ function syncViewedAsset(cellId) {
     state.step = 2;
     delete viewDraft[k];
   } else {
+    // 처음 보는 에셋은 바로 3 단계(Select Channel) — 매체 목록이 바로 보이고 LG.com 이 골라져 있다 (2026-12-22 요청: Edit Image & Copy 안내 화면 없이)
     const d = viewDraft[k];
-    state.channels = d ? [...d.channels] : [];
-    state.step = d ? d.step : 1;
+    state.channels = d ? [...d.channels] : [DEFAULT_CHANNEL];
+    state.step = d ? d.step : 2;
   }
   lastViewed = { k, libKey: libKey(cellId), id: now.id };
   $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
@@ -848,7 +849,7 @@ function pickLibrary(lib) {
     const i = next.findIndex(p => p.id === was?.id);
     setIdx(lib.id, i >= 0 ? i : Math.max(0, next.findIndex(p => p.cell === lib.id)));
     pruneFinal(lib.id);
-    if (state.selectedId !== lib.id) selectAsset(lib.id); else refreshLibrary();
+    if (state.selectedId !== lib.id) { selectAsset(lib.id); openCopyGroups($('#editBody')); } else refreshLibrary(); // 처음 고르면 우측 Copy · Design 을 펼쳐 둔다 (예전 Edit Image & Copy 버튼과 같게)
   });
 }
 /** 고른 에셋이 바뀐 뒤 — 미리보기·Edit panel·(채널을 골라 뒀으면) 사이즈를 다시 그린다 */
@@ -2103,6 +2104,11 @@ function commitSelect(id, bg) {
   if (nextEdition && nextEdition !== state.edition) { state.edition = nextEdition; renderEdition(); }
   if (bg) applyStage(bg);
   state.step = state.channels.length && sameType ? Math.max(state.step, 1) : 1;
+  // KV 라이브러리 칸은 고르자마자 3 단계(Select Channel) — 매체 목록이 바로 보이고 LG.com 이 골라져 있다 (2026-12-22 요청)
+  if (findAsset(id)?.asset.library && state.step < 2) {
+    if (!state.channels.length) state.channels = [DEFAULT_CHANNEL];
+    state.step = 2;
+  }
   state.erasing = false;
   state.sampling = false;
   state.picking = null;
