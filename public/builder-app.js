@@ -232,7 +232,12 @@ function kvTint(img, color) {
  * 2000px 그림에 합쳐 두면 큰 사이즈에서 확대돼 흐려졌다. SVG 로고는 그릴 때 벡터 그대로 선명하다.
  * 그림 바로 위, 페이드·카피 아래에 그린다 (drawSlot opts.afterArt)
  */
-function drawKvLogo(ctx, kv, logo, [ax, ay, as]) {
+/** 로고 자리가 그 사이즈의 카피 · CTA 자리(Figma)와 겹치나 — 겹치면 그 사이즈엔 로고를 그리지 않는다 (2026-12-22 요청: 옵션 없이 자동) */
+function kvLogoHitsCopy(sl, [x, y, w, h]) {
+  const boxes = [...(sl.rows || []).map(r => [r.x, r.y, r.w, r.h]), ...(sl.cta ? [sl.cta.b] : [])];
+  return boxes.some(([bx, by, bw, bh]) => x < bx + bw && bx < x + w && y < by + bh && by < y + h);
+}
+function drawKvLogo(ctx, kv, logo, [ax, ay, as], sl = null) {
   const st = kvLogoSt();
   const k = as / 4000;
   const [bx, by, bw, bh] = kv.logo.map(v => v * k);
@@ -244,7 +249,9 @@ function drawKvLogo(ctx, kv, logo, [ax, ay, as]) {
   ctx.imageSmoothingQuality = 'high';
   // 위치 옮기기 — KV 정사각 한 변의 % (오른쪽·아래가 +). KV 기준이라 모든 사이즈에서 같은 자리로 옮겨진다
   const dx = ((st.x || 0) / 100) * as, dy = ((st.y || 0) / 100) * as;
-  ctx.drawImage(logo, ax + bx + bw / 2 - w / 2 + dx, ay + by + bh / 2 - h / 2 + dy, w, h);
+  const rect = [ax + bx + bw / 2 - w / 2 + dx, ay + by + bh / 2 - h / 2 + dy, w, h];
+  if (sl && kvLogoHitsCopy(sl, rect)) return;
+  ctx.drawImage(logo, ...rect);
 }
 const kvLogoOn = kv => kv.logo && kvLogoSt().on;
 /** 사이즈에 그릴 KV 그림 (로고 없는 것). 아직 안 불러졌으면 null (불러지면 다시 그린다) */
@@ -351,7 +358,7 @@ function kvLogoPanelHtml(kv) {
 }
 /** KV 한 장을 매체 사이즈 하나에 그린다 — 바탕은 KV 가장자리 색, KV 정사각은 Figma 자리(없으면 사이즈 기본 자리) */
 function drawKvSlot(ctx, sl, kv, img, opts = {}, logo = kvLogoImage(kv)) {
-  const afterArt = logo ? (c, art) => drawKvLogo(c, kv, logo, art) : null;
+  const afterArt = logo ? (c, art) => drawKvLogo(c, kv, logo, art, sl) : null;
   // 로고를 켰는데 아직 안 불러졌으면 그림도 그리지 않는다 (로고 없는 KV 가 잠깐 보이지 않게) — 불러지면 다시 그린다
   drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: kvFitArt(kv, KV_ART[sl.key] || sl.art) }, logo === null ? null : img, state.copy, 'light', { ...opts, afterArt });
 }
