@@ -82,6 +82,7 @@
    - Pre KV 라이브러리 = Figma PRE KV 프레임 **KV_01 · KV_02 · KV_03** 세 장. KV_02 · KV_03 은 `PRE KV_0N · GPT 배경 확장` 그림(KV_02 102:14032, KV_03 100:14032), 로고 자리 [1619,2094,782,109], 바탕색 KV_02 #b72e32 · KV_03 #b73235. `kv/pre-kv-0N.jpg`(2000²) · `pre-kv-0N-card.jpg`(기본 로고 얹어 자름)
    - **KV 가이드 맞추기** (`kvFitArt`): Figma KV 프레임 Guide › Safe Area = 4000 기준 [1600,1600,800,800] → 매체 판(KV_ART)에 깔면 판의 Safe Area 와 겹침 (닷컴 1920×720 = 942,29,662). KV 마다 사람이 Safe Area 안에 다르게 있어 너무 위 · 아래로 보였으므로, 각 Pre KV 의 `fit` 정사각(사람 범위 + 로고 자리)을 판 Safe Area 에 꼭 맞춰 깐다. KV_01 [1624,1614,756] · KV_02 [1619,1763,782] · KV_03 [1619,1742,782]. Main KV 는 방 틀이 이미 맞아 있어 fit 없음
    - 3 단계(Select Channel)에 들어올 때 고른 매체가 없으면 **LG.com 을 기본으로 고름** (`DEFAULT_CHANNEL`, `goStep`) — 바로 LG.com 사이즈 미리보기 · OK 가능. 다른 매체는 더 누르거나 LG.com 을 다시 눌러 뺀다
+   - KV 라이브러리 칸(Pre KV · Main KV 등)은 에셋을 고르자마자 **3 단계로 바로** — "Edit Image & Copy" 안내 화면 없이 매체 목록 + LG.com 선택 + 우측 Copy 펼침 (`selectAsset`, `syncViewedAsset`)
 
 ## 남은 것 / 확인할 것
 
