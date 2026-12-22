@@ -125,8 +125,18 @@ export function renderCopyPanel(cs, channel, designTop = '') {
 
     <!-- Copy — 문구 (Reset 은 문구만 되돌린다) -->
     <details class="cc-group" data-cc-group="copy"${GROUP_OPEN.copy ? ' open' : ''}>
-    <summary class="cc-group-head"><span class="cc-group-text"><span class="cc-group-title">Copy</span><span class="cc-group-desc">Text for every size. Edit a field to use your own text.</span></span><svg class="cc-group-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <summary class="cc-group-head"><span class="cc-group-text"><span class="cc-group-title">Copy</span><span class="cc-group-desc">Text and text color for every size. Edit a field to use your own text.</span></span><svg class="cc-group-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
     <div class="cc-group-body">
+    <!-- Text mode — 글자색이라 Copy 안에 둔다 (2026-12-22 요청, 원래 Design 에 있었음) -->
+    <div class="cc-field">
+      <span class="cc-label">Text mode</span>
+      <div class="cc-mode">
+        ${['dark', 'light'].map(m => `
+          <button type="button" class="cc-mode-btn${(cs.textMode ?? 'light') === m ? ' on' : ''}" data-text-mode="${m}">
+            <span class="cc-mode-dot ${m}"></span>${m === 'light' ? 'Light' : 'Dark'}
+          </button>`).join('')}
+      </div>
+    </div>
     ${FIELDS.map(fd => {
       const off = fd.toggle ? !cs.show[fd.toggle] : false;
       const attrs = `data-copy="${fd.key}"`;
@@ -159,20 +169,11 @@ export function renderCopyPanel(cs, channel, designTop = '') {
     </div>
     </details>
 
-    <!-- Design — 글자색 · 로고 · LG.com 인디케이터 · 아이콘 -->
+    <!-- Design — 로고 · LG.com 인디케이터 · 아이콘 (글자색 Text mode 는 Copy 로 옮김) -->
     <details class="cc-group" data-cc-group="design"${GROUP_OPEN.design ? ' open' : ''}>
-    <summary class="cc-group-head"><span class="cc-group-text"><span class="cc-group-title">Design</span><span class="cc-group-desc">Image position, text color, logo and LG.com extras.</span></span><svg class="cc-group-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <summary class="cc-group-head"><span class="cc-group-text"><span class="cc-group-title">Design</span><span class="cc-group-desc">Image position, logo and LG.com extras.</span></span><svg class="cc-group-chev" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
     <div class="cc-group-body">
     ${designTop}
-    <div class="cc-field">
-      <span class="cc-label">Text mode</span>
-      <div class="cc-mode">
-        ${['dark', 'light'].map(m => `
-          <button type="button" class="cc-mode-btn${(cs.textMode ?? 'light') === m ? ' on' : ''}" data-text-mode="${m}">
-            <span class="cc-mode-dot ${m}"></span>${m === 'light' ? 'Light' : 'Dark'}
-          </button>`).join('')}
-      </div>
-    </div>
 
 
     <!-- Indicator 토글은 뺐다 (2026-12-22 요청) — LG.com 인디케이터는 늘 켠 채로 그린다 (cs.show.indicator 기본 true) -->
