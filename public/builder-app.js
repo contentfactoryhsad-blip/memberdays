@@ -161,6 +161,13 @@ const KV_LOGO_GROUPS = [
 const KV_LOGO_COLORS = { white: '#FFFFFF', red: '#EA1917' };
 const KV_LOGOS = KV_LOGO_GROUPS.flatMap(g => g.list);
 const KV_LOGO_SIZES = [60, 140]; // Size 칸 범위 (%)
+const KV_LOGO_NUDGE = 0.5; // 상하좌우 버튼 한 번에 옮기는 양 (KV 한 변의 %)
+// 숫자 칸(Size · Left·Right · Up·Down) — 가운데가 기본값. 칸을 누르거나 끌면 그 자리 값, 화살표 키 한 칸, 두 번 누르면 기본값
+const KV_SCRUB = {
+  size: { min: 60, max: 140, step: 5, def: 100, fmt: v => `${v}%` },
+  x: { min: -10, max: 10, step: 0.25, def: 0, fmt: v => (v > 0 ? `+${v}` : `${v}`) },
+  y: { min: -10, max: 10, step: 0.25, def: 0, fmt: v => (v > 0 ? `+${v}` : `${v}`) },
+};
 const KV_LOGO_MOVE = 10; // 위치 옮기기 범위 — KV 한 변의 ±10% (닷컴 배너에서 KV 한 변은 높이의 4.6배라 1% ≈ 33px)
 function kvLogoSt() {
   const st = (state.copy.kvLogo ||= { on: true, id: KV_LOGOS[0].id, color: 'white', size: 100, upload: null });
@@ -242,6 +249,38 @@ const kvLogoBtn = (l, on) => {
     <span class="kvl-thumb${tone}"><img src="${src}" alt="" draggable="false" /></span>
   </button>`;
 };
+function kvScrubFill(k, v) {
+  const { min, max, def } = KV_SCRUB[k];
+  const p = ((v - min) / (max - min)) * 100, d = ((def - min) / (max - min)) * 100;
+  return `left:${Math.min(p, d)}%;width:${Math.abs(p - d)}%`;
+}
+function kvScrubHtml(k, label, v) {
+  const { min, max, def, fmt } = KV_SCRUB[k];
+  return `
+          <div class="kvl-scrub" role="slider" tabindex="0" data-kvlogo-scrub="${k}" aria-label="KV logo ${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${v}" title="Drag or use arrow keys · double-click to reset">
+            <span class="kvl-scrub-fill" style="${kvScrubFill(k, v)}"></span>
+            <span class="kvl-scrub-mid" style="left:${((def - min) / (max - min)) * 100}%"></span>
+            <span class="kvl-scrub-label">${label}</span><span class="kvl-scrub-val">${fmt(v)}</span>
+          </div>`;
+}
+/** 숫자 칸 값 바꾸기 — 다시 그리지 않고 칸만 고친 뒤 사이즈를 다시 그린다 */
+function kvScrubSet(k, v) {
+  const { min, max, step, fmt } = KV_SCRUB[k];
+  v = Math.min(max, Math.max(min, Math.round(v / step) * step));
+  v = Math.round(v * 100) / 100;
+  const st = kvLogoSt();
+  if (st[k] === v) return;
+  st[k] = v;
+  const el = editBody.querySelector(`[data-kvlogo-scrub="${k}"]`);
+  if (el) {
+    el.setAttribute('aria-valuenow', v);
+    el.querySelector('.kvl-scrub-fill').style.cssText = kvScrubFill(k, v);
+    el.querySelector('.kvl-scrub-val').textContent = fmt(v);
+  }
+  const reset = editBody.querySelector('[data-kvlogo-reset]');
+  if (reset) reset.disabled = st.size === 100 && !st.x && !st.y;
+  renderSlots();
+}
 /** Design 맨 위 KV Logo 칸 — 켜고 끄기 · 로고 고르기(기본 · 태국 · 헝가리 · 업로드) · 크기 */
 function kvLogoPanelHtml(kv) {
   if (!kv?.logo) return '';
@@ -271,17 +310,19 @@ function kvLogoPanelHtml(kv) {
           ${[['white', 'White'], ['red', 'Red'], ...(kvLogoOf(st).native === 'original' ? [['original', 'Original']] : [])].map(([c, t]) => `<button type="button" class="cc-seg-btn${kvColorOf(st) === c ? ' on' : ''}" data-kvlogo-color="${c}"><span class="cc-dot" style="background:${KV_LOGO_COLORS[c] || 'conic-gradient(#ea1917,#f5c400,#2f7bea,#ea1917)'}"></span>${t}</button>`).join('')}
         </div>
       </div>
-      <div class="cc-inline kvl-size">
-        <span class="cc-small">Size</span>
-        <input type="range" min="${KV_LOGO_SIZES[0]}" max="${KV_LOGO_SIZES[1]}" step="5" value="${st.size}" data-kvlogo-size aria-label="KV logo size" />
-        <span class="cc-small" data-kvlogo-size-label>${st.size}%</span>
+      <div class="kvl-params">
+        <div class="kvl-fields">
+          ${kvScrubHtml('size', 'Size', st.size)}
+          ${kvScrubHtml('x', 'Left · Right', st.x || 0)}
+          ${kvScrubHtml('y', 'Up · Down', st.y || 0)}
+        </div>
+        <div class="kvl-pad" role="group" aria-label="Move KV logo">
+          ${[['up', 0, -1, 'M4 10l4-4 4 4'], ['center', 0, 0, ''], ['down', 0, 1, 'M4 6l4 4 4-4']].map(([k, dx, dy, d]) => `
+          <button type="button" class="kvl-pad-${k}" data-kvlogo-nudge="${dx},${dy}" title="${k === 'center' ? 'Back to center' : `Move ${k}`}" aria-label="${k === 'center' ? 'Back to center' : `Move ${k}`}">${d
+            ? `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+            : '<span class="kvl-pad-dot"></span>'}</button>`).join('')}
+        </div>
       </div>
-      ${[['x', 'Left · Right'], ['y', 'Up · Down']].map(([a, t]) => `
-      <div class="cc-inline kvl-size">
-        <span class="cc-small">${t}</span>
-        <input type="range" min="${-KV_LOGO_MOVE}" max="${KV_LOGO_MOVE}" step="0.25" value="${st[a] || 0}" data-kvlogo-pos="${a}" aria-label="KV logo ${t}" />
-        <span class="cc-small" data-kvlogo-pos-label="${a}">${st[a] || 0}</span>
-      </div>`).join('')}
       <button type="button" class="cc-reset kvl-reset" data-kvlogo-reset${st.size === 100 && !st.x && !st.y ? ' disabled' : ''}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3.2h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset size & position</button>` : ''}
     </div>`;
 }
@@ -3327,24 +3368,48 @@ editBody.addEventListener('change', e => {
   renderEdit();
   renderSlots();
 });
-editBody.addEventListener('input', e => {
-  const pos = e.target.dataset?.kvlogoPos;
-  if (pos) {
-    kvLogoSt()[pos] = Number(e.target.value);
-    const label = editBody.querySelector(`[data-kvlogo-pos-label="${pos}"]`);
-    if (label) label.textContent = e.target.value;
-  } else if (e.target.hasAttribute?.('data-kvlogo-size')) {
-    kvLogoSt().size = Number(e.target.value);
-    const label = editBody.querySelector('[data-kvlogo-size-label]');
-    if (label) label.textContent = `${e.target.value}%`;
-  } else return;
-  const st = kvLogoSt();
-  const reset = editBody.querySelector('[data-kvlogo-reset]');
-  if (reset) reset.disabled = st.size === 100 && !st.x && !st.y;
-  renderSlots();
+// 숫자 칸 — 누르거나 끌면 그 자리 값 (칸 폭 = 최소~최대), 화살표 키 한 칸(Shift 는 4칸), 두 번 누르면 기본값
+let kvScrubbing = null;
+const kvScrubAt = (el, e) => {
+  const { min, max } = KV_SCRUB[el.dataset.kvlogoScrub];
+  const r = el.getBoundingClientRect();
+  kvScrubSet(el.dataset.kvlogoScrub, min + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (max - min));
+};
+editBody.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-kvlogo-scrub]');
+  if (!el || e.button !== 0) return;
+  kvScrubbing = el;
+  el.setPointerCapture(e.pointerId);
+  el.classList.add('dragging');
+  kvScrubAt(el, e);
+});
+editBody.addEventListener('pointermove', e => { if (kvScrubbing) kvScrubAt(kvScrubbing, e); });
+const kvScrubEnd = () => { kvScrubbing?.classList.remove('dragging'); kvScrubbing = null; };
+editBody.addEventListener('pointerup', kvScrubEnd);
+editBody.addEventListener('pointercancel', kvScrubEnd);
+editBody.addEventListener('dblclick', e => {
+  const el = e.target.closest('[data-kvlogo-scrub]');
+  if (el) kvScrubSet(el.dataset.kvlogoScrub, KV_SCRUB[el.dataset.kvlogoScrub].def);
+});
+editBody.addEventListener('keydown', e => {
+  const el = e.target.closest?.('[data-kvlogo-scrub]');
+  const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (!el || !dir) return;
+  e.preventDefault();
+  const k = el.dataset.kvlogoScrub;
+  kvScrubSet(k, (kvLogoSt()[k] ?? KV_SCRUB[k].def) + dir * KV_SCRUB[k].step * (e.shiftKey ? 4 : 1));
 });
 editBody.addEventListener('click', e => {
   if (e.target.closest('[data-kvlogo-reset]')) { Object.assign(kvLogoSt(), { size: 100, x: 0, y: 0 }); renderEdit(); renderSlots(); return; }
+  const nudge = e.target.closest('[data-kvlogo-nudge]');
+  if (nudge) {
+    const [dx, dy] = nudge.dataset.kvlogoNudge.split(',').map(Number);
+    const st = kvLogoSt();
+    if (!dx && !dy) { kvScrubSet('x', 0); kvScrubSet('y', 0); return; } // 가운데 = 원래 자리
+    if (dx) kvScrubSet('x', (st.x || 0) + dx * KV_LOGO_NUDGE);
+    if (dy) kvScrubSet('y', (st.y || 0) + dy * KV_LOGO_NUDGE);
+    return;
+  }
   const col = e.target.closest('[data-kvlogo-color]');
   if (col) { kvLogoSt().color = col.dataset.kvlogoColor; renderEdit(); renderSlots(); return; }
   const t = e.target.closest('[data-kvlogo-tab]');

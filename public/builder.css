@@ -1194,7 +1194,24 @@ body.has-saved .tb-canvas { padding-bottom: 80px; }
 .kvl-color .cc-seg-btn { flex: 1; height: 30px; font-size: 12px; gap: 6px; display: inline-flex; align-items: center; justify-content: center; }
 .kvl-color .cc-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--gray-300); }
 .kvl-color > .cc-small { min-width: 72px; }
-.kvl-size input[type=range] { flex: 1; accent-color: var(--brand); }
-.kvl-size [data-kvlogo-size-label], .kvl-size [data-kvlogo-pos-label] { min-width: 36px; text-align: right; }
-.kvl-size > .cc-small:first-child { min-width: 72px; }
+/* 숫자 칸 (Size · Left·Right · Up·Down) — 이름 왼쪽, 값 오른쪽, 가운데 눈금이 기본값, 기본값에서 지금 값까지 칠한다 */
+.kvl-params { display: flex; gap: 10px; align-items: center; }
+.kvl-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.kvl-scrub {
+  position: relative; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  border: 1px solid var(--gray-200); border-radius: 8px; background: var(--gray-50, #f7f5f2); overflow: hidden;
+  cursor: ew-resize; user-select: none; touch-action: none; font-size: 12px; color: var(--gray-700);
+}
+.kvl-scrub:hover, .kvl-scrub.dragging { border-color: var(--gray-300); background: #fff; }
+.kvl-scrub:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.kvl-scrub-fill { position: absolute; top: 0; bottom: 0; background: rgb(253 49 46 / .14); pointer-events: none; }
+.kvl-scrub-mid { position: absolute; top: 9px; bottom: 9px; width: 1.5px; margin-left: -.75px; background: var(--gray-400); pointer-events: none; }
+.kvl-scrub-label, .kvl-scrub-val { position: relative; pointer-events: none; }
+.kvl-scrub-val { font-variant-numeric: tabular-nums; color: var(--gray-900); font-weight: 500; }
+/* 위 · 아래 버튼 — 가운데는 원래 자리로 (좌우는 Left · Right 칸으로 충분해서 버튼 없음) */
+.kvl-pad { display: grid; grid-template: repeat(3, 32px) / 32px; gap: 2px; flex-shrink: 0; }
+.kvl-pad button { display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; color: var(--gray-700); cursor: pointer; }
+.kvl-pad button:hover { border-color: var(--brand); color: var(--brand); }
+.kvl-pad-up { grid-area: 1 / 1; } .kvl-pad-center { grid-area: 2 / 1; } .kvl-pad-down { grid-area: 3 / 1; }
+.kvl-pad-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .kvl-reset { align-self: flex-start; }
