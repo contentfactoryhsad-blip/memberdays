@@ -112,6 +112,7 @@ export function openCopyGroups(root = document) {
 /** designTop — Design 박스 맨 위에 넣을 칸 (키비 Image Position, lib/kvAdjust.js) */
 export function renderCopyPanel(cs, channel, designTop = '') {
   const f = flagsFor(channel.keys || channel.key);
+  cs.show.indicator = true; // 토글이 없어졌으니, 예전에 꺼 두고 저장한 작업도 다시 켠다
   const touched = copyTouched(cs);
   // 켜고 끄는 옵션은 모두 토글 스위치 — 끄면 그 아래 입력·선택 칸을 숨긴다 (2026-12-22)
   const check = (name, on) => `<input type="checkbox" role="switch" class="cc-check" data-cc-show="${name}"${on ? ' checked' : ''} aria-label="Show ${name}" />`;
@@ -174,11 +175,7 @@ export function renderCopyPanel(cs, channel, designTop = '') {
     </div>
 
 
-    ${f.indicator ? `
-    <label class="cc-label-row cc-switch-row">
-      <span class="cc-label">Indicator</span>
-      <span class="cc-row-end"><span class="cc-hint">1920×720 · 720×960</span>${check('indicator', cs.show.indicator)}</span>
-    </label>` : ''}
+    <!-- Indicator 토글은 뺐다 (2026-12-22 요청) — LG.com 인디케이터는 늘 켠 채로 그린다 (cs.show.indicator 기본 true) -->
 
     ${f.logo ? `
     <div class="cc-section">

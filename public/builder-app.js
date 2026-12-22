@@ -107,9 +107,11 @@ const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, dra
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
 // ground: KV 가장자리 바탕색 — 매체 판에서 KV 정사각이 다 덮지 못하는 곳(세로로 긴 배너 등)을 이 색으로 채운다
-const kvItem = (id, name, ground) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground } });
+// logo: KV 그림과 따로 얹는 로고 자리 [x, y, w, h] (4000×4000 KV 기준, Figma KV 프레임의 logo 레이어). 없으면 로고가 그림에 들어 있는 KV
+const kvItem = (id, name, ground, logo = null) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { ground }, logo });
 const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
-const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01', '#c13238')];
+// Pre KV KV_01 — 2026-12-22 Figma 에서 그림(GPT 배경 확장)과 로고가 나뉘었다. 그림은 로고 없이, 로고는 Design 의 KV Logo 에서 고른다
+const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01', '#c13238', [1634, 2004, 716, 100])];
 const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', '#bc4a4b')];
 // 고른 에셋(저장된 것 포함) → KV 정의. 예전에 저장된 고른 목록에는 banner 가 없을 수 있어 id 로 찾는다
 const KV_BY_ID = new Map([...PRE_KV_LIBRARY, ...MAIN_KV_LIBRARY].map(it => [it.id, it]));
@@ -133,6 +135,106 @@ function kvLoad(src) {
   return p;
 }
 const kvImage = src => { const { img } = kvLoad(src); return img.complete && img.naturalWidth ? img : null; };
+
+/**
+ * KV Logo (2026-12-22) — 로고가 따로 있는 KV 는 그림 위에 고른 로고를 얹어 한 장(캔버스)으로 만든 뒤 사이즈마다 그린다.
+ * 로고 목록은 Figma KV Image 페이지 LOGO 섹션(88:14069) 그대로 — 기본 4개(가로형·두줄형 × 흰색·빨강), 태국 2개, 헝가리 2개, 그리고 직접 올리는 로고.
+ * 원래 로고 자리 가운데에, 원래 로고와 넓이가 같게 비율 맞춰 놓는다
+ */
+const KV_LOGO_DIR = 'assets/memberdays/kv/logo';
+const KV_LOGO_GROUPS = [
+  { title: 'Default', list: [
+    { id: 'md-wide-white', label: 'LG Member Days · White', src: `${KV_LOGO_DIR}/md-wide-white.svg` },
+    { id: 'md-wide-red', label: 'LG Member Days · Red', src: `${KV_LOGO_DIR}/md-wide-red.svg` },
+    { id: 'md-stack-white', label: 'LG Member Days · White, 2 lines', src: `${KV_LOGO_DIR}/md-stack-white.png` },
+    { id: 'md-stack-red', label: 'LG Member Days · Red, 2 lines', src: `${KV_LOGO_DIR}/md-stack-red.png` },
+  ] },
+  { title: 'Thailand', list: [
+    { id: 'th-1', label: 'Thailand 1', src: `${KV_LOGO_DIR}/th-1.png` },
+    { id: 'th-2', label: 'Thailand 2', src: `${KV_LOGO_DIR}/th-2.png` },
+  ] },
+  { title: 'Hungary', list: [
+    { id: 'hu-1', label: 'Hungary 1', src: `${KV_LOGO_DIR}/hu-1.png` },
+    { id: 'hu-2', label: 'Hungary 2', src: `${KV_LOGO_DIR}/hu-2.png` },
+  ] },
+];
+const KV_LOGOS = KV_LOGO_GROUPS.flatMap(g => g.list);
+const KV_LOGO_SIZES = [60, 140]; // Size 칸 범위 (%)
+const kvLogoSt = () => (state.copy.kvLogo ||= { on: true, id: KV_LOGOS[0].id, size: 100, upload: null });
+// upload: 직접 올린 로고 { name, src(data URL) } — 고르면 id 'upload'
+const kvLogoOf = st => (st.id === 'upload' && st.upload ? { id: 'upload', label: st.upload.name, src: st.upload.src } : KV_LOGOS.find(l => l.id === st.id) || KV_LOGOS[0]);
+const kvComposites = new Map();
+function kvCompose(kv, base, logo, st) {
+  const key = `${kv.id}|${logo.src}|${st.size}`;
+  let c = kvComposites.get(key);
+  if (c) return c;
+  if (kvComposites.size > 8) kvComposites.clear();
+  c = document.createElement('canvas');
+  c.width = base.naturalWidth;
+  c.height = base.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(base, 0, 0);
+  const k = c.width / 4000;
+  const [bx, by, bw, bh] = kv.logo.map(v => v * k);
+  const ar = logo.naturalWidth / logo.naturalHeight;
+  let w = Math.min(bw, Math.sqrt(bw * bh * ar)); // 원래 로고와 넓이가 같게, 폭은 원래 로고를 넘지 않게
+  let h = w / ar;
+  w *= st.size / 100;
+  h *= st.size / 100;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(logo, bx + bw / 2 - w / 2, by + bh / 2 - h / 2, w, h);
+  kvComposites.set(key, c);
+  return c;
+}
+/** 사이즈에 그릴 KV 그림 — 로고를 켰으면 로고까지 얹은 것. 아직 안 불러졌으면 null (불러지면 다시 그린다) */
+function kvArt(kv) {
+  const base = kvImage(kv.thumb);
+  if (!base || !kv.logo || !kvLogoSt().on) return base;
+  const st = kvLogoSt();
+  const logo = kvImage(kvLogoOf(st).src);
+  return logo ? kvCompose(kv, base, logo, st) : null;
+}
+async function kvArtReady(kv) {
+  const base = await kvLoad(kv.thumb).ready;
+  if (!base || !kv.logo || !kvLogoSt().on) return base;
+  const st = kvLogoSt();
+  const logo = await kvLoad(kvLogoOf(st).src).ready;
+  return logo ? kvCompose(kv, base, logo, st) : base;
+}
+const kvLogoBtn = (l, on) => `
+  <button type="button" class="kvl-item${on ? ' on' : ''}" data-kvlogo="${l.id}" title="${esc(l.label)}" aria-label="${esc(l.label)}">
+    <span class="kvl-thumb"><img src="${l.src}" alt="" draggable="false" /></span>
+  </button>`;
+/** Design 맨 위 KV Logo 칸 — 켜고 끄기 · 로고 고르기(기본 · 태국 · 헝가리 · 업로드) · 크기 */
+function kvLogoPanelHtml(kv) {
+  if (!kv?.logo) return '';
+  const st = kvLogoSt();
+  // 보이는 탭 — 따로 안 골랐으면 지금 로고가 든 묶음
+  const tab = st.tab || (st.id === 'upload' ? 'Upload' : KV_LOGO_GROUPS.find(g => g.list.some(l => l.id === kvLogoOf(st).id))?.title) || 'Default';
+  return `
+    <div class="cc-section kvl">
+      <label class="cc-label-row cc-switch-row"><span class="cc-label">KV Logo</span><span class="cc-row-end"><input type="checkbox" role="switch" class="cc-check" data-kvlogo-on${st.on ? ' checked' : ''} aria-label="Show KV logo" /></span></label>
+      ${st.on ? `
+      <div class="cc-seg kvl-tabs">
+        ${[...KV_LOGO_GROUPS.map(g => g.title), 'Upload'].map(t => `<button type="button" class="cc-seg-btn${tab === t ? ' on' : ''}" data-kvlogo-tab="${t}">${t}</button>`).join('')}
+      </div>
+      <div class="kvl-grid">
+        ${tab === 'Upload'
+          ? `${st.upload ? kvLogoBtn({ id: 'upload', label: st.upload.name, src: st.upload.src }, st.id === 'upload') : ''}
+        <label class="kvl-upload" title="${st.upload ? 'Replace logo' : 'Upload logo'} — PNG or SVG with a transparent background">
+          <input type="file" accept="image/png,image/svg+xml,image/webp" data-kvlogo-upload hidden />
+          <span class="kvl-thumb kvl-plus">+</span>
+        </label>`
+          : KV_LOGO_GROUPS.find(g => g.title === tab).list.map(l => kvLogoBtn(l, kvLogoOf(st).id === l.id)).join('')}
+      </div>
+      <p class="cc-hint kvl-note">${tab === 'Upload' ? 'PNG or SVG with a transparent background.' : esc(kvLogoOf(st).label)}</p>
+      <div class="cc-inline kvl-size">
+        <span class="cc-small">Size</span>
+        <input type="range" min="${KV_LOGO_SIZES[0]}" max="${KV_LOGO_SIZES[1]}" step="5" value="${st.size}" data-kvlogo-size aria-label="KV logo size" />
+        <span class="cc-small" data-kvlogo-size-label>${st.size}%</span>
+      </div>` : ''}
+    </div>`;
+}
 /** KV 한 장을 매체 사이즈 하나에 그린다 — 바탕은 KV 가장자리 색, KV 정사각은 Figma 자리(없으면 사이즈 기본 자리) */
 function drawKvSlot(ctx, sl, kv, img, opts = {}) {
   drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: KV_ART[sl.key] || sl.art }, img, state.copy, 'light', opts);
@@ -148,7 +250,7 @@ function renderKvBanner() {
   if (!slot) return;
   const ctx = c.getContext('2d');
   ctx.setTransform(c.width / slot.w, 0, 0, c.height / slot.h, 0, 0);
-  drawKvSlot(ctx, slot, kv, kvImage(kv.thumb));
+  drawKvSlot(ctx, slot, kv, kvArt(kv));
 }
 
 const ASSET_GROUPS = [
@@ -1434,7 +1536,7 @@ function renderSlots() {
             </figure>${sl.key === HERO_MO ? '<div class="tb-slots-break"></div>' : ''}`;
           }).join('');
         }
-        const img = kvImage(kv.thumb);
+        const img = kvArt(kv);
         slots.forEach(sl => box.querySelectorAll(`[data-slot="${sl.key}"]`).forEach(c => {
           const ctx = c.getContext('2d');
           ctx.setTransform(c.width / sl.w, 0, 0, c.height / sl.h, 0, 0);
@@ -1533,7 +1635,7 @@ function renderEdit() {
     const viewing = libraryNow(hit.asset.id);
     if (viewing) lastViewed = { k: `${libKey(hit.asset.id)}:${viewing.id}`, libKey: libKey(hit.asset.id), id: viewing.id };
     const ch = (state.step >= 2 && channelInfo()) || { key: 'all', label: '' };
-    $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch);
+    $('#editBody').innerHTML = libraryListHtml(hit.asset) + renderCopyPanel(state.copy, ch, kvLogoPanelHtml(kvOf(viewing)));
     // 매체를 고른 뒤에도 Copy · Design 은 계속 고칠 수 있다 — 사이즈들을 보면서 다듬고, 마지막에 OK. OK 를 누른 뒤(Final)는 최종 이미지 확인이라 읽기만 된다
     // (펼쳐서 보는 건 가능). Selected assets 로 되돌리면 다시 고칠 수 있다
     if (nowIsFinal()) lockCopyPanel($('#editBody'), 'Final');
@@ -3154,6 +3256,41 @@ editBody.addEventListener('click', e => {
   renderEdit();
 });
 bindCopyPanel(editBody, state.copy, () => { renderEdit(); renderSlots(); }, () => renderSlots());
+// KV Logo 칸 (kvLogoPanelHtml) — 켜고 끄기 · 로고 고르기 · 크기
+editBody.addEventListener('change', e => {
+  if (e.target.hasAttribute?.('data-kvlogo-upload')) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      Object.assign(kvLogoSt(), { upload: { name: file.name.replace(/\.[^.]+$/, ''), src: rd.result }, id: 'upload' });
+      renderEdit();
+      renderSlots();
+    };
+    rd.readAsDataURL(file);
+    return;
+  }
+  if (!e.target.hasAttribute?.('data-kvlogo-on')) return;
+  kvLogoSt().on = e.target.checked;
+  renderEdit();
+  renderSlots();
+});
+editBody.addEventListener('input', e => {
+  if (!e.target.hasAttribute?.('data-kvlogo-size')) return;
+  kvLogoSt().size = Number(e.target.value);
+  const label = editBody.querySelector('[data-kvlogo-size-label]');
+  if (label) label.textContent = `${e.target.value}%`;
+  renderSlots();
+});
+editBody.addEventListener('click', e => {
+  const t = e.target.closest('[data-kvlogo-tab]');
+  if (t) { kvLogoSt().tab = t.dataset.kvlogoTab; renderEdit(); return; }
+  const b = e.target.closest('[data-kvlogo]');
+  if (!b || b.disabled) return;
+  kvLogoSt().id = b.dataset.kvlogo;
+  renderEdit();
+  renderSlots();
+});
 
 editBody.addEventListener('click', e => {
   // 기능 박스 펼치기/접기 — 다시 그리지 않고 클래스만 바꿔야 높이 전환이 보인다
@@ -3704,7 +3841,7 @@ async function downloadFinalZip() {
       c.width = sl.w;
       c.height = sl.h;
       const kv = kvOf(pk);
-      if (kv) drawKvSlot(c.getContext('2d'), sl, kv, await kvLoad(kv.thumb).ready, { imageOnly: ck === 'lg-com' });
+      if (kv) drawKvSlot(c.getContext('2d'), sl, kv, await kvArtReady(kv), { imageOnly: ck === 'lg-com' });
       else drawSlot(c.getContext('2d'), sl, null, state.copy, 'light', { imageOnly: ck === 'lg-com' });
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       const ch = CHANNEL_ROWS.flat().find(x => x.key === ck)?.label || ck;
