@@ -360,7 +360,7 @@ function kvLogoPanelHtml(kv) {
 function drawKvSlot(ctx, sl, kv, img, opts = {}, logo = kvLogoImage(kv)) {
   const afterArt = logo ? (c, art) => drawKvLogo(c, kv, logo, art, sl) : null;
   // 로고를 켰는데 아직 안 불러졌으면 그림도 그리지 않는다 (로고 없는 KV 가 잠깐 보이지 않게) — 불러지면 다시 그린다
-  drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: kvFitArt(kv, KV_ART[sl.key] || sl.art) }, logo === null ? null : img, state.copy, 'light', { ...opts, afterArt });
+  drawSlot(ctx, { ...sl, bg: kv.banner.ground, fades: [], art: kvFitArt(kv, KV_ART[sl.key] || sl.art) }, logo === null ? null : img, state.copy, 'light', { ...opts, afterArt, mirror: true });
 }
 const kvBannerHtml = now => `<canvas id="kvBanner" class="tb-kv-banner" width="1920" height="720" aria-label="${esc(now.name)} — LG.com banner 1920×720"></canvas>`;
 function renderKvBanner() {
