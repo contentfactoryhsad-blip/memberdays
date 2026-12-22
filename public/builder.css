@@ -1188,6 +1188,8 @@ body.has-saved .tb-canvas { padding-bottom: 80px; }
 .kvl-color .cc-seg { flex: 1; gap: 6px; }
 .kvl-color .cc-seg-btn { flex: 1; height: 30px; font-size: 12px; gap: 6px; display: inline-flex; align-items: center; justify-content: center; }
 .kvl-color .cc-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--gray-300); }
-.kvl-color > .cc-small, .kvl-size > .cc-small:first-child { min-width: 36px; }
+.kvl-color > .cc-small { min-width: 72px; }
 .kvl-size input[type=range] { flex: 1; accent-color: var(--brand); }
-.kvl-size [data-kvlogo-size-label] { min-width: 36px; text-align: right; }
+.kvl-size [data-kvlogo-size-label], .kvl-size [data-kvlogo-pos-label] { min-width: 36px; text-align: right; }
+.kvl-size > .cc-small:first-child { min-width: 72px; }
+.kvl-reset { align-self: flex-start; }
