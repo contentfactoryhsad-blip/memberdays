@@ -138,15 +138,31 @@ const kvImage = src => { const { img } = kvLoad(src); return img.complete && img
 
 /**
  * KV Logo (2026-12-22) — 로고가 따로 있는 KV 는 그림 위에 고른 로고를 얹어 한 장(캔버스)으로 만든 뒤 사이즈마다 그린다.
- * 나라 로고는 영상 파트의 흰색 로고(video/_logos, 읽기만)를 같이 쓴다. 원래 로고 자리 가운데에, 원래 로고와 넓이가 같게 비율 맞춰 놓는다
+ * 로고 목록은 Figma KV Image 페이지 LOGO 섹션(88:14069) 그대로 — 기본 4개(가로형·두줄형 × 흰색·빨강), 태국 2개, 헝가리 2개, 그리고 직접 올리는 로고.
+ * 원래 로고 자리 가운데에, 원래 로고와 넓이가 같게 비율 맞춰 놓는다
  */
-const KV_LOGOS = [
-  { id: 'md', label: 'LG Member Days', src: 'assets/memberdays/kv/logo/memberdays.svg' },
-  ...['hu-1', 'hu-2', 'th-1', 'th-2'].map(id => ({ id, label: `${id.startsWith('hu') ? 'Hungary' : 'Thailand'} ${id.slice(-1)}`, src: `assets/memberdays/video/_logos/${id}.png` })),
+const KV_LOGO_DIR = 'assets/memberdays/kv/logo';
+const KV_LOGO_GROUPS = [
+  { title: 'Default', list: [
+    { id: 'md-wide-white', label: 'White', src: `${KV_LOGO_DIR}/md-wide-white.svg` },
+    { id: 'md-wide-red', label: 'Red', src: `${KV_LOGO_DIR}/md-wide-red.svg` },
+    { id: 'md-stack-white', label: 'White · 2 lines', src: `${KV_LOGO_DIR}/md-stack-white.png` },
+    { id: 'md-stack-red', label: 'Red · 2 lines', src: `${KV_LOGO_DIR}/md-stack-red.png` },
+  ] },
+  { title: 'Thailand', list: [
+    { id: 'th-1', label: 'Thailand 1', src: `${KV_LOGO_DIR}/th-1.png` },
+    { id: 'th-2', label: 'Thailand 2', src: `${KV_LOGO_DIR}/th-2.png` },
+  ] },
+  { title: 'Hungary', list: [
+    { id: 'hu-1', label: 'Hungary 1', src: `${KV_LOGO_DIR}/hu-1.png` },
+    { id: 'hu-2', label: 'Hungary 2', src: `${KV_LOGO_DIR}/hu-2.png` },
+  ] },
 ];
+const KV_LOGOS = KV_LOGO_GROUPS.flatMap(g => g.list);
 const KV_LOGO_SIZES = [60, 140]; // Size 칸 범위 (%)
-const kvLogoSt = () => (state.copy.kvLogo ||= { on: true, id: 'md', size: 100 });
-const kvLogoOf = st => KV_LOGOS.find(l => l.id === st.id) || KV_LOGOS[0];
+const kvLogoSt = () => (state.copy.kvLogo ||= { on: true, id: KV_LOGOS[0].id, size: 100, upload: null });
+// upload: 직접 올린 로고 { name, src(data URL) } — 고르면 id 'upload'
+const kvLogoOf = st => (st.id === 'upload' && st.upload ? { id: 'upload', label: st.upload.name, src: st.upload.src } : KV_LOGOS.find(l => l.id === st.id) || KV_LOGOS[0]);
 const kvComposites = new Map();
 function kvCompose(kv, base, logo, st) {
   const key = `${kv.id}|${logo.src}|${st.size}`;
@@ -185,7 +201,12 @@ async function kvArtReady(kv) {
   const logo = await kvLoad(kvLogoOf(st).src).ready;
   return logo ? kvCompose(kv, base, logo, st) : base;
 }
-/** Design 맨 위 KV Logo 칸 — 켜고 끄기 · 로고 고르기 · 크기 */
+const kvLogoBtn = (l, on) => `
+  <button type="button" class="kvl-item${on ? ' on' : ''}" data-kvlogo="${l.id}" title="${esc(l.label)}">
+    <span class="kvl-thumb"><img src="${l.src}" alt="${esc(l.label)}" draggable="false" /></span>
+    <span class="kvl-label">${esc(l.label)}</span>
+  </button>`;
+/** Design 맨 위 KV Logo 칸 — 켜고 끄기 · 로고 고르기(기본 · 태국 · 헝가리 · 업로드) · 크기 */
 function kvLogoPanelHtml(kv) {
   if (!kv?.logo) return '';
   const st = kvLogoSt();
@@ -193,13 +214,20 @@ function kvLogoPanelHtml(kv) {
     <div class="cc-section kvl">
       <label class="cc-label-row cc-switch-row"><span class="cc-label">KV Logo</span><span class="cc-row-end"><input type="checkbox" role="switch" class="cc-check" data-kvlogo-on${st.on ? ' checked' : ''} aria-label="Show KV logo" /></span></label>
       ${st.on ? `
-      <div class="cc-logos">
-        ${KV_LOGOS.map(l => `
-          <button type="button" class="cc-logo${kvLogoOf(st).id === l.id ? ' on' : ''}" data-kvlogo="${l.id}" title="${esc(l.label)}">
-            <span class="cc-logo-thumb" style="background:${kv.banner.ground}"><img src="${l.src}" alt="${esc(l.label)}" draggable="false" /></span>
-            <span class="cc-logo-label">${esc(l.label)}</span>
-          </button>`).join('')}
+      ${KV_LOGO_GROUPS.map(g => `
+      <p class="cc-small kvl-group">${g.title}</p>
+      <div class="kvl-grid">
+        ${g.list.map(l => kvLogoBtn(l, kvLogoOf(st).id === l.id)).join('')}
+      </div>`).join('')}
+      <p class="cc-small kvl-group">Upload</p>
+      <div class="kvl-grid">
+        ${st.upload ? kvLogoBtn({ id: 'upload', label: st.upload.name, src: st.upload.src }, st.id === 'upload') : ''}
+        <label class="kvl-upload">
+          <input type="file" accept="image/png,image/svg+xml,image/webp" data-kvlogo-upload hidden />
+          <span class="kvl-thumb kvl-plus">+</span><span class="kvl-label">${st.upload ? 'Replace' : 'Upload logo'}</span>
+        </label>
       </div>
+      <p class="cc-hint kvl-note">PNG or SVG with a transparent background.</p>
       <div class="cc-inline kvl-size">
         <span class="cc-small">Size</span>
         <input type="range" min="${KV_LOGO_SIZES[0]}" max="${KV_LOGO_SIZES[1]}" step="5" value="${st.size}" data-kvlogo-size aria-label="KV logo size" />
@@ -3230,6 +3258,18 @@ editBody.addEventListener('click', e => {
 bindCopyPanel(editBody, state.copy, () => { renderEdit(); renderSlots(); }, () => renderSlots());
 // KV Logo 칸 (kvLogoPanelHtml) — 켜고 끄기 · 로고 고르기 · 크기
 editBody.addEventListener('change', e => {
+  if (e.target.hasAttribute?.('data-kvlogo-upload')) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      Object.assign(kvLogoSt(), { upload: { name: file.name.replace(/\.[^.]+$/, ''), src: rd.result }, id: 'upload' });
+      renderEdit();
+      renderSlots();
+    };
+    rd.readAsDataURL(file);
+    return;
+  }
   if (!e.target.hasAttribute?.('data-kvlogo-on')) return;
   kvLogoSt().on = e.target.checked;
   renderEdit();
