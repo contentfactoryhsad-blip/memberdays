@@ -498,12 +498,23 @@ const STK_ROT = 30; // 돌리기 손잡이 — 칸 위 가운데에서 떨어진
 const stkRotAt = ([x, y, w], unit) => [x + w / 2, y - STK_ROT * unit];
 /** 화면 점 → 고른 스티커 칸의 돌리기 전 자리 (손잡이·× 누름 판정용) */
 const guideLocal = (g, x, y) => rotPt(x, y, g.r[0] + g.r[2] / 2, g.r[1] + g.r[3] / 2, -g.rot);
+/** 가이드 점선 상자 — 어두운 선 위에 흰 점선 (빨강·흰 바탕 어디서든 보이게. 흰 점선만이면 하얀 바탕(Countdown 끝)에서 안 보였다) */
+const GUIDE_DARK = 'rgba(0,0,0,.55)';
+function guideRect(ctx, x, y, w, h, lw, dash) {
+  ctx.save();
+  ctx.shadowBlur = 0; ctx.setLineDash([]); ctx.lineWidth = lw; ctx.strokeStyle = GUIDE_DARK; ctx.strokeRect(x, y, w, h);
+  ctx.setLineDash(dash); ctx.strokeStyle = '#fff'; ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
 function paintStickerGuide(ctx, g, unit) {
   const [x, y, w, h] = g.r, lw = 2 * unit, hs = 9 * unit;
   ctx.save();
   if (g.rot) { const cx = x + w / 2, cy = y + h / 2; ctx.translate(cx, cy); ctx.rotate(g.rot * Math.PI / 180); ctx.translate(-cx, -cy); }
   { // 돌리기 손잡이 — 위 가운데 막대 + 동그라미 (안에 둥근 화살표)
     const [rx, ry] = stkRotAt(g.r, unit), rr = 9 * unit;
+    ctx.strokeStyle = GUIDE_DARK; ctx.lineWidth = 3.5 * unit; // 막대·동그라미 테두리를 어둡게 한 겹 (하얀 바탕에서도 보이게)
+    ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, ry + rr); ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx, ry, rr + 0.75 * unit, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * unit; ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3 * unit;
     ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, ry + rr); ctx.stroke();
     ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowBlur = 0;
@@ -511,9 +522,7 @@ function paintStickerGuide(ctx, g, unit) {
     const ex = rx + rr * 0.5 * Math.cos(Math.PI * 0.55), ey = ry + rr * 0.5 * Math.sin(Math.PI * 0.55);
     ctx.beginPath(); ctx.moveTo(ex - 3 * unit, ey - 1 * unit); ctx.lineTo(ex, ey); ctx.lineTo(ex + 0.5 * unit, ey - 3.2 * unit); ctx.stroke();
   }
-  ctx.setLineDash([6 * unit, 4 * unit]); ctx.lineWidth = lw; ctx.strokeStyle = '#fff';
-  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3 * unit;
-  ctx.strokeRect(x, y, w, h);
+  guideRect(ctx, x, y, w, h, lw, [6 * unit, 4 * unit]);
   ctx.setLineDash([]); ctx.shadowBlur = 0;
   for (const [hx, hy] of Object.values(slotHandles(g.r))) {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#FD312E'; ctx.lineWidth = 1.5 * unit;
@@ -1229,9 +1238,10 @@ function paintInplace(ctx, b, L) {
     }
   } else if ((performance.now() - cur.inplace.since) % 1060 < 600) {
     const [li, x] = caretAt(ctx, b, L, a), ln = L.lines[li];
+    const cw = Math.max(3, L.px * 0.05), o = Math.max(1.5, cw * 0.35);
+    ctx.fillStyle = GUIDE_DARK; ctx.fillRect(x - cw / 2 - o, top(ln) - o, cw + o * 2, hgt + o * 2); // 어두운 테두리 — 하얀 바탕에서도 보이게
     ctx.fillStyle = '#fff';
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = L.px * 0.08;
-    ctx.fillRect(x - Math.max(1.5, L.px * 0.025), top(ln), Math.max(3, L.px * 0.05), hgt);
+    ctx.fillRect(x - cw / 2, top(ln), cw, hgt);
   }
   ctx.restore();
 }
@@ -1429,8 +1439,7 @@ function frame() {
   if (selSlot && video.paused && t < (selSlot.segs.at(-1)?.tOut ?? 0)) {
     const [x, y, w, h] = selSlot.rect, lw = Math.max(3, cv.width / 300);
     ctx.save();
-    ctx.setLineDash([lw * 4, lw * 3]); ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,.95)';
-    ctx.strokeRect(x + lw, y + lw, w - lw * 2, h - lw * 2);
+    guideRect(ctx, x + lw, y + lw, w - lw * 2, h - lw * 2, lw, [lw * 4, lw * 3]);
     ctx.restore();
     const it = pickedSlotSeg(t);
     if (it) paintSlotSelection(ctx, it, cv.width / cv.getBoundingClientRect().width);
@@ -1444,10 +1453,7 @@ function frame() {
     if (b.id === cur.sel && video.paused && (a > 0 || cur.inplace?.id === b.id)) {
       const [x, y, w, h] = L.box, pad = 10;
       ctx.save();
-      ctx.setLineDash([10, 8]);
-      ctx.lineWidth = Math.max(2, cv.width / 400);
-      ctx.strokeStyle = 'rgba(255,255,255,.9)';
-      ctx.strokeRect(x - pad, y - pad, w + pad * 2, h + pad * 2);
+      guideRect(ctx, x - pad, y - pad, w + pad * 2, h + pad * 2, Math.max(2, cv.width / 400), [10, 8]);
       ctx.restore();
     }
   }
@@ -1915,7 +1921,7 @@ function bindCanvas() {
     const t = viewT(video), pad = 16;
     // 다른 칸의 바꾼 제품을 눌렀으면 — 그 칸을 고르고 바로 잡는다
     const under = liveSlotSegs(t).find(it => { if (phaseAt(it.g, t) === 'hidden') return false; const r = productRect(it.sl, it.g, it.P.img, it.key); return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; });
-    if (under && (cur.slotSel !== under.sl.n || cur.guideOff)) { video.pause(); selectSlot(under.sl.n); }
+    if (under && (cur.slotSel !== under.sl.n || cur.guideOff)) { video.pause(); selectSlot(under.sl.n); focusPanel(`.vd-slot[data-slot="${under.sl.n}"]`); }
     // 스티커 — 고른 것의 × · 모서리 먼저, 그다음 누른 자리의 스티커 (위에 있는 것)
     const unit = cv.width / cv.getBoundingClientRect().width;
     const sg = video.paused && stickerGuide(t);
@@ -1948,7 +1954,7 @@ function bindCanvas() {
         if (cur.sel) { cur.sel = null; document.querySelectorAll('.vd-block.sel').forEach(el => el.classList.remove('sel')); }
         cv.setPointerCapture(e.pointerId);
         cur.stkDrag = { id: kid(hitSt.st.id), mode: 'move', start: [x, y], off: [...stkOff(hitSt.st.id)] };
-        syncStickerList();
+        syncStickerList(); focusStickers();
         return;
       }
     }
@@ -1975,18 +1981,19 @@ function bindCanvas() {
       const ce = sl && clipOn(sl.n), run = ce && clipRun(sl);
       if (run && t >= run.a && t < run.z) { // 바꾼 영상 칸 — 고르고 바로 끌어 옮긴다
         video.pause();
-        if (cur.slotSel !== sl.n || cur.guideOff) selectSlot(sl.n);
+        if (cur.slotSel !== sl.n || cur.guideOff) { selectSlot(sl.n); focusPanel(`.vd-slot[data-slot="${sl.n}"]`); }
         cv.setPointerCapture(e.pointerId);
         cur.clipDrag = { n: sl.n, sl, start: [x, y], off: [...(ce.off || [0, 0])] };
         return;
       }
       // 이미 고른 칸의 빈 곳이나 칸 밖(바탕)을 누르면 가이드를 끈다
-      if (sl && t < (sl.segs.at(-1)?.tOut ?? 0) && (cur.slotSel !== sl.n || cur.guideOff)) { video.pause(); selectSlot(sl.n); } else clearGuides();
+      if (sl && t < (sl.segs.at(-1)?.tOut ?? 0) && (cur.slotSel !== sl.n || cur.guideOff)) { video.pause(); selectSlot(sl.n); focusPanel(`.vd-slot[data-slot="${sl.n}"]`); } else clearGuides();
       return;
     }
     video.pause();
     if (cur.stickerSel) { cur.stickerSel = null; syncStickerList(); }
     selectBlock(hit.id, false);
+    focusPanel(`.vd-block[data-vd-block="${hit.id}"]`);
     cv.setPointerCapture(e.pointerId);
     cur.drag = { id: hit.id, start: [x, y], off: [...offOf(hit)] };
   });
@@ -2271,14 +2278,20 @@ function syncStickerList() {
   box.innerHTML = stickerBodyHtml();
   drawStickerThumbs();
 }
+/** 로고 썸네일 바탕 — 흰 로고는 빨간 바탕, 원래 로고가 색이 있으면(Countdown 빨간 로고) 흰 바탕에 그 색으로 */
+const logoThumbBg = st => (st?.tint ? '#fff' : LOGO_BG);
 function drawStickerThumbs() {
+  const selSt = stickersOf().find(q => q.id === (cur.stickerSel || cur.stkLast)), tintSt = selSt?.logo && selSt.tint ? selSt : null;
   document.querySelectorAll('canvas[data-vd-stk-kind]').forEach(cv => {
-    const k = kindOf(cv.dataset.vdStkKind), im = k && stkImg(k.st);
+    let k = kindOf(cv.dataset.vdStkKind);
     if (!k) return;
-    if (!im) { cur.stkImgs.get(k.st.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    if (k.stem === 'logo' && tintSt) k = { ...k, st: tintSt, fr: stkBest(tintSt) }; // 기본 모습은 고른 로고 그대로
+    const im0 = stkImg(k.st);
+    if (!im0) { cur.stkImgs.get(k.st.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    const im = k.country && tintSt ? tinted(im0, tintSt.tint) : im0;
     const f = k.fr, ctx = cv.getContext('2d'), s = Math.min(cv.width / f[2], cv.height / f[3]) * (k.stem === 'logo' || k.country ? 0.86 : 1);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    if (k.stem === 'logo' || k.country) { ctx.fillStyle = LOGO_BG; ctx.fillRect(0, 0, cv.width, cv.height); } // 흰 로고 — 빨간 바탕에
+    if (k.stem === 'logo' || k.country) { ctx.fillStyle = logoThumbBg(tintSt); ctx.fillRect(0, 0, cv.width, cv.height); } // 흰 로고 — 빨간 바탕에
     ctx.drawImage(im, f[0], f[1], f[2], f[3], (cv.width - f[2] * s) / 2, (cv.height - f[3] * s) / 2, f[2] * s, f[3] * s);
   });
   document.querySelectorAll('canvas[data-vd-stk-thumb]').forEach(cv => {
@@ -2286,13 +2299,14 @@ function drawStickerThumbs() {
     if (!st) return;
     // 교체했으면 바꾼 스티커 모습으로
     const kind = stkSwap(st.id) && kindOf(stkSwap(st.id)), src = kind ? kind.st : st;
-    const im = stkImg(src);
-    if (!im) { cur.stkImgs.get(src.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    const im0 = stkImg(src);
+    if (!im0) { cur.stkImgs.get(src.sheet)?.addEventListener('load', () => cur && drawStickerThumbs(), { once: true }); return; }
+    const im = kind?.country && st.tint ? tinted(im0, st.tint) : im0;
     // 가장 크게 보이는 프레임
     const fr = kind ? kind.fr : stkBest(st);
     const ctx = cv.getContext('2d'), k = Math.min(cv.width / fr[2], cv.height / fr[3]) * (st.logo ? 0.86 : 1);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    if (st.logo) { ctx.fillStyle = LOGO_BG; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (st.logo) { ctx.fillStyle = logoThumbBg(st); ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], (cv.width - fr[2] * k) / 2, (cv.height - fr[3] * k) / 2, fr[2] * k, fr[3] * k);
   });
 }
@@ -2454,6 +2468,20 @@ function selectSlot(n, toggle = false) {
   drawStrips(document.querySelector(`.vd-slot[data-slot="${n}"]`) || document); // 접혀 있던 칸은 폭이 0 이라 펼칠 때 그린다
 }
 
+/** 미리보기에서 누른 요소의 옵션을 오른쪽 패널 위쪽으로 — 패널을 내려 찾지 않게 (펼쳐지는 칸이 다 그려진 뒤에) */
+function focusPanel(sel) {
+  requestAnimationFrame(() => {
+    const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (!el) return;
+    let box = el.parentElement;
+    while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+    if (!box) return;
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 16;
+    box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  });
+}
+const focusStickers = () => focusPanel(document.querySelector('.vd-stk-wrap')?.previousElementSibling || '.vd-stk-wrap');
+
 /** 고른 칸을 푼다 — 스티커(로고)를 고르면 (같이 골라진 채 남지 않게) */
 function dropSlotSel() {
   if (!cur.slotSel) return;
@@ -2538,6 +2566,8 @@ function syncSceneTitle(id) {
 function selectBlock(id, seek = true) {
   const sb = sizeData().blocks.find(x => x.id === id);
   if (sb && !cur.open.has(sb.scene)) toggleScene(sb.scene);
+  if (cur.stickerSel) { cur.stickerSel = null; syncStickerList(); } // 문구를 고르면 스티커(로고)·제품 칸 가이드는 끈다
+  dropSlotSel();
   if (cur.sel !== id) {
     cur.sel = id;
     document.querySelectorAll('.vd-block').forEach(el => el.classList.toggle('sel', el.dataset.vdBlock === id));
