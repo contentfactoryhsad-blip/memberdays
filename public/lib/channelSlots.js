@@ -220,7 +220,9 @@ export function drawSlot(ctx, slot, art, cs, tone = 'light', opts = {}) {
     else if (art && slot.art) {
       const [ax, ay, as] = slot.art;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(art, ax, ay, as, as);
+      // opts.mirror: 그림 밖(바탕)을 그림 가장자리를 뒤집어 늘려 채운다 — KV 정사각 끝이 바탕 단색과 경계로 보이지 않게 (2026-12-22 요청)
+      if (opts.mirror) drawArtMirrored(ctx, art, slot.art, W, H);
+      else ctx.drawImage(art, ax, ay, as, as);
       // afterArt: 그림 바로 위에 더 그릴 것 (KV 로고 — builder-app.js drawKvSlot). 페이드·카피보다 아래
       opts.afterArt?.(ctx, slot.art);
     }
