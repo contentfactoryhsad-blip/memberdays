@@ -76,6 +76,7 @@
      `md-wide-white.svg` 에 남아 있던 Figma 섹션 회색 바탕(#444444) 제거.
    - 로고는 한 번씩만 보이고 **Color(White · Red, 올린 로고는 Original 도)** 를 따로 고른다. 기본 로고는 색별 파일, 나라·업로드 로고는 칠해서(`kvTint`) 만든다. 상태 `kvLogo.color`
    - 로고 위치: **Left · Right / Up · Down** 슬라이더 (KV 한 변의 ±10%, `kvLogo.x`·`kvLogo.y`) + Reset size & position. KV 기준이라 모든 사이즈에서 같은 자리로 옮겨진다
+   - Reset 버튼(`.cc-reset` — Reset to placeholder, Reset size & position)을 테두리·아이콘 있는 작은 버튼으로. 쓸 수 없을 땐 회색 바탕
 
 ## 남은 것 / 확인할 것
 

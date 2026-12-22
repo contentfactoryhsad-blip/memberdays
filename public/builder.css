@@ -499,9 +499,14 @@ button.tb-rail-row { border: 0; background: transparent; font: inherit; text-ali
 .cc-combo-item span:nth-child(2) { flex: 1; }
 .cc-tick { color: var(--brand); font-size: 13px; }
 .cc-combo-empty { margin: 0; padding: 24px 0; text-align: center; font-size: 14px; color: var(--gray-400); }
-.cc-reset { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--gray-500, #8A8078); cursor: pointer; }
-.cc-reset:hover { color: var(--brand); }
-.cc-reset:disabled { opacity: .4; pointer-events: none; }
+/* Reset 버튼 — 글자만 있으면 버튼으로 안 보여 테두리·아이콘을 단 작은 버튼으로 (2026-12-22) */
+.cc-reset {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--gray-300); border-radius: 8px; background: #fff;
+  font: inherit; font-size: 12px; font-weight: 500; color: var(--gray-800, #2B2622); cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+}
+.cc-reset:hover { border-color: var(--brand); color: var(--brand); background: rgb(253 49 46 / .04); }
+.cc-reset:disabled { color: var(--gray-400); border-color: var(--gray-200); background: var(--gray-50, #f7f5f2); cursor: default; }
 
 /* 매체 사이즈 미리보기 — 매체 알약 아래, 원래 크기 비율대로 줄여서 줄 바꿈 배치 */
 .tb-slots { margin: 24px auto 0; max-width: 1200px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px 16px; }

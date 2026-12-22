@@ -282,7 +282,7 @@ function kvLogoPanelHtml(kv) {
         <input type="range" min="${-KV_LOGO_MOVE}" max="${KV_LOGO_MOVE}" step="0.25" value="${st[a] || 0}" data-kvlogo-pos="${a}" aria-label="KV logo ${t}" />
         <span class="cc-small" data-kvlogo-pos-label="${a}">${st[a] || 0}</span>
       </div>`).join('')}
-      <button type="button" class="cc-reset kvl-reset" data-kvlogo-reset${st.size === 100 && !st.x && !st.y ? ' disabled' : ''}>Reset size & position</button>` : ''}
+      <button type="button" class="cc-reset kvl-reset" data-kvlogo-reset${st.size === 100 && !st.x && !st.y ? ' disabled' : ''}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3.2h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset size & position</button>` : ''}
     </div>`;
 }
 /** KV 한 장을 매체 사이즈 하나에 그린다 — 바탕은 KV 가장자리 색, KV 정사각은 Figma 자리(없으면 사이즈 기본 자리) */
