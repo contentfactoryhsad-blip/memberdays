@@ -1184,5 +1184,10 @@ body.has-saved .tb-canvas { padding-bottom: 80px; }
 .kvl-item.on:hover .kvl-thumb { border-color: var(--brand); }
 .kvl-plus { background: var(--gray-50, #f7f5f2); border: 1px dashed var(--gray-300); color: var(--gray-500, #8A8078); font-size: 20px; }
 .kvl-note { text-align: left; margin: -4px 0 0; }
+.kvl-thumb.tint-white img { filter: brightness(0) invert(1); }
+.kvl-color .cc-seg { flex: 1; gap: 6px; }
+.kvl-color .cc-seg-btn { flex: 1; height: 30px; font-size: 12px; gap: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.kvl-color .cc-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--gray-300); }
+.kvl-color > .cc-small, .kvl-size > .cc-small:first-child { min-width: 36px; }
 .kvl-size input[type=range] { flex: 1; accent-color: var(--brand); }
 .kvl-size [data-kvlogo-size-label] { min-width: 36px; text-align: right; }

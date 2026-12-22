@@ -221,6 +221,8 @@ export function drawSlot(ctx, slot, art, cs, tone = 'light', opts = {}) {
       const [ax, ay, as] = slot.art;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(art, ax, ay, as, as);
+      // afterArt: 그림 바로 위에 더 그릴 것 (KV 로고 — builder-app.js drawKvSlot). 페이드·카피보다 아래
+      opts.afterArt?.(ctx, slot.art);
     }
     for (const f of ground ? [] : slot.fades || []) {
       if (f.text && tone === 'dark') continue;

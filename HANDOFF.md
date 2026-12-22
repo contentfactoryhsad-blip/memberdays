@@ -72,6 +72,9 @@
    Upload(PNG·SVG·WebP 를 data URL 로 `state.copy.kvLogo.upload` 에 둔다).
    `builder-app.js` `kvArt`/`kvCompose` 가 그림+로고를 한 장으로 합쳐 모든 사이즈·KV 미리보기·ZIP 에 쓴다. 상태는 `state.copy.kvLogo`.
    card·thumb 는 기본 로고를 얹어 다시 만듦. Main KV(KV_02)는 아직 로고가 그림에 들어 있어 이 칸이 안 나온다
+   - 2026-12-22 수정: 로고를 2000px 그림에 미리 합치지 않고 사이즈 캔버스마다 그 크기로 그린다 (`drawSlot` `opts.afterArt` → `drawKvLogo`) — 큰 사이즈에서 흐려지던 것 해결.
+     `md-wide-white.svg` 에 남아 있던 Figma 섹션 회색 바탕(#444444) 제거.
+   - 로고는 한 번씩만 보이고 **Color(White · Red, 올린 로고는 Original 도)** 를 따로 고른다. 기본 로고는 색별 파일, 나라·업로드 로고는 칠해서(`kvTint`) 만든다. 상태 `kvLogo.color`
 
 ## 남은 것 / 확인할 것
 
