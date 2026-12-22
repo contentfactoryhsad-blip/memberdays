@@ -144,10 +144,10 @@ const kvImage = src => { const { img } = kvLoad(src); return img.complete && img
 const KV_LOGO_DIR = 'assets/memberdays/kv/logo';
 const KV_LOGO_GROUPS = [
   { title: 'Default', list: [
-    { id: 'md-wide-white', label: 'White', src: `${KV_LOGO_DIR}/md-wide-white.svg` },
-    { id: 'md-wide-red', label: 'Red', src: `${KV_LOGO_DIR}/md-wide-red.svg` },
-    { id: 'md-stack-white', label: 'White · 2 lines', src: `${KV_LOGO_DIR}/md-stack-white.png` },
-    { id: 'md-stack-red', label: 'Red · 2 lines', src: `${KV_LOGO_DIR}/md-stack-red.png` },
+    { id: 'md-wide-white', label: 'LG Member Days · White', src: `${KV_LOGO_DIR}/md-wide-white.svg` },
+    { id: 'md-wide-red', label: 'LG Member Days · Red', src: `${KV_LOGO_DIR}/md-wide-red.svg` },
+    { id: 'md-stack-white', label: 'LG Member Days · White, 2 lines', src: `${KV_LOGO_DIR}/md-stack-white.png` },
+    { id: 'md-stack-red', label: 'LG Member Days · Red, 2 lines', src: `${KV_LOGO_DIR}/md-stack-red.png` },
   ] },
   { title: 'Thailand', list: [
     { id: 'th-1', label: 'Thailand 1', src: `${KV_LOGO_DIR}/th-1.png` },
@@ -202,32 +202,32 @@ async function kvArtReady(kv) {
   return logo ? kvCompose(kv, base, logo, st) : base;
 }
 const kvLogoBtn = (l, on) => `
-  <button type="button" class="kvl-item${on ? ' on' : ''}" data-kvlogo="${l.id}" title="${esc(l.label)}">
-    <span class="kvl-thumb"><img src="${l.src}" alt="${esc(l.label)}" draggable="false" /></span>
-    <span class="kvl-label">${esc(l.label)}</span>
+  <button type="button" class="kvl-item${on ? ' on' : ''}" data-kvlogo="${l.id}" title="${esc(l.label)}" aria-label="${esc(l.label)}">
+    <span class="kvl-thumb"><img src="${l.src}" alt="" draggable="false" /></span>
   </button>`;
 /** Design 맨 위 KV Logo 칸 — 켜고 끄기 · 로고 고르기(기본 · 태국 · 헝가리 · 업로드) · 크기 */
 function kvLogoPanelHtml(kv) {
   if (!kv?.logo) return '';
   const st = kvLogoSt();
+  // 보이는 탭 — 따로 안 골랐으면 지금 로고가 든 묶음
+  const tab = st.tab || (st.id === 'upload' ? 'Upload' : KV_LOGO_GROUPS.find(g => g.list.some(l => l.id === kvLogoOf(st).id))?.title) || 'Default';
   return `
     <div class="cc-section kvl">
       <label class="cc-label-row cc-switch-row"><span class="cc-label">KV Logo</span><span class="cc-row-end"><input type="checkbox" role="switch" class="cc-check" data-kvlogo-on${st.on ? ' checked' : ''} aria-label="Show KV logo" /></span></label>
       ${st.on ? `
-      ${KV_LOGO_GROUPS.map(g => `
-      <p class="cc-small kvl-group">${g.title}</p>
-      <div class="kvl-grid">
-        ${g.list.map(l => kvLogoBtn(l, kvLogoOf(st).id === l.id)).join('')}
-      </div>`).join('')}
-      <p class="cc-small kvl-group">Upload</p>
-      <div class="kvl-grid">
-        ${st.upload ? kvLogoBtn({ id: 'upload', label: st.upload.name, src: st.upload.src }, st.id === 'upload') : ''}
-        <label class="kvl-upload">
-          <input type="file" accept="image/png,image/svg+xml,image/webp" data-kvlogo-upload hidden />
-          <span class="kvl-thumb kvl-plus">+</span><span class="kvl-label">${st.upload ? 'Replace' : 'Upload logo'}</span>
-        </label>
+      <div class="cc-seg kvl-tabs">
+        ${[...KV_LOGO_GROUPS.map(g => g.title), 'Upload'].map(t => `<button type="button" class="cc-seg-btn${tab === t ? ' on' : ''}" data-kvlogo-tab="${t}">${t}</button>`).join('')}
       </div>
-      <p class="cc-hint kvl-note">PNG or SVG with a transparent background.</p>
+      <div class="kvl-grid">
+        ${tab === 'Upload'
+          ? `${st.upload ? kvLogoBtn({ id: 'upload', label: st.upload.name, src: st.upload.src }, st.id === 'upload') : ''}
+        <label class="kvl-upload" title="${st.upload ? 'Replace logo' : 'Upload logo'} — PNG or SVG with a transparent background">
+          <input type="file" accept="image/png,image/svg+xml,image/webp" data-kvlogo-upload hidden />
+          <span class="kvl-thumb kvl-plus">+</span>
+        </label>`
+          : KV_LOGO_GROUPS.find(g => g.title === tab).list.map(l => kvLogoBtn(l, kvLogoOf(st).id === l.id)).join('')}
+      </div>
+      <p class="cc-hint kvl-note">${tab === 'Upload' ? 'PNG or SVG with a transparent background.' : esc(kvLogoOf(st).label)}</p>
       <div class="cc-inline kvl-size">
         <span class="cc-small">Size</span>
         <input type="range" min="${KV_LOGO_SIZES[0]}" max="${KV_LOGO_SIZES[1]}" step="5" value="${st.size}" data-kvlogo-size aria-label="KV logo size" />
@@ -3283,6 +3283,8 @@ editBody.addEventListener('input', e => {
   renderSlots();
 });
 editBody.addEventListener('click', e => {
+  const t = e.target.closest('[data-kvlogo-tab]');
+  if (t) { kvLogoSt().tab = t.dataset.kvlogoTab; renderEdit(); return; }
   const b = e.target.closest('[data-kvlogo]');
   if (!b || b.disabled) return;
   kvLogoSt().id = b.dataset.kvlogo;
