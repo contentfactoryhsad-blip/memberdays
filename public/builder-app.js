@@ -1205,12 +1205,19 @@ function renderSteps() {
 }
 
 /** 스텝을 누르면 그 화면으로 — 1 팔레트, 2 Edit panel 의 편집 박스, 3 미리보기 아래 매체 */
+// 3 단계(Select Channel)에 들어왔는데 고른 매체가 없으면 LG.com 을 기본으로 골라 둔다 — 미리보기(닷컴 1920×720)와 같은 매체 (2026-12-22 요청)
+const DEFAULT_CHANNEL = 'lg-com';
 function goStep(i) {
   const panelChanged = (state.step >= 2) !== (i >= 2);
+  const defaulted = i === 2 && !state.channels.length;
+  if (defaulted) {
+    state.channels = [DEFAULT_CHANNEL];
+    $('#canvas')?.querySelectorAll('[data-channel]').forEach(b => b.classList.toggle('on', state.channels.includes(b.dataset.channel)));
+  }
   state.step = i;
   renderSteps();
-  // 2 ↔ 3·4 를 오가면 Edit panel 이 편집 박스 ↔ Copy 패널로 바뀐다
-  if (panelChanged && state.selectedId) { renderEdit(); buildProductList(); update(); }
+  // 2 ↔ 3·4 를 오가면 Edit panel 이 편집 박스 ↔ Copy 패널로 바뀐다 (기본 매체를 골랐으면 사이즈 미리보기도 다시 그린다)
+  if ((panelChanged || defaulted) && state.selectedId) { renderEdit(); buildProductList(); update(); }
   const hit = findAsset(state.selectedId);
   if (i === 0) {
     const cell = $('#palette .tb-cell.selected') || $('#palette .tb-cell');
