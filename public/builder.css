@@ -1171,3 +1171,8 @@ body.has-saved .tb-canvas { padding-bottom: 80px; }
 .tb-saved-time { color: var(--gray-500); }
 
 .tb-channels-ok-note { margin: 4px 0 -2px; }
+
+/* KV Logo 칸 (builder-app.js kvLogoPanelHtml) — 나라 로고는 비율이 달라 썸네일 안에 맞춰 넣는다 */
+.kvl .cc-logo-thumb img { width: 40px; height: 22px; object-fit: contain; }
+.kvl-size input[type=range] { flex: 1; accent-color: var(--brand); }
+.kvl-size [data-kvlogo-size-label] { min-width: 36px; text-align: right; }

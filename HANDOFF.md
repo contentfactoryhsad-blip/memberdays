@@ -64,6 +64,12 @@
      (LG.com 다운로드는 원래 이미지만)
 15. **Edit panel Copy · Design 켜고 끄는 옵션을 토글 스위치로** (2026-12-22) — Eyebrow · Subcopy · CTA button · Disclaimer · Indicator · Logo · Icons.
    토글이 오른쪽 끝에 있고, 끄면 그 아래 입력 칸·로고 고르기·아이콘 설정이 숨겨짐 (`public/lib/channelCopy.js`, `.cc input.cc-check` in `builder.css`)
+   - Indicator 토글은 뺐다 (요청). LG.com 인디케이터는 늘 켠 채 (`cs.show.indicator = true`)
+16. **Pre KV KV_01 그림·로고 분리 + KV Logo 옵션** (2026-12-22) — Figma KV_01(17:13) 이 그림(`PRE KV_01 · GPT 배경 확장`)과 `logo` 레이어로 나뉨.
+   `kv/pre-kv-01.jpg` 는 로고 없는 새 그림, 로고는 `kv/logo/memberdays.svg` (Figma logo 레이어, 4000 기준 자리 [1634, 2004, 716, 100]).
+   Design 맨 위 **KV Logo**: 켜고 끄기 · 로고 고르기(LG Member Days, Hungary 1·2, Thailand 1·2 — 나라 로고는 영상 파트 `video/_logos/*.png` 를 읽기만) · Size 60–140%.
+   `builder-app.js` `kvArt`/`kvCompose` 가 그림+로고를 한 장으로 합쳐 모든 사이즈·KV 미리보기·ZIP 에 쓴다. 상태는 `state.copy.kvLogo`.
+   card·thumb 는 기본 로고를 얹어 다시 만듦. Main KV(KV_02)는 아직 로고가 그림에 들어 있어 이 칸이 안 나온다
 
 ## 남은 것 / 확인할 것
 
