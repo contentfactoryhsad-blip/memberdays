@@ -52,6 +52,10 @@
    - 썸네일 확대: 왼쪽 칸(`<id>-thumb.jpg` 16:9)·라이브러리 카드·Selected assets(`<id>-card.jpg` 4:3, 카드를 꽉 채우고 바둑판 배경 없음)는 그림이 칸을 거의 채우게 가운데를 잘라 확대.
      Figma 이미지 레이어에는 빈 여백이 있어 보이는 그림 영역을 따로 재서 자름. 가운데 미리보기(`<id>.jpg`)는 KV 전체 그대로
    - 라이브러리 항목에 `card` (선택) 추가 — `public/lib/assetLibrary.js` 카드는 `card || thumb`
+13. **KV 미리보기 기본 = 닷컴 메인 배너 PC 1920×720** (2026-12-22) — KV 를 고르면 가운데 미리보기가 정사각 KV 대신
+   `lgcom-ST0001-pc-1920x720` 레이아웃 (카피·CTA·T&C 왼쪽, KV 그림 오른쪽). 사이즈 미리보기와 같은 `drawSlot` 으로 그림
+   - 코드: `public/builder-app.js` `renderKvBanner` · `KV_BANNER_ART` (그림 위치·크기). KV 마다 `kvItem(id, name, focus)` 의
+     focus = 4000×4000 안에서 보이는 그림의 가운데 x·y·높이. Copy 패널을 고치면 미리보기도 바로 바뀜
 
 ## 남은 것 / 확인할 것
 

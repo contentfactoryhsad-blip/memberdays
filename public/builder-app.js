@@ -105,10 +105,46 @@ const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, dra
  * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 4:3 (카드 칸 비율),
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
-const kvItem = (id, name) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg` });
+// focus: 4000×4000 안에서 그림(인물·방)이 보이는 가운데 x·y 와 높이 — 닷컴 배너 미리보기에서 그림을 이만큼 키워 오른쪽에 놓는다
+const kvItem = (id, name, focus) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg`, banner: { focus } });
 const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
-const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01')];
-const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02')];
+const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01', [2004, 1990, 880])];
+const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02', [2000, 2002, 800])];
+
+/**
+ * KV 미리보기 기본 = 닷컴 메인 배너 PC 1920×720 (2026-12-22).
+ * 카피(Eyebrow·Headline·Subcopy·CTA·T&C)는 왼쪽, KV 그림은 오른쪽 — 사이즈 미리보기와 같은 drawSlot 으로 그린다.
+ * 그림은 4000×4000 정사각을 배너보다 크게 깔아서 KV 의 레드 바탕이 배너 전체를 덮는다
+ */
+const KV_BANNER = 'lgcom-ST0001-pc-1920x720';
+const KV_BANNER_ART = { cx: 1300, h: 620 }; // 그림 가운데 x · 보이는 그림 높이 (배너 1920×720 기준)
+const kvImages = new Map();
+function kvImage(src) {
+  let img = kvImages.get(src);
+  if (!img) {
+    img = new Image();
+    img.onload = () => renderKvBanner();
+    img.src = src;
+    kvImages.set(src, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+const kvBannerHtml = now => `<canvas id="kvBanner" class="tb-kv-banner" width="1920" height="720" aria-label="${esc(now.name)} — LG.com banner 1920×720"></canvas>`;
+function renderKvBanner() {
+  const c = $('#kvBanner');
+  const asset = findAsset(state.selectedId)?.asset;
+  const now = asset?.library && libraryNow(asset.id);
+  if (!c || !now?.banner) return;
+  c.parentElement.style.aspectRatio = '1920 / 720';
+  const slot = slotsForChannel('lg-com', 'main').find(s => s.key === KV_BANNER);
+  if (!slot) return;
+  const [fx, fy, fh] = now.banner.focus;
+  const s = (KV_BANNER_ART.h * 4000) / fh, k = s / 4000;
+  const art = [KV_BANNER_ART.cx - fx * k, slot.h / 2 - fy * k, s];
+  const ctx = c.getContext('2d');
+  ctx.setTransform(c.width / slot.w, 0, 0, c.height / slot.h, 0, 0);
+  drawSlot(ctx, { ...slot, fades: [], art }, kvImage(now.thumb), state.copy, 'light', {});
+}
 
 const ASSET_GROUPS = [
   // 2026-12-01 시안 교체 중 — 에디션 탭 대신 에디션마다 한 줄 (Main Theme · Product Type).
@@ -384,7 +420,8 @@ function libraryRing(id) {
 }
 function libraryArtHtml(asset) {
   const now = libraryNow(asset.id), { ring, pos } = libraryRing(asset.id), n = ring.length;
-  const art = now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
+  const art = now?.banner ? kvBannerHtml(now)
+    : now?.thumb ? `<img src="${esc(now.thumb)}" alt="${esc(now.name)}" draggable="false" />`
     : `${IMAGE_ICON}<span>${now ? 'Artwork coming soon' : 'Click the box on the left to pick assets'}</span>${now ? `<span class="tb-lib-name">${esc(now.name)}</span>` : ''}`;
   return `${art}
     ${n > 1 ? `
@@ -1359,6 +1396,7 @@ function renderSlots() {
   slotsQueued = true;
   requestAnimationFrame(() => {
     slotsQueued = false;
+    renderKvBanner(); // KV 미리보기(닷컴 배너)도 카피·에셋이 바뀔 때마다 다시 그린다
     const box = $('#slots');
     if (!box) return;
     const hit = findAsset(state.selectedId);
