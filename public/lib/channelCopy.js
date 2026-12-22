@@ -113,7 +113,8 @@ export function openCopyGroups(root = document) {
 export function renderCopyPanel(cs, channel, designTop = '') {
   const f = flagsFor(channel.keys || channel.key);
   const touched = copyTouched(cs);
-  const check = (name, on) => `<input type="checkbox" class="cc-check" data-cc-show="${name}"${on ? ' checked' : ''} />`;
+  // 켜고 끄는 옵션은 모두 토글 스위치 — 끄면 그 아래 입력·선택 칸을 숨긴다 (2026-12-22)
+  const check = (name, on) => `<input type="checkbox" role="switch" class="cc-check" data-cc-show="${name}"${on ? ' checked' : ''} aria-label="Show ${name}" />`;
   const style = iconStyle(cs);
   const kind = cs.icon.kind === 'line' ? 'line' : 'solid';
 
@@ -127,29 +128,29 @@ export function renderCopyPanel(cs, channel, designTop = '') {
     <div class="cc-group-body">
     ${FIELDS.map(fd => {
       const off = fd.toggle ? !cs.show[fd.toggle] : false;
-      const attrs = `data-copy="${fd.key}"${off ? ' disabled' : ''}`;
+      const attrs = `data-copy="${fd.key}"`;
       return `
-      <label class="cc-field">
+      <label class="cc-field${off ? ' off' : ''}">
         <span class="cc-label-row">
-          <span class="cc-label">${fd.toggle ? check(fd.toggle, cs.show[fd.toggle]) : ''}${fd.label}</span>
-          ${fd.hint ? `<span class="cc-hint">${fd.hint}</span>` : ''}
+          <span class="cc-label">${fd.label}</span>
+          <span class="cc-row-end">${fd.hint ? `<span class="cc-hint">${fd.hint}</span>` : ''}${fd.toggle ? check(fd.toggle, cs.show[fd.toggle]) : ''}</span>
         </span>
-        ${fd.rows
+        ${off ? '' : fd.rows
           ? `<textarea class="cc-input" rows="${fd.rows}" ${attrs}>${esc(cs.copy[fd.key])}</textarea>`
           : `<input type="text" class="cc-input" value="${esc(cs.copy[fd.key])}"${fd.maxLength ? ` maxlength="${fd.maxLength}"` : ''} ${attrs} />`}
       </label>`;
     }).join('')}
 
-    <!-- 두 매체는 자리가 달라 Disclaimer 가 둘 — 체크 하나가 둘 다 끈다. 그 매체가 안 쓰는 칸은 흐리게 -->
-    <div class="cc-field">
-      <span class="cc-label">${check('disclaimer', cs.show.disclaimer)}Disclaimer</span>
-      ${[
+    <!-- 두 매체는 자리가 달라 Disclaimer 가 둘 — 토글 하나가 둘 다 끈다 (끄면 두 칸 모두 숨김). 그 매체가 안 쓰는 칸은 흐리게 -->
+    <div class="cc-field${cs.show.disclaimer ? '' : ' off'}">
+      <label class="cc-label-row"><span class="cc-label">Disclaimer</span><span class="cc-row-end">${check('disclaimer', cs.show.disclaimer)}</span></label>
+      ${!cs.show.disclaimer ? '' : [
         { key: 'disclaimer', label: 'LG.com', hint: '', max: 0, on: f.lgcomActive },
         { key: 'disclaimerMedia', label: 'Media', hint: 'Max 24 · *T&C’s apply recommended, in your local language', max: 24, on: f.mediaActive },
       ].map(d => `
         <label class="cc-sub-field${d.on ? '' : ' off'}">
           <span class="cc-label-row"><span class="cc-small">${d.label}</span>${d.hint ? `<span class="cc-hint">${esc(d.hint)}</span>` : ''}</span>
-          <input type="text" class="cc-input" data-copy="${d.key}" value="${esc(cs.copy[d.key])}"${d.max ? ` maxlength="${d.max}"` : ''}${!cs.show.disclaimer || !d.on ? ' disabled' : ''} />
+          <input type="text" class="cc-input" data-copy="${d.key}" value="${esc(cs.copy[d.key])}"${d.max ? ` maxlength="${d.max}"` : ''}${!d.on ? ' disabled' : ''} />
         </label>`).join('')}
     </div>
 
@@ -174,15 +175,15 @@ export function renderCopyPanel(cs, channel, designTop = '') {
 
 
     ${f.indicator ? `
-    <div class="cc-inline">
-      <label class="cc-label">${check('indicator', cs.show.indicator)}Indicator</label>
-      <span class="cc-hint">1920×720 · 720×960</span>
-    </div>` : ''}
+    <label class="cc-label-row cc-switch-row">
+      <span class="cc-label">Indicator</span>
+      <span class="cc-row-end"><span class="cc-hint">1920×720 · 720×960</span>${check('indicator', cs.show.indicator)}</span>
+    </label>` : ''}
 
     ${f.logo ? `
     <div class="cc-section">
-      <label class="cc-label">${check('logo', cs.show.logo)}Logo</label>
-      <div class="cc-logos${cs.show.logo ? '' : ' off'}">
+      <label class="cc-label-row cc-switch-row"><span class="cc-label">Logo</span><span class="cc-row-end">${check('logo', cs.show.logo)}</span></label>
+      ${cs.show.logo ? `<div class="cc-logos">
         ${LOGO_VARIANTS.map(v => {
           const on = (cs.logoId ?? 'white') === v.id;
           return `
@@ -191,15 +192,15 @@ export function renderCopyPanel(cs, channel, designTop = '') {
             <span class="cc-logo-label">${v.label}</span>
           </button>`;
         }).join('')}
-      </div>
+      </div>` : ''}
     </div>` : ''}
 
     ${f.icons ? `
     <div class="cc-section">
-      <div class="cc-inline">
-        <label class="cc-label"><input type="checkbox" class="cc-check" data-icons-on${cs.icon.kind !== 'none' ? ' checked' : ''} />Icons</label>
-        <span class="cc-hint">1920×720 · 720×960</span>
-      </div>
+      <label class="cc-label-row cc-switch-row">
+        <span class="cc-label">Icons</span>
+        <span class="cc-row-end"><span class="cc-hint">1920×720 · 720×960</span><input type="checkbox" role="switch" class="cc-check" data-icons-on${cs.icon.kind !== 'none' ? ' checked' : ''} aria-label="Show icons" /></span>
+      </label>
       ${cs.icon.kind !== 'none' ? `
         <div class="cc-seg">
           ${[['solid', 'Solid Icon'], ['line', 'Line Icon']].map(([k, l]) => `<button type="button" class="cc-seg-btn${cs.icon.kind === k ? ' on' : ''}" data-icon-kind="${k}">${l}</button>`).join('')}
