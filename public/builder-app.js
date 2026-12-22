@@ -102,7 +102,7 @@ const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, dra
 /**
  * KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지 (4000×4000 프레임).
  *   Pre KV  = KV_01 (2026-12-21), Main KV = KV_02 (2026-12-22)
- * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 정사각,
+ * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 4:3 (카드 칸 비율),
  * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
 const kvItem = (id, name) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg` });

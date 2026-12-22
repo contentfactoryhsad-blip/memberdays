@@ -2,7 +2,7 @@
 // 묶음마다 에셋이 4~100개라 한 판에 보여 주고 여러 개를 체크해 고른다 (고른 순서대로).
 //
 //   const picks = await openAssetLibrary({ title: '1.name', items: [{ id, name, meta?, thumb?, card? }, …], selected: ['id', …] });
-//   card: 카드에만 쓰는 확대 썸네일 (없으면 thumb)
+//   card: 카드에만 쓰는 확대 썸네일 (없으면 thumb). card 가 있으면 카드 칸을 꽉 채우고 투명 바둑판 배경을 쓰지 않는다
 //   → 고른 item 배열 (고른 순서), 닫으면 null
 //
 // max: 고를 수 있는 개수 위쪽 (기본 제한 없음) — 가득 차면 안 고른 칸은 눌러도 안 된다
@@ -72,7 +72,7 @@ export function openAssetLibrary({ title, sub = 'Check the assets you want, then
       $('.al-grid').innerHTML = vs.map(it => `
         <button type="button" class="al-card${isOn(it) ? ' selected' : ''}" data-al="${esc(it.id)}" aria-pressed="${isOn(it)}"${!isOn(it) && picked.length >= max ? ' data-full title="Maximum reached"' : ''}>
           <span class="al-check" aria-hidden="true">${isOn(it) ? (multi ? picked.findIndex(p => p.id === it.id) + 1 : '✓') : ''}</span>
-          <span class="al-thumb">${it.card || it.thumb ? `<img src="${esc(it.card || it.thumb)}" alt="" loading="lazy" draggable="false" />` : ''}</span>
+          <span class="al-thumb${it.card ? ' al-thumb-fill' : ''}">${it.card || it.thumb ? `<img src="${esc(it.card || it.thumb)}" alt="" loading="lazy" draggable="false" />` : ''}</span>
           <span class="al-name">${esc(it.name)}</span>
           ${it.meta ? `<span class="al-meta">${esc(it.meta)}</span>` : ''}
         </button>`).join('') || '<p class="al-none">No assets match.</p>';
