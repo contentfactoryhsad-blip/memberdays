@@ -515,7 +515,7 @@ const WORKING_FILES_URL = ''; // New Year 작업 파일 링크가 나오면 넣�
 
 /** 상단 진행 표시 — 보기만 한다 (눌리지 않음). 3 은 매체 고르기와 카피 편집을 같이 한다 */
 // 4 번째 Final 은 OK 를 눌러 끝냈을 때 — 그 전까지는 매체를 고르는 3 단계에서도 Copy · Design 을 계속 고칠 수 있다 (2026-12-18)
-const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Edit Image & Copy', 'Final']; // 2·3 단계 이름이 같다 — 3 단계에서도 Copy · Design 을 계속 고친다 (2026-12-18)
+const STEPS = ['Select Visual Type', 'Edit Image & Copy', 'Select Channel', 'Final']; // 3 단계는 매체 고르기 — 'Select Channel' (2026-12-22 요청, 전에는 2 단계와 같은 이름)
 
 /**
  * 오브젝트 — 고르면 오브젝트 슬롯(kind: 'object')이 하나 생겨서 제품과 똑같이 옮기고·키우고·그림자를 준다.

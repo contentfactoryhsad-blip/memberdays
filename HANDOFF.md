@@ -78,6 +78,7 @@
    - 로고 크기·위치: **Size · Left·Right · Up·Down 숫자 칸** (가운데 눈금 = 기본값, 끌기·클릭·화살표 키, 두 번 누르면 기본값) + **위 · 아래 버튼**(한 번에 0.5, 가운데 ● = 원래 자리. 좌우 버튼은 빼기로 함). 위치는 KV 한 변의 ±10% (`kvLogo.x`·`kvLogo.y`), KV 기준이라 모든 사이즈에서 같은 자리로 옮겨진다
    - Reset 버튼(`.cc-reset` — Reset to placeholder, Reset size & position)을 테두리·아이콘 있는 작은 버튼으로. 쓸 수 없을 땐 회색 바탕
    - **Text mode**(Light · Dark)를 Design 에서 **Copy 그룹 맨 위**로 옮김 (글자색이라 문구와 같이)
+   - 3 단계 이름 `Edit Image & Copy` → **`Select Channel`** (`builder-app.js` `STEPS`, `home.html` 저장 목록)
 
 ## 남은 것 / 확인할 것
 
