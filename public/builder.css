@@ -423,7 +423,21 @@ button.tb-rail-row { border: 0; background: transparent; font: inherit; text-ali
 .cc-hint { font-size: 10px; color: var(--gray-400); text-align: right; }
 .cc-small { font-size: 11px; color: var(--gray-500, #8A8078); }
 .cc-sub-field.off .cc-small, .cc-sub-field.off .cc-hint { color: var(--gray-300); }
-.cc-check { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
+/* 켜고 끄는 옵션 — 토글 스위치 (2026-12-22). 끄면 그 아래 입력·선택 칸은 그리지 않는다 (lib/channelCopy.js) */
+.cc-row-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.cc-label-row:has(.cc-check) { align-items: center; cursor: pointer; }
+.cc input.cc-check {
+  appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0;
+  width: 32px; height: 18px; margin: 0; border-radius: 999px; background: var(--gray-300); cursor: pointer; transition: background .15s;
+}
+.cc input.cc-check::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform .15s;
+}
+.cc input.cc-check:checked { background: var(--brand); }
+.cc input.cc-check:checked::after { transform: translateX(14px); }
+.cc input.cc-check:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cc-field.off .cc-label { color: var(--gray-400); }
 .cc-input {
   width: 100%; padding: 8px 12px; border: 1px solid var(--gray-300); border-radius: 8px; background: #fff;
   font: inherit; font-size: 14px; color: var(--gray-800, #2B2622); resize: vertical;

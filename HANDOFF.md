@@ -62,6 +62,8 @@
    - KV 가 다 덮지 못하는 곳은 KV 가장자리 색(`kvItem` 세 번째 값, KV 01 `#c13238` · KV 02 `#bc4a4b`)으로 채움
    - 글자 배치는 빌더 사이즈 틀 그대로 — Figma 판과 다른 곳: LG.com ST0007(342×228 · 656×436)은 Figma 에 글자가 없는데 빌더 미리보기엔 글자가 얹힘
      (LG.com 다운로드는 원래 이미지만)
+15. **Edit panel Copy · Design 켜고 끄는 옵션을 토글 스위치로** (2026-12-22) — Eyebrow · Subcopy · CTA button · Disclaimer · Indicator · Logo · Icons.
+   토글이 오른쪽 끝에 있고, 끄면 그 아래 입력 칸·로고 고르기·아이콘 설정이 숨겨짐 (`public/lib/channelCopy.js`, `.cc input.cc-check` in `builder.css`)
 
 ## 남은 것 / 확인할 것
 
