@@ -48,6 +48,10 @@
 11. **Static › Pre KV 에 KV 01 넣음** (2026-12-21) — Figma 「2027 MD Contents Builder」 KV Image 페이지 KV_01 프레임(4000×4000)
    - `public/assets/memberdays/kv/pre-kv-01.jpg` (2000×2000 미리보기) · `pre-kv-01-thumb.jpg` (왼쪽 칸 16:9)
    - 코드: `public/builder-app.js` `PRE_KV_LIBRARY` — KV 02 등 더 넣을 때 여기 한 줄씩 추가. 나머지 Static 칸은 아직 빨간 더미
+12. **Static › Main KV 에 KV 02 넣음** (2026-12-22) — 같은 Figma 페이지 KV_02 프레임. `MAIN_KV_LIBRARY`
+   - 썸네일 확대: 왼쪽 칸(`<id>-thumb.jpg` 16:9)·라이브러리 카드·Selected assets(`<id>-card.jpg` 정사각)는 그림이 칸을 거의 채우게 가운데를 잘라 확대.
+     Figma 이미지 레이어에는 빈 여백이 있어 보이는 그림 영역을 따로 재서 자름. 가운데 미리보기(`<id>.jpg`)는 KV 전체 그대로
+   - 라이브러리 항목에 `card` (선택) 추가 — `public/lib/assetLibrary.js` 카드는 `card || thumb`
 
 ## 남은 것 / 확인할 것
 

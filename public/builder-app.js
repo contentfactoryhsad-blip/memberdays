@@ -100,12 +100,15 @@ const DEAL_TYPES = [
  */
 const visualTile = (id, label, icon, more = {}) => ({ id: `st-${id}`, label, draft: null, plain: true, caption: true, dummy: icon, ratio: '16 / 9', library: [], ...more });
 /**
- * 2026-12-21 Pre KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지의 KV_01 프레임 (4000×4000).
- * kv/pre-kv-01.jpg: 2000×2000 미리보기, kv/pre-kv-01-thumb.jpg: 왼쪽 칸 16:9 (가운데 기준으로 자름)
+ * KV 에셋 — Figma 「2027 MD Contents Builder」 KV Image 페이지 (4000×4000 프레임).
+ *   Pre KV  = KV_01 (2026-12-21), Main KV = KV_02 (2026-12-22)
+ * kv/<id>.jpg: 2000×2000 미리보기 (가운데 캔버스), <id>-card.jpg: 라이브러리 카드·Selected assets 정사각,
+ * <id>-thumb.jpg: 왼쪽 칸 16:9. card·thumb 는 그림이 칸을 거의 채우게 가운데를 확대해 자른 것 (2026-12-22)
  */
-const PRE_KV_LIBRARY = [
-  { id: 'pre-kv-01', name: 'KV 01', meta: '4000×4000', thumb: 'assets/memberdays/kv/pre-kv-01.jpg' },
-];
+const kvItem = (id, name) => ({ id, name, meta: '4000×4000', thumb: `assets/memberdays/kv/${id}.jpg`, card: `assets/memberdays/kv/${id}-card.jpg` });
+const kvThumb = id => ({ src: `kv/${id}-thumb.jpg`, w: 800, h: 450 });
+const PRE_KV_LIBRARY = [kvItem('pre-kv-01', 'KV 01')];
+const MAIN_KV_LIBRARY = [kvItem('main-kv-02', 'KV 02')];
 
 const ASSET_GROUPS = [
   // 2026-12-01 시안 교체 중 — 에디션 탭 대신 에디션마다 한 줄 (Main Theme · Product Type).
@@ -118,8 +121,8 @@ const ASSET_GROUPS = [
   // plain: New Year 때의 Frame·Background·Text 고르기를 띄우지 않고 칸 아래 이름도 쓰지 않는다 (이름은 묶음 제목).
   // library: 누르면 가운데 라이브러리 창(lib/assetLibrary.js)에서 에셋을 고른다 — [{ id, name, meta?, thumb? }] (비면 빈 칸 10개). ratio: 칸 비율. wide: 칸이 패널 폭 끝까지
   { key: 'kv-content', label: 'KV CONTENT', edition: 'new-year', section: true, assets: [
-    visualTile('pre-kv', 'Pre KV', 'bag', { draft: { src: 'kv/pre-kv-01-thumb.jpg', w: 640, h: 360 }, library: PRE_KV_LIBRARY }),
-    visualTile('main-kv', 'Main KV', 'bag'),
+    visualTile('pre-kv', 'Pre KV', 'bag', { draft: kvThumb('pre-kv-01'), library: PRE_KV_LIBRARY }),
+    visualTile('main-kv', 'Main KV', 'bag', { draft: kvThumb('main-kv-02'), library: MAIN_KV_LIBRARY }),
   ] },
   { key: 'model-product', label: 'MODEL & PRODUCT', edition: 'new-year', section: true, assets: [
     visualTile('single-model', 'Single Model', 'person'),
@@ -610,7 +613,7 @@ function libraryListHtml(asset) {
         <li class="tb-lib-row${i === cur ? ' on' : ''}${fin.includes(p.id) ? ' final' : ''}" draggable="true" data-id="${esc(p.id)}">
           <button type="button" class="tb-lib-show" data-lib-act="show" data-i="${i}" aria-current="${i === cur}">
             <span class="tb-lib-no">${fin.includes(p.id) ? '✓' : i + 1}</span>
-            <span class="tb-lib-thumb">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" draggable="false" />` : ''}</span>
+            <span class="tb-lib-thumb">${p.card || p.thumb ? `<img src="${esc(p.card || p.thumb)}" alt="" draggable="false" />` : ''}</span>
             <span class="tb-lib-label">${esc(p.name)}${p.cellLabel ? `<small class="tb-lib-src">${esc(p.cellLabel)}</small>` : ''}</span>
           </button>
           <button type="button" class="tb-lib-remove" data-lib-act="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">×</button>
